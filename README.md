@@ -1,1 +1,1 @@
-# AI-Driven-Lead-Magnet
+AI Driven Lead Magnet Generation 
