@@ -76,13 +76,13 @@ export default function LeadsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-1">Leads</h1>
+      <h1 className="text-2xl font-bold mb-1 text-gray-800 dark:text-white">Leads</h1>
       <div className="text-gray-500 mb-6">Manage and track your captured leads</div>
       <div className="flex flex-col md:flex-row md:items-center gap-3 mb-4">
         <input
           type="text"
           placeholder="Search leads..."
-          className="w-full md:w-96 h-11 rounded-lg border border-gray-200 dark:border-gray-800 px-4 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none"
+          className="w-full md:w-96 h-11 rounded-lg border border-gray-200 dark:border-gray-800 px-4 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
@@ -105,12 +105,12 @@ export default function LeadsPage() {
       </div>
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-0 overflow-x-auto">
         <div className="px-6 pt-6 pb-2">
-          <div className="text-lg font-semibold mb-1">Lead List</div>
+          <div className="text-lg font-semibold mb-1 text-gray-800 dark:text-white">Lead List</div>
           <div className="text-gray-400 text-sm mb-4">All captured leads from your lead magnets</div>
         </div>
         <Table>
           <TableHeader>
-            <TableRow className="bg-gray-50 dark:bg-gray-800">
+            <TableRow className="bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white">
               <TableCell isHeader className="px-6 py-3 text-left font-semibold">Contact</TableCell>
               <TableCell isHeader className="px-6 py-3 text-left font-semibold">Lead Magnet</TableCell>
               <TableCell isHeader className="px-6 py-3 text-left font-semibold">Score</TableCell>
@@ -150,8 +150,12 @@ export default function LeadsPage() {
                       <span className="text-gray-400">-</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-6 py-4 align-top">{lead.source}</TableCell>
-                  <TableCell className="px-6 py-4 align-top whitespace-nowrap">{lead.captured}</TableCell>
+                  <TableCell className="px-6 py-4 align-top">
+                    <div className="font-medium text-gray-800 dark:text-white mb-1">{lead.source}</div>
+                  </TableCell>
+                  <TableCell className="px-6 py-4 align-top whitespace-nowrap">
+                    <div className="font-medium text-gray-800 dark:text-white mb-1">{lead.captured}</div>
+                  </TableCell>
                   <TableCell className="px-6 py-4 align-top">{statusBadge(lead.status)}</TableCell>
                   <TableCell className="px-6 py-4 align-top">
                     <Button variant="outline" size="sm" className="p-2 min-w-0"><MoreDotIcon className="w-5 h-5 text-gray-400" /></Button>

@@ -5,17 +5,12 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import {
-  BoxCubeIcon,
-  CalenderIcon,
   ChevronDownIcon,
-  GridIcon,
   HorizontaLDots,
-  ListIcon,
-  PageIcon,
-  PieChartIcon,
   PlugInIcon,
   TableIcon,
-  UserCircleIcon,
+  GridIcon,
+  BoxCubeIcon,
 } from "../icons/index";
 
 type NavItem = {
@@ -28,43 +23,28 @@ type NavItem = {
 const navItems: NavItem[] = [
   {
     icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/dashboard",
-  },
-  {
-    icon: <BoxCubeIcon />,
-    name: "Templates Library",
-    path: "/templates",
-  },
-  {
-    icon: <ListIcon />,
-    name: "My Magnets",
-    path: "/magnets",
+    name: "Analytics",
+    path: "/analytics",
   },
   {
     icon: <TableIcon />,
     name: "Leads",
     path: "/leads",
   },
-  {
-    icon: <UserCircleIcon />,
-    name: "Account",
-    path: "/account",
-  },
 ];
 
-// Mock admin check (replace with real auth logic later)
-const isAdmin = true; // Set to false for non-admin users
-
-const othersItems: NavItem[] = isAdmin
-  ? [
-      {
-        icon: <PlugInIcon />,
-        name: "Admin Template Management",
-        path: "/admin/templates",
-      },
-    ]
-  : [];
+const othersItems: NavItem[] = [
+  {
+    icon: <BoxCubeIcon />,
+    name: "Template Library",
+    path: "/templates",
+  },
+  {
+    icon: <PlugInIcon />,
+    name: "Create Lead Magnet",
+    path: "/create-magnet",
+  },
+];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
@@ -282,22 +262,15 @@ const AppSidebar: React.FC = () => {
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
-            <>
+            <div className="flex items-center text-[22px] font-bold text-gray-800 dark:text-white gap-2">
               <Image
-                className="dark:hidden"
-                src="/images/logo/logo.svg"
+                src="/images/logo/logo-icon.svg"
                 alt="Logo"
-                width={150}
-                height={40}
+                width={32}
+                height={32}
               />
-              <Image
-                className="hidden dark:block"
-                src="/images/logo/logo-dark.svg"
-                alt="Logo"
-                width={150}
-                height={40}
-              />
-            </>
+              LeadMagnet AI
+            </div>
           ) : (
             <Image
               src="/images/logo/logo-icon.svg"
@@ -337,7 +310,7 @@ const AppSidebar: React.FC = () => {
                 }`}
               >
                 {isExpanded || isHovered || isMobileOpen ? (
-                  "Others"
+                  "Create"
                 ) : (
                   <HorizontaLDots />
                 )}

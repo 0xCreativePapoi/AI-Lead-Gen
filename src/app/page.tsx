@@ -101,7 +101,7 @@ export default function DashboardPage() {
       {/* Top Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-2">
         <div>
-          <h1 className="text-3xl font-bold mb-1">Analytics</h1>
+          <h1 className="text-3xl font-bold mb-1 text-gray-800 dark:text-white">Analytics</h1>
           <div className="text-gray-500 text-base">Track performance and optimize your lead magnets</div>
         </div>
         <div className="flex gap-2 mt-2 md:mt-0">
@@ -111,7 +111,7 @@ export default function DashboardPage() {
       </div>
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card, idx) => (
+        {statCards.map((card) => (
           <div key={card.label} className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
             <div className="text-sm text-gray-500 font-medium flex items-center gap-2">{card.label}</div>
             <div className="text-3xl font-bold text-gray-900 dark:text-white">{card.value}</div>

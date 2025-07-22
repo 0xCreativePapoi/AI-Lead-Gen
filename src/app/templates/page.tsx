@@ -74,20 +74,20 @@ export default function TemplatesLibraryPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-8">Browse Lead Magnet Templates</h1>
+      <h1 className="text-2xl font-bold mb-8 text-gray-800 dark:text-white">Browse Lead Magnet Templates</h1>
       {/* Top Controls */}
       <div className="flex flex-col md:flex-row md:items-center gap-4 mb-8">
         <input
           type="text"
           placeholder="Search templates..."
-          className="w-full md:w-1/3 h-11 rounded-lg border border-gray-200 dark:border-gray-800 px-4 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none"
+          className="w-full md:w-1/3 h-11 rounded-lg border border-gray-200 dark:border-gray-800 px-4 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
         {/* Category Select with custom arrow */}
         <div className="relative w-full md:w-auto">
           <select
-            className="appearance-none h-11 w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 pr-10 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none"
+            className="appearance-none h-11 w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 pr-10 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-gray-400"
             value={category}
             onChange={e => setCategory(e.target.value)}
           >
@@ -104,7 +104,7 @@ export default function TemplatesLibraryPage() {
         {/* Type Select with custom arrow */}
         <div className="relative w-full md:w-auto">
           <select
-            className="appearance-none h-11 w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 pr-10 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none"
+            className="appearance-none h-11 w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 pr-10 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-gray-400"
             value={type}
             onChange={e => setType(e.target.value)}
           >
@@ -124,10 +124,10 @@ export default function TemplatesLibraryPage() {
         {filteredTemplates.map((tpl) => (
           <div
             key={tpl.id}
-            className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 flex flex-col justify-between shadow-sm hover:shadow-lg transition-shadow min-h-[340px]"
+            className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] flex flex-col justify-between shadow-theme-xs hover:shadow-lg transition-shadow min-h-[340px] p-0"
           >
             {/* Image Placeholder */}
-            <div className="flex items-center justify-center h-40 bg-gray-50 dark:bg-white/[0.03] rounded-t-2xl border-b border-gray-100 dark:border-gray-800">
+            <div className="flex items-center justify-center h-40 bg-gray-50 dark:bg-gray-900 rounded-t-2xl border-b border-gray-100 dark:border-gray-800">
               <div className="flex flex-col items-center justify-center w-24 h-24 rounded-full border-2 border-dashed border-gray-300">
                 <svg width="40" height="40" fill="none" viewBox="0 0 40 40">
                   <circle cx="20" cy="20" r="18" stroke="#E5E7EB" strokeWidth="2" />
@@ -139,41 +139,41 @@ export default function TemplatesLibraryPage() {
             <div className="flex flex-col flex-1 p-6 gap-2">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-lg text-gray-900 dark:text-white flex items-center">
+                  <span className="font-semibold text-base text-gray-800 dark:text-white flex items-center">
                     {tpl.name}
                   </span>
                   {tpl.premium && (
-                    <span className="ml-2 px-2 py-0.5 rounded bg-yellow-100 text-yellow-700 text-xs font-semibold">Premium</span>
+                    <span className="ml-2 px-2 py-0.5 rounded bg-yellow-100 text-yellow-700 text-theme-xs font-semibold">Premium</span>
                   )}
                 </div>
                 <span className="text-gray-400 cursor-pointer text-xl">...</span>
               </div>
-              <div className="text-gray-500 text-sm">{tpl.description}</div>
+              <div className="text-gray-500 text-theme-sm mb-1">{tpl.description}</div>
               <div className="flex-1" />
               <div className="flex items-center gap-2 mb-2 mt-2">
-                <span className="text-yellow-500 font-bold text-base">★&nbsp;{tpl.rating}</span>
+                <span className="text-yellow-500 font-bold text-theme-sm">★&nbsp;{tpl.rating}</span>
                 <div className="flex flex-wrap gap-1">
                   {tpl.tags.map((tag) => (
-                    <span key={tag} className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 rounded px-2 py-0.5 text-xs font-medium">
+                    <span key={tag} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-medium text-theme-xs bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80">
                       {tag}
                     </span>
                   ))}
                   {tpl.categories.map((cat) => (
-                    <span key={cat} className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 rounded px-2 py-0.5 text-xs font-medium">
+                    <span key={cat} className="inline-flex items-center px-2.5 py-0.5 rounded-full font-medium text-theme-xs bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80">
                       {cat}
                     </span>
                   ))}
                 </div>
-                <span className="ml-auto flex items-center gap-1 text-gray-400 text-xs">
+                <span className="ml-auto flex items-center gap-1 text-gray-400 text-theme-xs">
                   <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M8 8a2 2 0 100-4 2 2 0 000 4z" stroke="currentColor" strokeWidth="1.5"/><path d="M14 13.333V12a4 4 0 00-8 0v1.333" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
                   {tpl.users.toLocaleString()}
                 </span>
-                <span className="ml-2 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded px-2 py-0.5 text-xs font-medium">
+                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full font-medium text-theme-xs bg-gray-200 text-gray-600 dark:bg-white/5 dark:text-white/80">
                   {tpl.type}
                 </span>
               </div>
               <Button variant="primary" className="w-full mt-auto flex items-center justify-center gap-2 text-base font-semibold h-11">
-                <DownloadIcon className="w-6 h-5" /> Use Template
+                <DownloadIcon className="w-6 h-5" /> Edit Template
               </Button>
             </div>
           </div>
