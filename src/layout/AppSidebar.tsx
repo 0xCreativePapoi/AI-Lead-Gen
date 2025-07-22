@@ -5,14 +5,12 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import {
-  BoxCubeIcon,
   ChevronDownIcon,
-  GridIcon,
   HorizontaLDots,
-  ListIcon,
   PlugInIcon,
   TableIcon,
-  UserCircleIcon,
+  GridIcon,
+  BoxCubeIcon,
 } from "../icons/index";
 
 type NavItem = {
@@ -25,43 +23,28 @@ type NavItem = {
 const navItems: NavItem[] = [
   {
     icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/dashboard",
-  },
-  {
-    icon: <BoxCubeIcon />,
-    name: "Templates Library",
-    path: "/templates",
-  },
-  {
-    icon: <ListIcon />,
-    name: "My Magnets",
-    path: "/magnets",
+    name: "Analytics",
+    path: "/analytics",
   },
   {
     icon: <TableIcon />,
     name: "Leads",
     path: "/leads",
   },
-  {
-    icon: <UserCircleIcon />,
-    name: "Account",
-    path: "/account",
-  },
 ];
 
-// Mock admin check (replace with real auth logic later)
-const isAdmin = true; // Set to false for non-admin users
-
-const othersItems: NavItem[] = isAdmin
-  ? [
-      {
-        icon: <PlugInIcon />,
-        name: "Admin Template Management",
-        path: "/admin/templates",
-      },
-    ]
-  : [];
+const othersItems: NavItem[] = [
+  {
+    icon: <BoxCubeIcon />,
+    name: "Template Library",
+    path: "/templates",
+  },
+  {
+    icon: <PlugInIcon />,
+    name: "Create Lead Magnet",
+    path: "/create-magnet",
+  },
+];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
@@ -327,7 +310,7 @@ const AppSidebar: React.FC = () => {
                 }`}
               >
                 {isExpanded || isHovered || isMobileOpen ? (
-                  "Others"
+                  "Create"
                 ) : (
                   <HorizontaLDots />
                 )}

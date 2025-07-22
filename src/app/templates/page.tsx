@@ -173,7 +173,7 @@ export default function TemplatesLibraryPage() {
                 </span>
               </div>
               <Button variant="primary" className="w-full mt-auto flex items-center justify-center gap-2 text-base font-semibold h-11">
-                <DownloadIcon className="w-6 h-5" /> Use Template
+                <DownloadIcon className="w-6 h-5" /> Edit Template
               </Button>
             </div>
           </div>
