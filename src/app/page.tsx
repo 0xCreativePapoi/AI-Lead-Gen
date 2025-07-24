@@ -1,177 +1,101 @@
 "use client";
-
 import React from "react";
+import Link from "next/link";
 import Button from "@/components/ui/button/Button";
-import { CalenderIcon, DownloadIcon } from "@/icons";
-import dynamic from "next/dynamic";
-import ReactApexChart from "react-apexcharts";
+import Image from "next/image";
+import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 
-const StatisticsChart = dynamic(() => import("@/components/ecommerce/StatisticsChart"), { ssr: false });
-const MonthlySalesChart = dynamic(() => import("@/components/ecommerce/MonthlySalesChart"), { ssr: false });
-
-const statCards = [
-  {
-    label: "Total Views",
-    value: "12,847",
-    change: "+18.2%",
-    changeType: "up",
-    sub: "vs last month",
-  },
-  {
-    label: "Total Leads",
-    value: "2,847",
-    change: "+21.5%",
-    changeType: "up",
-    sub: "vs last month",
-  },
-  {
-    label: "Conversion Rate",
-    value: "22.1%",
-    change: "-2.3%",
-    changeType: "down",
-    sub: "vs last month",
-  },
-  {
-    label: "Active Lead Magnets",
-    value: "8",
-    change: "+2",
-    changeType: "up",
-    sub: "vs last month",
-  },
-];
-
-const trafficSourceData = {
-  series: [44, 26, 15, 10, 5],
-  options: {
-    chart: {
-      type: 'donut' as const,
-      fontFamily: "Outfit, sans-serif",
-    },
-    labels: [
-      "Organic Search",
-      "Social Media",
-      "Direct Traffic",
-      "Email Marketing",
-      "Paid Ads",
-    ],
-    colors: [
-      "#2979FF", // blue
-      "#00C853", // green
-      "#FFD600", // yellow
-      "#FF5252", // red
-      "#A259FF", // purple
-    ],
-    legend: {
-      show: false,
-    },
-    dataLabels: {
-      enabled: false,
-    },
-    stroke: {
-      show: true,
-      width: 2,
-      colors: ["#fff"],
-    },
-    plotOptions: {
-      pie: {
-        donut: {
-          size: "70%",
-        },
-      },
-    },
-    tooltip: {
-      y: {
-        formatter: (val: number) => `${val}%`,
-      },
-    },
-  },
-};
-
-const trafficSourceLegend = [
-  { color: "#2979FF", label: "Organic Search" },
-  { color: "#00C853", label: "Social Media" },
-  { color: "#FFD600", label: "Direct Traffic" },
-  { color: "#FF5252", label: "Email Marketing" },
-  { color: "#A259FF", label: "Paid Ads" },
-];
-
-export default function DashboardPage() {
+export default function LandingPage() {
   return (
-    <div className="space-y-8">
-      {/* Top Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-2">
-        <div>
-          <h1 className="text-3xl font-bold mb-1 text-gray-800 dark:text-white">Analytics</h1>
-          <div className="text-gray-500 text-base">Track performance and optimize your lead magnets</div>
+    <div className="min-h-screen flex flex-col bg-white dark:bg-gray-900">
+      {/* Header */}
+      <header className="w-full border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur z-20 sticky top-0">
+        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Image src="/images/logo/logo-icon.svg" alt="Lead Magnet Logo" width={32} height={32} />
+            <span className="text-xl font-bold text-gray-800 dark:text-white tracking-tight">AI-Driven Lead Magnet</span>
+          </div>
+          <div className="flex gap-2 items-center">
+            <SignedOut>
+              <Link href="/signin"><Button variant="outline">Sign In</Button></Link>
+              <Link href="/signup"><Button variant="primary">Sign Up</Button></Link>
+            </SignedOut>
+            <SignedIn>
+              <UserButton afterSignOutUrl="/" />
+            </SignedIn>
+          </div>
         </div>
-        <div className="flex gap-2 mt-2 md:mt-0">
-          <Button variant="outline" startIcon={<CalenderIcon className="w-6 h-6" />}>Last 30 days</Button>
-          <Button variant="primary" startIcon={<DownloadIcon className="w-6 h-6" />}>Export Report</Button>
+      </header>
+      {/* Hero Section */}
+      <section className="flex-1 flex flex-col items-center justify-center text-center px-4 py-16 bg-gradient-to-b from-white to-gray-50 dark:from-gray-900 dark:to-gray-950">
+        <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 dark:text-white mb-4">Turn Visitors Into Leads With <span className="text-brand-500">AI-Powered Magnets</span></h1>
+        <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">Create quizzes, calculators, polls, and more—instantly, with AI. Capture more leads and grow your business, no coding required.</p>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Link href="/signup"><Button variant="primary" size="md">Get Started Free</Button></Link>
+          <Link href="#why-choose"><Button variant="outline" size="md">Why Choose Us?</Button></Link>
         </div>
-      </div>
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card) => (
-          <div key={card.label} className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
-            <div className="text-sm text-gray-500 font-medium flex items-center gap-2">{card.label}</div>
-            <div className="text-3xl font-bold text-gray-900 dark:text-white">{card.value}</div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className={card.changeType === "up" ? "text-green-600" : "text-red-500"}>{card.change}</span>
-              <span className="text-gray-400">{card.sub}</span>
+      </section>
+      {/* Why Choose Us */}
+      <section id="why-choose" className="py-16 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800">
+        <div className="max-w-5xl mx-auto px-4">
+          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-8 text-center">Why Choose Our Platform?</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="rounded-xl bg-gray-50 dark:bg-white/5 p-6 shadow-theme-xs flex flex-col items-center">
+              <span className="text-brand-500 text-4xl mb-2">⚡</span>
+              <h3 className="font-semibold text-lg mb-2 text-gray-900 dark:text-white">Instant AI Generation</h3>
+              <p className="text-gray-500 dark:text-gray-300">Create high-converting lead magnets in seconds using powerful AI—no technical skills needed.</p>
             </div>
-          </div>
-        ))}
-      </div>
-      {/* Conversion Trends Chart */}
-      <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6">
-        <div className="mb-2">
-          <div className="text-lg font-semibold text-gray-900 dark:text-white">Conversion Trends</div>
-          <div className="text-gray-500 text-sm">Views, leads, and conversion rates over time</div>
-        </div>
-        <div className="mt-4">
-          <StatisticsChart />
-        </div>
-      </div>
-      {/* Bottom Grid: Lead Magnet Performance & Traffic Sources */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6 flex flex-col">
-          <div className="mb-2">
-            <div className="text-lg font-semibold text-gray-900 dark:text-white">Lead Magnet Performance</div>
-            <div className="text-gray-500 text-sm">Conversion rates by lead magnet type</div>
-          </div>
-          <div className="flex-1 flex items-center justify-center min-h-[220px]">
-            <MonthlySalesChart />
-          </div>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6 flex flex-col">
-          <div className="mb-2">
-            <div className="text-lg font-semibold text-gray-900 dark:text-white">Traffic Sources</div>
-            <div className="text-gray-500 text-sm">Where your leads are coming from</div>
-          </div>
-          <div className="flex-1 flex flex-col items-center justify-center min-h-[220px]">
-            <div className="w-full flex flex-col items-center">
-              <div className="w-full flex justify-center">
-                <div className="max-w-[320px] w-full">
-                  <ReactApexChart
-                    options={trafficSourceData.options}
-                    series={trafficSourceData.series}
-                    type="donut"
-                    height={220}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap justify-center gap-4 mt-4">
-                {trafficSourceLegend.map((item) => (
-                  <div key={item.label} className="flex items-center gap-2 text-sm">
-                    <span className="inline-block w-3 h-3 rounded-full" style={{ background: item.color }}></span>
-                    <span style={{ color: item.color }}>{item.label}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="rounded-xl bg-gray-50 dark:bg-white/5 p-6 shadow-theme-xs flex flex-col items-center">
+              <span className="text-brand-500 text-4xl mb-2">🎨</span>
+              <h3 className="font-semibold text-lg mb-2 text-gray-900 dark:text-white">Customizable Templates</h3>
+              <p className="text-gray-500 dark:text-gray-300">Choose from quizzes, calculators, polls, and more. Edit and personalize every detail to match your brand.</p>
+            </div>
+            <div className="rounded-xl bg-gray-50 dark:bg-white/5 p-6 shadow-theme-xs flex flex-col items-center">
+              <span className="text-brand-500 text-4xl mb-2">📈</span>
+              <h3 className="font-semibold text-lg mb-2 text-gray-900 dark:text-white">Lead Collection & Analytics</h3>
+              <p className="text-gray-500 dark:text-gray-300">Capture leads, export data, and track performance with built-in analytics—grow your business smarter.</p>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+      {/* Create Your Magnet */}
+      <section className="py-16 bg-gradient-to-b from-gray-50 to-white dark:from-gray-950 dark:to-gray-900 border-t border-gray-100 dark:border-gray-800">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Create Your First Magnet in Minutes</h2>
+          <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">Sign up, pick a template, and let AI do the rest. Launch your lead magnet and start collecting leads today.</p>
+          <Link href="/analytics"><Button variant="primary" size="md">Start Free</Button></Link>
+        </div>
+      </section>
+      {/* FAQs */}
+      <section className="py-16 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800">
+        <div className="max-w-3xl mx-auto px-4">
+          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-8 text-center">Frequently Asked Questions</h2>
+          <div className="space-y-6">
+            <details className="rounded-lg border border-gray-200 dark:border-gray-800 p-4 group" open>
+              <summary className="font-semibold text-gray-900 dark:text-white cursor-pointer">What is a lead magnet?</summary>
+              <p className="mt-2 text-gray-500 dark:text-gray-300">A lead magnet is a valuable resource (like a quiz, calculator, or form) offered to website visitors in exchange for their contact information.</p>
+            </details>
+            <details className="rounded-lg border border-gray-200 dark:border-gray-800 p-4 group">
+              <summary className="font-semibold text-gray-900 dark:text-white cursor-pointer">Do I need to know how to code?</summary>
+              <p className="mt-2 text-gray-500 dark:text-gray-300">No coding required! Our platform uses AI to generate and customize your lead magnets for you.</p>
+            </details>
+            <details className="rounded-lg border border-gray-200 dark:border-gray-800 p-4 group">
+              <summary className="font-semibold text-gray-900 dark:text-white cursor-pointer">Can I export my leads?</summary>
+              <p className="mt-2 text-gray-500 dark:text-gray-300">Yes, you can export all collected leads to CSV or Excel for use in your marketing tools.</p>
+            </details>
+            <details className="rounded-lg border border-gray-200 dark:border-gray-800 p-4 group">
+              <summary className="font-semibold text-gray-900 dark:text-white cursor-pointer">Is there a free plan?</summary>
+              <p className="mt-2 text-gray-500 dark:text-gray-300">Yes! Get started for free and upgrade as your business grows.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+      {/* Footer */}
+      <footer className="w-full border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 py-6 mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-center px-6">
+          <div className="text-gray-400 text-sm">&copy; {new Date().getFullYear()} All rights reserved.</div>
+        </div>
+      </footer>
     </div>
   );
 } 

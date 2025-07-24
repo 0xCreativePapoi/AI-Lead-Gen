@@ -3,6 +3,9 @@
 import React, { useState } from "react";
 import Button from "@/components/ui/button/Button";
 import { DownloadIcon } from "@/icons";
+// import { useUser } from "@clerk/nextjs";
+// import { useRouter } from "next/navigation";
+// import { useEffect } from "react";
 
 const mockTemplates = [
   {
@@ -62,6 +65,13 @@ export default function TemplatesLibraryPage() {
   const [category, setCategory] = useState("All Categories");
   const [type, setType] = useState("All Types");
   const [search, setSearch] = useState("");
+  // const { isLoaded, isSignedIn } = useUser();
+  // const router = useRouter();
+  // useEffect(() => {
+  //   if (!isLoaded || !isSignedIn) {
+  //     router.push("/signin");
+  //   }
+  // }, [isLoaded, isSignedIn, router]);
 
   const filteredTemplates = mockTemplates.filter((tpl) => {
     const matchesCategory = category === "All Categories" || tpl.categories.includes(category);

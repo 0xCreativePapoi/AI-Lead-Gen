@@ -6,7 +6,7 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/generated/prisma"
+
 }
 
 datasource db {
@@ -16,8 +16,9 @@ datasource db {
 
 model User {
   id          String   @id @default(uuid())
+  clerkId     String   @unique
   email       String   @unique
-  password    String
+  password    String?
   name        String?
   role        String   @default("user") // 'user' or 'admin'
   templates   Template[]

@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@clerk/clerk-react": "^5.35.3",
     "@clerk/nextjs": "^6.25.4",
     "@fullcalendar/core": "^6.1.15",
     "@fullcalendar/daygrid": "^6.1.15",
@@ -23,7 +24,9 @@
     "@tailwindcss/postcss": "^4.0.9",
     "apexcharts": "^4.3.0",
     "autoprefixer": "^10.4.20",
+    "axios": "^1.11.0",
     "flatpickr": "^4.6.13",
+    "micro": "^10.0.1",
     "next": "^15.4.1",
     "prisma": "^6.12.0",
     "react": "^19.0.0",
