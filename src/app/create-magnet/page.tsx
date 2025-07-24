@@ -14,10 +14,10 @@ import {
 } from "@/icons";
 import Badge from "@/components/ui/badge/Badge";
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "@/components/ui/table";
-// import { useUser } from "@clerk/nextjs";
-// import { useRouter } from "next/navigation";
-// import { useEffect } from "react";
-// import axios from "axios";
+import { useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import axios from "axios";
 
 const TEMPLATE_TYPES = [
   { value: "calculator", label: "Calculator" },
@@ -64,9 +64,9 @@ export default function AdminTemplatesPage() {
   const [templates, setTemplates] = useState<Template[]>(initialTemplates);
   const [modalOpen, setModalOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  // const { isLoaded, isSignedIn } = useUser();
-  // const router = useRouter();
-  // const [role, setRole] = useState<string | null>(null);
+  const { isLoaded, isSignedIn } = useUser();
+  const router = useRouter();
+  const [role, setRole] = useState<string | null>(null);
 
   const [aiPrompt, setAiPrompt] = useState(
     "Create a lead magnet calculator for ROI. The calculator should have fields for initial amount, interest rate, and time period, and output the total value."
@@ -85,28 +85,28 @@ export default function AdminTemplatesPage() {
     formula?: string;
   } | null>(null);
 
-  // useEffect(() => {
-  //   if (!isLoaded) return;
-  //   if (!isSignedIn) {
-  //     router.push("/signin");
-  //     return;
-  //   }
-  //   // Fetch user role from backend
-  //   const fetchRole = async () => {
-  //     try {
-  //       const res = await axios.get("/api/user/role");
-  //       setRole(res.data.role);
-  //       if (res.data.role !== "admin") {
-  //         router.push("/");
-  //       }
-  //     } catch {
-  //       router.push("/");
-  //     }
-  //   };
-  //   fetchRole();
-  // }, [isLoaded, isSignedIn, router]);
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.push("/signin");
+      return;
+    }
+    // Fetch user role from backend
+    const fetchRole = async () => {
+      try {
+        const res = await axios.get("/api/user/role");
+        setRole(res.data.role);
+        if (res.data.role !== "admin") {
+          router.push("/");
+        }
+      } catch {
+        router.push("/");
+      }
+    };
+    fetchRole();
+  }, [isLoaded, isSignedIn, router]);
 
-  // if (role !== "admin") return null;
+  if (role !== "admin") return null;
 
   const openCreate = () => {
     setModalOpen(true);

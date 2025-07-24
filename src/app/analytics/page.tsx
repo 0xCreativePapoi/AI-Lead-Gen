@@ -5,11 +5,10 @@ import Button from "@/components/ui/button/Button";
 import { CalenderIcon, DownloadIcon } from "@/icons";
 import dynamic from "next/dynamic";
 const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false });
-// import ReactApexChart from "react-apexcharts";
-// import { useUser } from "@clerk/nextjs";
-// import { useRouter } from "next/navigation";
-// import { useEffect, useState } from "react";
-// import axios from "axios";
+import { useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import axios from "axios";
 
 const StatisticsChart = dynamic(() => import("@/components/ecommerce/StatisticsChart"), { ssr: false });
 const MonthlySalesChart = dynamic(() => import("@/components/ecommerce/MonthlySalesChart"), { ssr: false });
@@ -101,32 +100,32 @@ const trafficSourceLegend = [
 ];
 
 export default function DashboardPage() {
-  // const { isLoaded, isSignedIn } = useUser();
-  // const router = useRouter();
-  // const [role, setRole] = useState<string | null>(null);
+  const { isLoaded, isSignedIn } = useUser();
+  const router = useRouter();
+  const [role, setRole] = useState<string | null>(null);
 
-  // useEffect(() => {
-  //   if (!isLoaded) return;
-  //   if (!isSignedIn) {
-  //     router.push("/signin");
-  //     return;
-  //   }
-  //   // Fetch user role from backend
-  //   const fetchRole = async () => {
-  //     try {
-  //       const res = await axios.get("/api/user/role");
-  //       setRole(res.data.role);
-  //       if (res.data.role !== "admin") {
-  //         router.push("/analytics");
-  //       }
-  //     } catch {
-  //       router.push("/analytics");
-  //     }
-  //   };
-  //   fetchRole();
-  // }, [isLoaded, isSignedIn, router]);
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.push("/signin");
+      return;
+    }
+    // Fetch user role from backend
+    const fetchRole = async () => {
+      try {
+        const res = await axios.get("/api/user/role");
+        setRole(res.data.role);
+        if (res.data.role !== "admin") {
+          router.push("/");
+        }
+      } catch {
+        router.push("/");
+      }
+    };
+    fetchRole();
+  }, [isLoaded, isSignedIn, router]);
 
-  // if (role !== "admin") return null;
+  if (role !== "admin") return null;
 
   return (
     <div className="space-y-8">
