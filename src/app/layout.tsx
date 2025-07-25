@@ -41,7 +41,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     pathname === "/" ||
     pathname.startsWith("/signin") ||
     pathname.startsWith("/signup") ||
-    pathname.startsWith("/full-width-pages");
+    pathname.startsWith("/full-width-pages") ||
+    pathname.startsWith("/templates/public");
   return (
     <html lang="en">
       <body className={`${outfit.className} dark:bg-gray-900`}>
