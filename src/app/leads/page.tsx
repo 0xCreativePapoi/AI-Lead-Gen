@@ -4,6 +4,10 @@ import { DownloadIcon, MailIcon, MoreDotIcon } from "@/icons";
 import Button from "@/components/ui/button/Button";
 import Badge from "@/components/ui/badge/Badge";
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import { useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import axios from "axios";
 
 const mockLeads = [
   {
@@ -73,6 +77,28 @@ const tabs = [
 export default function LeadsPage() {
   const [activeTab, setActiveTab] = useState(0);
   const [search, setSearch] = useState("");
+  const { isLoaded, isSignedIn } = useUser();
+  const router = useRouter();
+  const [role, setRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.push("/signin");
+      return;
+    }
+    // Fetch user role from backend
+    const fetchRole = async () => {
+      try {
+        const res = await axios.get("/api/user/role");
+        console.log(res.data);
+        setRole(res.data.role);
+      } catch {
+        setRole("user");
+      }
+    };
+    fetchRole();
+  }, [isLoaded, isSignedIn, router]);
 
   return (
     <div>

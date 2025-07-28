@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { currentUser } from '@clerk/nextjs/server'; // or your Clerk helper
-
-const prisma = new PrismaClient();
+import { currentUser } from '@clerk/nextjs/server';
+import prisma from '@/lib/prisma';
+import { getOrCreateUser } from '@/lib/getOrCreateUser';
 
 // GET /api/templates/[id] - Get a single template
 export async function GET(
@@ -41,7 +40,7 @@ export async function PUT(
   }
 }
 
-// DELETE /api/templates/[id] - Delete a template
+// DELETE /api/templates/[id] - Delete a template (admin only)
 export async function DELETE(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -50,14 +49,13 @@ export async function DELETE(
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-
-  // Fetch user from your DB to check role
   const primaryEmail = user.emailAddresses?.[0]?.emailAddress;
-  const dbUser = await prisma.user.findUnique({ where: { email: primaryEmail } });
+  const clerkId = user.id;
+  // Ensure user exists in DB
+  const dbUser = await getOrCreateUser({ clerkId, email: primaryEmail });
   if (!dbUser || dbUser.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
-
   const { id } = params;
   try {
     await prisma.template.delete({ where: { id } });
