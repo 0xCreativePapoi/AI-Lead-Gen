@@ -12,16 +12,8 @@ export default function SignInPage() {
   useEffect(() => {
     if (!isLoaded) return;
     if (isSignedIn) {
-      // Fetch user role and redirect accordingly
-      axios.get("/api/user/role").then(res => {
-        if (res.data.role === "admin") {
-          router.push("/analytics");
-        } else {
-          router.push("/");
-        }
-      }).catch(() => {
-        router.push("/");
-      });
+      // Always redirect to landing page after sign in
+      router.push("/");
     }
   }, [isSignedIn, isLoaded, router]);
 

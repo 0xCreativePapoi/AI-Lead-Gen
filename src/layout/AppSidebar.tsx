@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
+import { useUser } from "@clerk/nextjs";
+import axios from "axios";
 import {
   ChevronDownIcon,
   HorizontaLDots,
@@ -20,35 +22,60 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-const navItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Analytics",
-    path: "/analytics",
-  },
-  {
-    icon: <TableIcon />,
-    name: "Leads",
-    path: "/leads",
-  },
-];
-
-const othersItems: NavItem[] = [
-  {
-    icon: <BoxCubeIcon />,
-    name: "Template Library",
-    path: "/templates",
-  },
-  {
-    icon: <PlugInIcon />,
-    name: "Create Lead Magnet",
-    path: "/create-magnet",
-  },
-];
+const getNavItems = (userRole: string | null): NavItem[] => {
+  if (userRole === "admin") {
+    // Admin menu items
+    return [
+      {
+        icon: <PlugInIcon />,
+        name: "Create Magnet",
+        path: "/admin/create-magnet",
+      },
+      {
+        icon: <TableIcon />,
+        name: "User Management",
+        path: "/admin/user-management",
+      },
+    ];
+  } else {
+    // Regular user menu items
+    return [
+      {
+        icon: <GridIcon />,
+        name: "Analytics",
+        path: "/analytics",
+      },
+      {
+        icon: <TableIcon />,
+        name: "Leads",
+        path: "/leads",
+      },
+      {
+        icon: <BoxCubeIcon />,
+        name: "Template Library",
+        path: "/templates",
+      },
+    ];
+  }
+};
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
+  const { isSignedIn, isLoaded } = useUser();
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isSignedIn && isLoaded) {
+      axios.get("/api/user/role")
+        .then(res => {
+          setUserRole(res.data.role);
+        })
+        .catch(() => {
+          setUserRole("user");
+        });
+    }
+  }, [isSignedIn, isLoaded]);
 
   const renderMenuItems = (
     navItems: NavItem[],
@@ -191,28 +218,26 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     // Check if the current path matches any submenu item
     let submenuMatched = false;
-    ["main", "others"].forEach((menuType) => {
-      const items = menuType === "main" ? navItems : othersItems;
-      items.forEach((nav, index) => {
-        if (nav.subItems) {
-          nav.subItems.forEach((subItem) => {
-            if (isActive(subItem.path)) {
-              setOpenSubmenu({
-                type: menuType as "main" | "others",
-                index,
-              });
-              submenuMatched = true;
-            }
-          });
-        }
-      });
+    const items = getNavItems(userRole);
+    items.forEach((nav, index) => {
+      if (nav.subItems) {
+        nav.subItems.forEach((subItem) => {
+          if (isActive(subItem.path)) {
+            setOpenSubmenu({
+              type: "main" as "main" | "others",
+              index,
+            });
+            submenuMatched = true;
+          }
+        });
+      }
     });
 
     // If no submenu item matches, close the open submenu
     if (!submenuMatched) {
       setOpenSubmenu(null);
     }
-  }, [pathname,isActive]);
+  }, [pathname, isActive, userRole]);
 
   useEffect(() => {
     // Set the height of the submenu items when the submenu is opened
@@ -298,24 +323,7 @@ const AppSidebar: React.FC = () => {
                   <HorizontaLDots />
                 )}
               </h2>
-              {renderMenuItems(navItems, "main")}
-            </div>
-
-            <div className="">
-              <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                  !isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  "Create"
-                ) : (
-                  <HorizontaLDots />
-                )}
-              </h2>
-              {renderMenuItems(othersItems, "others")}
+              {renderMenuItems(getNavItems(userRole), "main")}
             </div>
           </div>
         </nav>

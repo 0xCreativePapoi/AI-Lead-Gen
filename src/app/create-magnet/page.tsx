@@ -96,17 +96,12 @@ export default function AdminTemplatesPage() {
       try {
         const res = await axios.get("/api/user/role");
         setRole(res.data.role);
-        if (res.data.role !== "admin") {
-          router.push("/");
-        }
       } catch {
-        router.push("/");
+        setRole("user");
       }
     };
     fetchRole();
   }, [isLoaded, isSignedIn, router]);
-
-  if (role !== "admin") return null;
 
   const openCreate = () => {
     setModalOpen(true);
