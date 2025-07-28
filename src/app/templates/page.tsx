@@ -6,6 +6,7 @@ import { DownloadIcon } from "@/icons";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import axios from "axios";
 
 const mockTemplates = [
   {
@@ -66,6 +67,7 @@ export default function TemplatesLibraryPage() {
   const [type, setType] = useState("All Types");
   const [search, setSearch] = useState("");
   const { isLoaded, isSignedIn } = useUser();
+  const [role, setRole] = useState<string | null>(null);
   const router = useRouter();
   
   useEffect(() => {
@@ -74,6 +76,22 @@ export default function TemplatesLibraryPage() {
       router.push("/signin");
       return;
     }
+
+    const fetchRole = async () => {
+      try {
+        const res = await axios.get("/api/user/role");
+        console.log(res.data);
+        setRole(res.data.role);
+        if (res.data.role !== "user") {
+          router.push("/");
+        } else {
+          setRole("user");
+        }
+      } catch {
+        router.push("/");
+      }
+    };
+    fetchRole();
   }, [isLoaded, isSignedIn, router]);
 
   const filteredTemplates = mockTemplates.filter((tpl) => {

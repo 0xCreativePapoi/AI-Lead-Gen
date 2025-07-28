@@ -1,13 +1,9 @@
 "use client";
 
-import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import React from "react";
 import Link from "next/link";
 import Button from "@/components/ui/button/Button";
-import Image from "next/image";
-import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
-import axios from "axios";
+import Header from "@/components/common/Header";
 
 // Featured templates data
 const featuredTemplates = [
@@ -44,68 +40,10 @@ const featuredTemplates = [
 ];
 
 export default function LandingPage() {
-  const { isSignedIn, isLoaded } = useUser();
-  const [userRole, setUserRole] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isSignedIn && isLoaded) {
-      // Fetch user role
-      axios.get("/api/user/role")
-        .then(res => {
-          setUserRole(res.data.role);
-        })
-        .catch(() => {
-          setUserRole("user");
-        });
-    }
-  }, [isSignedIn, isLoaded]);
-
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-gray-900">
       {/* Header */}
-      <header className="w-full border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur z-20 sticky top-0">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <Image src="/images/logo/logo-icon.svg" alt="Lead Magnet Logo" width={32} height={32} />
-            <span className="text-xl font-bold text-gray-800 dark:text-white tracking-tight">AI-Driven Lead Magnet</span>
-          </div>
-          <div className="flex gap-2 items-center justify-center">
-            <SignedIn>
-              {userRole === "admin" ? (
-                <div className="flex gap-2 mr-4">
-                  <Link href="/admin/create-magnet">
-                    <Button variant="outline" size="sm">Create Magnet</Button>
-                  </Link>
-                  <Link href="/admin/user-management">
-                    <Button variant="outline" size="sm">User Management</Button>
-                  </Link>
-                </div>
-              ): (
-                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                  <Link href="/analytics">
-                    <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">Analytics</div>
-                  </Link>
-                  <Link href="/leads">
-                    <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">Lead</div>
-                  </Link>
-                  <Link href="/templates">
-                    <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">Templates</div>
-                  </Link>
-                </div>
-              )}
-              
-            </SignedIn>
-          </div>
-          <div className="flex gap-2 items-center justify-end">
-            <ThemeToggleButton />
-            <UserButton afterSignOutUrl="/" />
-            <SignedOut>
-              <Link href="/signin"><Button variant="outline">Sign In</Button></Link>
-              <Link href="/signup"><Button variant="primary">Sign Up</Button></Link>
-            </SignedOut>
-          </div>
-        </div>
-      </header>
+      <Header showNavigation={true} />
 
       {/* Hero Section */}
       <section className="flex-1 flex flex-col items-center justify-center text-center px-4 py-16 bg-gradient-to-b from-white to-gray-50 dark:from-gray-900 dark:to-gray-950">

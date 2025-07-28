@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import Button from "@/components/ui/button/Button";
 import { DownloadIcon } from "@/icons";
 import Link from "next/link";
-import Image from "next/image";
-import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
-import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+import Header from "@/components/common/Header";
 
 const mockTemplates = [
   {
@@ -139,26 +138,7 @@ export default function PublicTemplatesPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       {/* Header */}
-      <header className="w-full border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur z-20 sticky top-0">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-3">
-              <Image src="/images/logo/logo-icon.svg" alt="Lead Magnet Logo" width={32} height={32} />
-              <span className="text-xl font-bold text-gray-800 dark:text-white tracking-tight">AI-Driven Lead Magnet</span>
-            </Link>
-          </div>
-          <div className="flex gap-2 items-center">
-            <ThemeToggleButton />
-            <SignedOut>
-              <Link href="/signin"><Button variant="outline">Sign In</Button></Link>
-              <Link href="/signup"><Button variant="primary">Sign Up</Button></Link>
-            </SignedOut>
-            <SignedIn>
-              <UserButton afterSignOutUrl="/" />
-            </SignedIn>
-          </div>
-        </div>
-      </header>
+      <Header showNavigation={true} />
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-8">

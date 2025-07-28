@@ -93,8 +93,13 @@ export default function LeadsPage() {
         const res = await axios.get("/api/user/role");
         console.log(res.data);
         setRole(res.data.role);
+        if (res.data.role !== "user") {
+          router.push("/");
+        } else {
+          setRole("user");
+        }
       } catch {
-        setRole("user");
+        router.push("/");
       }
     };
     fetchRole();
