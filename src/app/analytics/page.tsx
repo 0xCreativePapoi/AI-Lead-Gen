@@ -115,6 +115,11 @@ export default function DashboardPage() {
       try {
         const res = await axios.get("/api/user/role");
         setRole(res.data.role);
+        if (res.data.role !== "user") {
+          router.push("/");
+        } else {
+          setRole("user");
+        }
       } catch {
         setRole("user");
       }
