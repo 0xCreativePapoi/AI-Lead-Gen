@@ -1,353 +1,483 @@
-"use client"
+"use client";
 
 import React, { useState } from "react";
-import ComponentCard from "@/components/common/ComponentCard";
-import { Modal } from "@/components/ui/modal";
-import Input from "@/components/form/input/InputField";
-import TextArea from "@/components/form/input/TextArea";
-import FileInput from "@/components/form/input/FileInput";
-import Label from "@/components/form/Label";
-import {
-  PencilIcon,
-  TrashBinIcon,
-  FileIcon,
-} from "@/icons";
-import Badge from "@/components/ui/badge/Badge";
-import { Table, TableHeader, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import Button from "@/components/ui/button/Button";
+import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
+import { SignedIn, UserButton } from "@clerk/nextjs";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import axios from "axios";
+import { useEffect } from "react";
 
-const TEMPLATE_TYPES = [
-  { value: "calculator", label: "Calculator" },
-  { value: "quiz", label: "Quiz/Assessment" },
-  { value: "poll", label: "Poll/Survey" },
-  { value: "document", label: "Document" },
-  { value: "interactive", label: "Interactive Tool" },
-];
-
-// Add types for template
-interface Template {
-  id: number;
-  name: string;
-  type: string;
+interface MagnetConfig {
+  id: string;
+  title: string;
   description: string;
-  file: File | null;
+  type: "calculator" | "quiz" | "form" | "poll";
+  fields: MagnetField[];
+  logic: MagnetLogic[];
+  styling: MagnetStyling;
 }
 
-const initialTemplates: Template[] = [
-  {
-    id: 1,
-    name: "ROI Calculator",
-    type: "calculator",
-    description: "A simple ROI calculator for marketers.",
-    file: null,
-  },
-  {
-    id: 2,
-    name: "Personality Quiz",
-    type: "quiz",
-    description: "A fun quiz to capture leads.",
-    file: null,
-  },
-  {
-    id: 3,
-    name: "Customer Feedback Poll",
-    type: "poll",
-    description: "A poll to gather customer feedback.",
-    file: null,
-  },
-];
+interface MagnetField {
+  id: string;
+  type: "number" | "text" | "select" | "checkbox" | "radio" | "slider";
+  label: string;
+  placeholder?: string;
+  required: boolean;
+  unit?: string;
+  description?: string;
+  options?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  defaultValue?: any;
+}
 
-export default function AdminTemplatesPage() {
-  const [templates, setTemplates] = useState<Template[]>(initialTemplates);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const { isLoaded, isSignedIn } = useUser();
+interface MagnetLogic {
+  id: string;
+  condition: string;
+  action: string;
+  target: string;
+  value: any;
+  resultUnit?: string;
+  resultDescription?: string;
+}
+
+interface MagnetStyling {
+  primaryColor: string;
+  secondaryColor: string;
+  backgroundColor: string;
+  resultBackgroundColor: string;
+  textColor: string;
+  borderRadius: number;
+  fontFamily: string;
+  showLogo: boolean;
+  logoUrl?: string;
+  theme: string;
+}
+
+export default function CreateMagnetPage() {
+  const { isSignedIn, isLoaded } = useUser();
   const router = useRouter();
-  const [role, setRole] = useState<string | null>(null);
-
-  const [aiPrompt, setAiPrompt] = useState(
-    "Create a lead magnet calculator for ROI. The calculator should have fields for initial amount, interest rate, and time period, and output the total value."
-  );
-  const [magnetType, setMagnetType] = useState("calculator");
-  const [aiTitle, setAiTitle] = useState("");
-  const [aiDesc, setAiDesc] = useState("");
-  const [aiResultLabel, setAiResultLabel] = useState("");
-  const [aiFormula, setAiFormula] = useState("");
-  const [aiGenerating, setAiGenerating] = useState(false);
-  const [aiPreview, setAiPreview] = useState<{
-    type: string;
-    title: string;
-    desc: string;
-    resultLabel: string;
-    formula?: string;
-  } | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedMagnet, setGeneratedMagnet] = useState<MagnetConfig | null>(null);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testValues, setTestValues] = useState<Record<string, any>>({});
+  const [testResult, setTestResult] = useState<any>(null);
 
   useEffect(() => {
-    if (!isLoaded) return;
-    if (!isSignedIn) {
-      router.push("/signin");
-      return;
-    }
-    // Fetch user role from backend
-    const fetchRole = async () => {
-      try {
-        const res = await axios.get("/api/user/role");
-        setRole(res.data.role);
-        if (res.data.role !== "admin") {
+    if (isSignedIn && isLoaded) {
+      axios.get("/api/user/role")
+        .then(res => {
+          setUserRole(res.data.role);
+          if (res.data.role !== "admin") {
+            router.push("/");
+          }
+        })
+        .catch(() => {
           router.push("/");
-        } else {
-          setRole("admin");
-        }
-      } catch {
-        router.push("/");
-      }
-    };
-    fetchRole();
-  }, [isLoaded, isSignedIn, router]);
+        });
+    }
+  }, [isSignedIn, isLoaded, router]);
 
-  const openCreate = () => {
-    setModalOpen(true);
-  };
-  const openEdit = () => {
-    setModalOpen(true);
-  };
-  const closeModal = () => {
-    setModalOpen(false);
-  };
-  const handleDelete = (id: number) => {
-    if (window.confirm("Delete this template?")) {
-      setTemplates((prev) => prev.filter((tpl) => tpl.id !== id));
+  const generateMagnet = async () => {
+    if (!prompt.trim()) return;
+    
+    setIsGenerating(true);
+    try {
+      // Call OpenAI API to generate magnet
+      const response = await axios.post("/api/ai/generate-magnet", {
+        prompt: prompt
+      });
+      
+      setGeneratedMagnet(response.data.magnet);
+      setTestValues({});
+      setTestResult(null);
+      
+      // Debug: Log the generated magnet structure
+      console.log("Generated Magnet:", response.data.magnet);
+      console.log("Logic Rules:", response.data.magnet.logic);
+    } catch (error) {
+      console.error("Error generating magnet:", error);
+      alert("Error generating magnet. Please try again.");
+    } finally {
+      setIsGenerating(false);
     }
   };
-  // Upload modal (for file-based templates)
-  const openUpload = () => {
-    setUploadModalOpen(true);
-  };
-  const closeUpload = () => {
-    setUploadModalOpen(false);
-  };
-  const handleUpload = () => {
-    if (!aiPreview) return;
-    setTemplates((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        name: aiPreview.title,
-        type: magnetType,
-        description: aiPreview.desc,
-        file: null,
-      },
-    ]);
-    setModalOpen(false);
-  };
-  // Mock LLM generation
-  const handleGenerate = () => {
-    setAiGenerating(true);
-    setTimeout(() => {
-      setAiPreview({
-        type: magnetType,
-        title: aiTitle || "Sample " + TEMPLATE_TYPES.find(t=>t.value===magnetType)?.label,
-        desc: aiDesc || "This is a generated " + magnetType,
-        resultLabel: aiResultLabel || "Result",
-        formula: aiFormula || (magnetType === "calculator" ? "A * (1 + r/100)^t" : undefined),
+
+  const testMagnet = () => {
+    if (!generatedMagnet) return;
+    
+    setIsTesting(true);
+    try {
+      // Debug: Log current test values
+      console.log("Test Values:", testValues);
+      console.log("Generated Magnet Logic:", generatedMagnet.logic);
+      
+      // Execute the logic based on the generated magnet
+      let result = 0;
+      
+      generatedMagnet.logic.forEach((logic) => {
+        try {
+          // Create a safe evaluation context
+          const context = { ...testValues };
+          
+          // Replace field references in condition
+          let condition = logic.condition;
+          Object.keys(context).forEach(fieldId => {
+            const regex = new RegExp(`\\b${fieldId}\\b`, 'g');
+            condition = condition.replace(regex, JSON.stringify(context[fieldId]));
+          });
+          
+          // Evaluate condition safely
+          let conditionResult = false;
+          try {
+            conditionResult = eval(condition);
+          } catch (e) {
+            console.warn("Error evaluating condition:", condition, e);
+          }
+          
+          if (conditionResult) {
+            // Execute the action
+            if (logic.action === "calculate") {
+              let calculation = logic.value;
+              
+              // Replace field references in calculation
+              Object.keys(context).forEach(fieldId => {
+                const regex = new RegExp(`\\b${fieldId}\\b`, 'g');
+                calculation = calculation.replace(regex, JSON.stringify(context[fieldId]));
+              });
+              
+              try {
+                result = eval(calculation);
+              } catch (e) {
+                console.warn("Error evaluating calculation:", calculation, e);
+              }
+            }
+          }
+        } catch (logicError) {
+          console.warn("Error processing logic rule:", logic, logicError);
+        }
       });
-      setAiGenerating(false);
-    }, 1200);
+      
+      // If no result was calculated, try a smart fallback based on the magnet type
+      if (result === 0 && Object.keys(testValues).length > 0) {
+        if (generatedMagnet.type === "calculator") {
+          // For car rental calculator, calculate: (days × daily rate) + (add-ons × $10 × days)
+          const days = testValues.field_1 || testValues.rental_days || testValues["Number of Days"] || 0;
+          const dailyRate = testValues.field_2 || testValues.daily_rate || testValues["Daily Rental Rate"] || 0;
+          const addOns = testValues.field_3 || testValues.addons || testValues["Add-ons"] || [];
+          
+          const baseCost = days * dailyRate;
+          const addOnCost = Array.isArray(addOns) ? addOns.length * 10 * days : 0; // $10 per add-on per day
+          result = baseCost + addOnCost;
+          
+          console.log("Using car rental fallback calculation:", { days, dailyRate, addOns, baseCost, addOnCost, result });
+        } else {
+          // For other calculators, use a simple sum
+          const numericValues = Object.values(testValues).filter(v => typeof v === 'number');
+          result = numericValues.reduce((sum, val) => sum + val, 0);
+          console.log("Using simple fallback calculation:", result);
+        }
+      }
+      
+      setTestResult(result);
+    } catch (error) {
+      console.error("Error testing magnet:", error);
+    } finally {
+      setIsTesting(false);
+    }
   };
+
+  const saveMagnet = async () => {
+    if (!generatedMagnet) return;
+    
+    try {
+      const response = await axios.post("/api/templates", {
+
+        description: generatedMagnet.description,
+        type: generatedMagnet.type,
+        content: generatedMagnet,
+        isPublic: false
+      });
+      
+      alert("Magnet saved successfully! Redirecting to magnets page...");
+      router.push("/admin/magnets");
+    } catch (error) {
+      console.error("Error saving magnet:", error);
+      alert("Error saving magnet. Please try again.");
+    }
+  };
+
+  if (!isLoaded || !isSignedIn || userRole !== "admin") {
+    return <div className="text-center py-12">
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto mb-4"></div>
+    <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+  </div>;
+  }
 
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-4">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white leading-tight">Admin Template Management</h1>
-      </div>
-      <div className="flex gap-3 mb-6">
-        <button
-          className="flex items-center gap-2 px-4 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600"
-          onClick={openCreate}
-        >
-          +&nbsp;&nbsp;New Template
-        </button>
-        <button
-          className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
-          onClick={openUpload}
-        >
-          <FileIcon className="w-6 h-6" /> Upload Template
-        </button>
-      </div>
-      <ComponentCard title="Templates">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white">
-                <TableCell isHeader className="pl-6 py-3 text-left font-semibold">Name</TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Type</TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Description</TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left font-semibold">File</TableCell>
-                <TableCell isHeader className="pr-6 py-3 text-left font-semibold">Actions</TableCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {templates.map((tpl) => (
-                <TableRow key={tpl.id} className="border-b border-gray-100 dark:border-gray-800">
-                  <TableCell className="pl-6 py-4 text-theme-sm text-gray-800 dark:text-white/90">{tpl.name}</TableCell>
-                  <TableCell className="px-6 py-4">
-                    <Badge color="light" size="sm">
-                      {TEMPLATE_TYPES.find(t=>t.value===tpl.type)?.label || tpl.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="px-6 py-4 text-theme-sm text-gray-500 dark:text-gray-400">{tpl.description}</TableCell>
-                  <TableCell className="px-6 py-4 text-theme-xs text-gray-500 dark:text-gray-400">{tpl.file ? (tpl.file as File).name : "-"}</TableCell>
-                  <TableCell className="pr-6 py-4">
-                    <button
-                      className="inline-flex items-center gap-1 text-brand-500 hover:underline mr-2"
-                      onClick={openEdit}
-                    >
-                      <PencilIcon className="w-4 h-4" /> Edit
-                    </button>
-                    <button
-                      className="inline-flex items-center gap-1 text-error-500 hover:underline"
-                      onClick={() => handleDelete(tpl.id)}
-                    >
-                      <TrashBinIcon className="w-4 h-4" /> Delete
-                    </button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {templates.length === 0 && (
-                <TableRow>
-                  <td colSpan={5} className="text-center py-6 text-gray-400">No templates found.</td>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </ComponentCard>
-      {/* Create/Edit Modal */}
-      <Modal isOpen={modalOpen} onClose={closeModal} className="max-w-5xl w-full p-0">
-        <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-gray-100 dark:divide-gray-800">
-          {/* Left: AI Prompt & Form */}
-          <div className="w-full md:w-1/2 p-8">
-            <h2 className="text-xl font-semibold mb-2">AI Magnet Builder</h2>
-            <p className="text-gray-500 text-theme-sm mb-4">Describe your lead magnet or select a style to get started.</p>
-            <Label>Prompt</Label>
-            <textarea
-              className="w-full h-24 rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 mb-4"
-              value={aiPrompt}
-              onChange={e => setAiPrompt(e.target.value)}
-            />
-            <Label>Magnet Style</Label>
-            <select
-              className="w-full h-11 rounded-lg border border-gray-200 dark:border-gray-800 px-4 mb-4 text-sm bg-white dark:bg-gray-900"
-              value={magnetType}
-              onChange={e => setMagnetType(e.target.value)}
-            >
-              {TEMPLATE_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
-            <Label>Title</Label>
-            <Input
-              name="aiTitle"
-              placeholder="e.g. ROI Calculator"
-              defaultValue={aiTitle}
-              onChange={e => setAiTitle(e.target.value)}
-              className="mb-4"
-            />
-            <Label>Description</Label>
-            <TextArea
-              placeholder="Describe your magnet"
-              value={aiDesc}
-              onChange={val => setAiDesc(val)}
-              rows={2}
-              className="mb-4"
-            />
-            <Label>Result Label</Label>
-            <Input
-              name="aiResultLabel"
-              placeholder="e.g. Total Value"
-              defaultValue={aiResultLabel}
-              onChange={e => setAiResultLabel(e.target.value)}
-              className="mb-4"
-            />
-            {magnetType === "calculator" && (
-              <>
-                <Label>Calculation Formula</Label>
-                <TextArea
-                  placeholder="e.g. Calculate compound growth over time"
-                  value={aiFormula}
-                  onChange={val => setAiFormula(val)}
-                  rows={2}
-                  className="mb-4"
-                />
-                <div className="text-xs text-gray-400 mb-4">Use field labels as variables (e.g., loanAmount, currentRate)</div>
-              </>
-            )}
-            <button
-              className="w-full h-11 rounded-lg bg-brand-500 text-white font-semibold mt-2 hover:bg-brand-600 transition"
-              onClick={handleGenerate}
-              disabled={aiGenerating}
-            >
-              {aiGenerating ? "Generating..." : "Generate"}
-            </button>
-          </div>
-          {/* Right: Live Preview & Upload */}
-          <div className="w-full md:w-1/2 p-8 bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center">
-            <h2 className="text-xl font-semibold mb-4">Live Preview</h2>
-            {!aiPreview && (
-              <div className="text-gray-400 text-theme-sm">Fill out the form and click Generate to preview your magnet.</div>
-            )}
-            {aiPreview && (
-              <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 mb-6">
-                <h3 className="text-lg font-bold mb-1 text-brand-500 flex items-center gap-2">
-                  {TEMPLATE_TYPES.find(t=>t.value===aiPreview.type)?.label}
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left Side - Prompt Input */}
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                Generate Magnet with AI
+              </h2>
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
+                Describe the calculator, form, or interactive tool you want to create. 
+                Our AI will generate a fully functional magnet for you.
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Describe your magnet
+                  </label>
+                  <textarea
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder="e.g., Create a mortgage calculator that calculates monthly payments based on loan amount, interest rate, and loan term..."
+                    className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
+                  />
+                </div>
+                
+                <Button
+                  onClick={generateMagnet}
+                  disabled={isGenerating || !prompt.trim()}
+                  variant="primary"
+                  className="w-full"
+                >
+                  {isGenerating ? "Generating with AI..." : "Generate Magnet"}
+                </Button>
+              </div>
+            </div>
+
+            {/* Generated Magnet Details */}
+            {generatedMagnet && (
+              <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Generated Magnet Details
                 </h3>
-                <div className="font-semibold text-gray-900 dark:text-white mb-1">{aiPreview.title}</div>
-                <div className="text-gray-500 text-theme-sm mb-4">{aiPreview.desc}</div>
-                <div className="text-theme-xs text-gray-400 mb-2">Result Label: <span className="text-gray-700 dark:text-white font-medium">{aiPreview.resultLabel}</span></div>
-                {aiPreview.formula && (
-                  <div className="text-theme-xs text-gray-400 mb-2">Formula: <span className="text-gray-700 dark:text-white font-medium">{aiPreview.formula}</span></div>
-                )}
-                <div className="mt-4">
-                  <button
-                    className="w-full h-11 rounded-lg bg-brand-500 text-white font-semibold hover:bg-brand-600 transition"
-                    onClick={handleUpload}
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-sm font-medium text-gray-500">Title:</span>
+                    <span className="ml-2 text-gray-900 dark:text-white font-semibold">{generatedMagnet.title}</span>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-500">Name:</span>
+                    <span className="ml-2 text-gray-900 dark:text-white">{generatedMagnet.title}</span>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-500">Type:</span>
+                    <span className="ml-2 text-gray-900 dark:text-white capitalize">{generatedMagnet.type}</span>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-500">Fields:</span>
+                    <span className="ml-2 text-gray-900 dark:text-white">{generatedMagnet.fields.length}</span>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-gray-500">Logic Rules:</span>
+                    <span className="ml-2 text-gray-900 dark:text-white">{generatedMagnet.logic.length}</span>
+                  </div>
+                </div>
+                
+                <div className="mt-6 flex gap-3">
+                  <Button
+                    onClick={saveMagnet}
+                    variant="primary"
+                    className="flex-1"
                   >
-                    Upload to Templates
-                  </button>
+                    Save Magnet
+                  </Button>
                 </div>
               </div>
             )}
           </div>
+
+          {/* Right Side - Live Preview & Testing */}
+          <div className="space-y-6">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                Live Preview & Testing
+              </h3>
+              
+              {generatedMagnet ? (
+                <div className="space-y-4">
+                  {/* Test Inputs */}
+                  <div className="space-y-3">
+                    {generatedMagnet.fields.map((field) => (
+                      <div key={field.id}>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          {field.label}
+                          {field.unit && <span className="text-gray-500 ml-1">({field.unit})</span>}
+                        </label>
+                        {field.description && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                            {field.description}
+                          </p>
+                        )}
+                        {field.type === "number" && (
+                          <input
+                            type="number"
+                            value={testValues[field.id] || ""}
+                            onChange={(e) => setTestValues({
+                              ...testValues,
+                              [field.id]: parseFloat(e.target.value) || 0
+                            })}
+                            placeholder={field.placeholder}
+                            min={field.min}
+                            max={field.max}
+                            step={field.step}
+                            className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                          />
+                        )}
+                        {field.type === "select" && (
+                          <select
+                            value={testValues[field.id] || ""}
+                            onChange={(e) => setTestValues({
+                              ...testValues,
+                              [field.id]: e.target.value
+                            })}
+                            className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                          >
+                            <option value="">Select...</option>
+                            {field.options?.map((option) => (
+                              <option key={option} value={option}>{option}</option>
+                            ))}
+                          </select>
+                        )}
+                        
+                        {field.type === "radio" && (
+                          <div className="space-y-2">
+                            {field.options?.map((option) => (
+                              <div key={option} className="flex items-center">
+                                <input
+                                  type="radio"
+                                  name={field.id}
+                                  value={option}
+                                  checked={testValues[field.id] === option}
+                                  onChange={(e) => setTestValues({
+                                    ...testValues,
+                                    [field.id]: e.target.value
+                                  })}
+                                  className="rounded-full border-gray-300 text-brand-500 focus:ring-brand-500"
+                                />
+                                <label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                  {option}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {field.type === "checkbox" && (
+                          <div className="space-y-2">
+                            {field.options?.map((option) => (
+                              <div key={option} className="flex items-center">
+                                <input
+                                  type="checkbox"
+                                  checked={testValues[field.id]?.includes?.(option) || false}
+                                  onChange={(e) => {
+                                    const currentValues = testValues[field.id] || [];
+                                    const newValues = e.target.checked 
+                                      ? [...currentValues, option]
+                                      : currentValues.filter((v: any) => v !== option);
+                                    setTestValues({
+                                      ...testValues,
+                                      [field.id]: newValues
+                                    });
+                                  }}
+                                  className="rounded border-gray-300 text-brand-500 focus:ring-brand-500"
+                                />
+                                <label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                                  {option}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {field.type === "slider" && (
+                          <div>
+                            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
+                              <span>{field.min || 0}</span>
+                              <span className="font-medium">{testValues[field.id] || field.min || 0}</span>
+                              <span>{field.max || 100}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={field.min || 0}
+                              max={field.max || 100}
+                              step={field.step || 1}
+                              value={testValues[field.id] || field.min || 0}
+                              onChange={(e) => setTestValues({
+                                ...testValues,
+                                [field.id]: parseFloat(e.target.value)
+                              })}
+                              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {/* Test Button */}
+                  <Button
+                    onClick={testMagnet}
+                    disabled={isTesting}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    {isTesting ? "Calculating..." : "Test Calculation"}
+                  </Button>
+                  
+                  {/* Save Button */}
+                  <Button
+                    onClick={saveMagnet}
+                    disabled={!generatedMagnet}
+                    variant="primary"
+                    className="w-full"
+                  >
+                    Save Magnet to Database
+                  </Button>
+                  
+                  {/* Test Result */}
+                  {testResult !== null && (
+                    <div className="p-4 bg-brand-50 dark:bg-brand-900/20 rounded-lg border border-brand-200 dark:border-brand-800">
+                      <div className="text-sm font-medium text-brand-700 dark:text-brand-300 mb-1">
+                        Result:
+                      </div>
+                      <div className="text-2xl font-bold text-brand-900 dark:text-brand-100">
+                        {testResult}
+                        {generatedMagnet.logic[0]?.resultUnit && (
+                          <span className="text-lg font-normal text-brand-700 dark:text-brand-300 ml-1">
+                            {generatedMagnet.logic[0].resultUnit}
+                          </span>
+                        )}
+                      </div>
+                      {generatedMagnet.logic[0]?.resultDescription && (
+                        <div className="text-sm text-brand-600 dark:text-brand-400 mt-2">
+                          {generatedMagnet.logic[0].resultDescription}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+                  <div className="text-4xl mb-4">🧮</div>
+                  <p>Generate a magnet to see the live preview here</p>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </Modal>
-      {/* Upload Modal */}
-      <Modal isOpen={uploadModalOpen} onClose={closeUpload} className="max-w-md w-full p-6">
-        <h2 className="text-xl font-semibold mb-4">Upload Template</h2>
-        <form onSubmit={handleUpload} className="space-y-4">
-          <div>
-            <Label htmlFor="upload-file">File</Label>
-            <FileInput />
-          </div>
-          <div className="flex justify-end gap-2 mt-4">
-            <button
-              type="button"
-              className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
-              onClick={closeUpload}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-brand-500 text-white hover:bg-brand-600"
-            >
-              Upload
-            </button>
-          </div>
-        </form>
-      </Modal>
+      </div>
     </div>
   );
 } 

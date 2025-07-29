@@ -1,59 +1,99 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
-import prisma from '@/lib/prisma';
-import { getOrCreateUser } from '@/lib/getOrCreateUser';
+import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import prisma from "@/lib/prisma";
 
-// GET /api/templates/[id] - Get a single template
 export async function GET(
-  req: NextRequest,
+  request: Request,
   { params }: { params: { id: string } }
 ) {
-  const { id } = params;
-  const template = await prisma.template.findUnique({ where: { id } });
-  if (!template) {
-    return NextResponse.json({ error: 'Template not found' }, { status: 404 });
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    
+    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    
+    const template = await prisma.template.findUnique({
+      where: { id: params.id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+    
+    if (!template) {
+      return NextResponse.json({ error: "Template not found" }, { status: 404 });
+    }
+    
+    // Check if user can access this template
+    if (!template.isPublic && template.userId !== user.id && user.role !== "admin") {
+      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
+    
+    return NextResponse.json({ template });
+  } catch (err) {
+    console.error("API error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-  return NextResponse.json(template);
 }
 
 // PUT /api/templates/[id] - Update a template
 export async function PUT(
-  req: NextRequest,
+  req: Request,
   { params }: { params: { id: string } }
 ) {
-  const { id } = params;
-  const data = await req.json();
   try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    
+    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    
+    if (!user || user.role !== "admin") {
+      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    }
+    
+    const { id } = params;
+    const data = await req.json();
+    
     const template = await prisma.template.update({
       where: { id },
       data: {
-        name: data.name,
-        type: data.type,
-        description: data.description,
-        content: data.content,
         isPublic: data.isPublic,
       },
     });
+    
     return NextResponse.json(template);
-  } catch {
+  } catch (err) {
+    console.error("API error:", err);
     return NextResponse.json({ error: 'Template not found or update failed' }, { status: 404 });
   }
 }
 
 // DELETE /api/templates/[id] - Delete a template (admin only)
 export async function DELETE(
-  req: NextRequest,
+  req: Request,
   { params }: { params: { id: string } }
 ) {
-  const user = await currentUser();
-  if (!user) {
+  const { userId } = await auth();
+  if (!userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  const primaryEmail = user.emailAddresses?.[0]?.emailAddress;
-  const clerkId = user.id;
-  // Ensure user exists in DB
-  const dbUser = await getOrCreateUser({ clerkId, email: primaryEmail });
-  if (!dbUser || dbUser.role !== 'admin') {
+  const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+  if (!user || user.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
   const { id } = params;
