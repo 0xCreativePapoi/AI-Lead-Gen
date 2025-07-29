@@ -32,6 +32,11 @@ const getNavItems = (userRole: string | null): NavItem[] => {
         path: "/admin/create-magnet",
       },
       {
+        icon: <GridIcon />,
+        name: "Saved Magnets",
+        path: "/admin/magnets",
+      },
+      {
         icon: <TableIcon />,
         name: "User Management",
         path: "/admin/user-management",

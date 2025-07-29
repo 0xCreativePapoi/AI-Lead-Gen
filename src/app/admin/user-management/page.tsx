@@ -71,7 +71,10 @@ export default function AdminUserManagementPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
-          <div className="text-center text-gray-600 dark:text-gray-300">Loading users...</div>
+        <div className="text-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto mb-4"></div>
+            <p className="text-gray-600 dark:text-gray-400">Loading users...</p>
+          </div>
         </div>
       </div>
     );

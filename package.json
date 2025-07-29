@@ -28,6 +28,7 @@
     "flatpickr": "^4.6.13",
     "micro": "^10.0.1",
     "next": "^15.4.1",
+    "openai": "^4.104.0",
     "prisma": "^6.12.0",
     "react": "^19.0.0",
     "react-apexcharts": "^1.7.0",

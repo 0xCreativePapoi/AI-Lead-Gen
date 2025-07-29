@@ -58,7 +58,7 @@ export default function Header({ showNavigation = false, showLogoLink = false }:
           <div className="flex gap-2 items-center justify-center">
             <SignedIn>
               {userRole === "admin" ? (
-                <div className="flex gap-3 mr-4">
+                <div className="flex gap-4 mr-4">
                   <Link href="/admin/create-magnet">
                     <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">
                       Create Magnet
@@ -71,7 +71,7 @@ export default function Header({ showNavigation = false, showLogoLink = false }:
                   </Link>
                 </div>
               ) : (
-                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
                   <Link href="/analytics">
                     <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">
                       Analytics
