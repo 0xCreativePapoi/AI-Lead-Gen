@@ -24,7 +24,6 @@ export async function GET(
       include: {
         user: {
           select: {
-            id: true,
             name: true,
             email: true
           }
@@ -36,8 +35,8 @@ export async function GET(
       return NextResponse.json({ error: "Template not found" }, { status: 404 });
     }
     
-    // Check if user can access this template
-    if (!template.isPublic && template.userId !== user.id && user.role !== "admin") {
+    // Check if user has access to this template (public or owned by user)
+    if (!template.isPublic && template.userId !== user.id) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
     

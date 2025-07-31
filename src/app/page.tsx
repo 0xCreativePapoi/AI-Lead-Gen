@@ -1,45 +1,45 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/button/Button";
 import Header from "@/components/common/Header";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+import axios from "axios";
 
-// Featured templates data
-const featuredTemplates = [
-  {
-    id: 1,
-    name: "ROI Calculator",
-    description: "Interactive calculator to help prospects understand potential returns",
-    type: "Calculator",
-    rating: 4.9,
-    users: 892,
-    premium: false,
-    image: "/images/templates/calculator.svg"
-  },
-  {
-    id: 2,
-    name: "Website Quiz",
-    description: "Assess website performance across key metrics",
-    type: "Quiz",
-    rating: 4.8,
-    users: 1247,
-    premium: false,
-    image: "/images/templates/quiz.svg"
-  },
-  {
-    id: 3,
-    name: "Marketing Checklist",
-    description: "Step-by-step checklist for launching successful marketing campaigns",
-    type: "Checklist",
-    rating: 4.7,
-    users: 2156,
-    premium: false,
-    image: "/images/templates/checklist.svg"
-  }
-];
+interface Template {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  content: any;
+  isPublic: boolean;
+  createdAt: string;
+  user: {
+    name: string;
+    email: string;
+  };
+}
 
 export default function LandingPage() {
+  const [featuredTemplates, setFeaturedTemplates] = useState<Template[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchFeaturedTemplates = async () => {
+      try {
+        const response = await axios.get("/api/templates?public=true&limit=3");
+        setFeaturedTemplates(response.data.templates.slice(0, 3));
+      } catch (error) {
+        console.error("Error fetching featured templates:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFeaturedTemplates();
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-gray-900">
       {/* Header */}
@@ -65,51 +65,79 @@ export default function LandingPage() {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            {featuredTemplates.map((template) => (
-                             <div
-                 key={template.id}
-                 className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] shadow-theme-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex flex-col h-full"
-               >
-                 {/* Template Image */}
-                 <div className="flex items-center justify-center h-48 bg-gradient-to-br from-brand-50 to-brand-100 dark:from-brand-900/20 dark:to-brand-800/20 rounded-t-2xl border-b border-gray-100 dark:border-gray-800">
-                   <div className="flex flex-col items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-gray-800 shadow-lg">
-                     <span className="text-3xl">
-                       {template.type === 'Calculator' && '🧮'}
-                       {template.type === 'Quiz' && '❓'}
-                       {template.type === 'Checklist' && '✅'}
-                     </span>
-                   </div>
-                 </div>
-                 
-                 {/* Template Content */}
-                 <div className="flex flex-col flex-1 p-6 gap-4">
-                   <div className="flex items-center justify-between">
-                     <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{template.name}</h3>
-                     {template.premium && (
-                       <span className="px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">Premium</span>
-                     )}
-                   </div>
+            {loading ? (
+              // Loading state
+              Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] shadow-theme-xs flex flex-col h-full animate-pulse">
+                  <div className="h-48 bg-gray-200 dark:bg-gray-800 rounded-t-2xl"></div>
+                  <div className="flex flex-col flex-1 p-6 gap-4">
+                    <div className="h-4 bg-gray-200 dark:bg-gray-800 rounded"></div>
+                    <div className="h-3 bg-gray-200 dark:bg-gray-800 rounded flex-1"></div>
+                    <div className="h-4 bg-gray-200 dark:bg-gray-800 rounded"></div>
+                  </div>
+                </div>
+              ))
+            ) : featuredTemplates.length > 0 ? (
+              featuredTemplates.map((template) => (
+                <div
+                  key={template.id}
+                  className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] shadow-theme-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex flex-col h-full"
+                >
+                  {/* Template Image */}
+                  <div className="flex items-center justify-center h-48 bg-gradient-to-br from-brand-50 to-brand-100 dark:from-brand-900/20 dark:to-brand-800/20 rounded-t-2xl border-b border-gray-100 dark:border-gray-800">
+                    <div className="flex flex-col items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-gray-800 shadow-lg">
+                      <span className="text-3xl">
+                        {template.type === 'calculator' && '🧮'}
+                        {template.type === 'quiz' && '❓'}
+                        {template.type === 'checklist' && '✅'}
+                        {template.type === 'assessment' && '📊'}
+                        {template.type === 'document' && '📄'}
+                        {template.type === 'interactive' && '⚡'}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  {/* Template Content */}
+                  <div className="flex flex-col flex-1 p-6 gap-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{template.name}</h3>
+                      <span className="px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">Public</span>
+                    </div>
 
-                   <p className="text-gray-600 dark:text-gray-300 text-sm flex-1">{template.description}</p>
-                   
-                   <div className="flex items-center justify-between">
-                     <div className="flex items-center gap-2">
-                       <span className="text-yellow-500 font-bold text-sm">★ {template.rating}</span>
-                       <span className="text-gray-400 text-sm">({template.users.toLocaleString()} users)</span>
-                     </div>
-                     <span className="px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-medium">
-                       {template.type}
-                     </span>
-                   </div>
-                   
-                   <div className="mt-auto">
-                     <Link href="/signup">
-                       <Button variant="primary" className="w-full">Use Template</Button>
-                     </Link>
-                   </div>
-                 </div>
-               </div>
-            ))}
+                    <p className="text-gray-600 dark:text-gray-300 text-sm flex-1">{template.description}</p>
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-400 text-sm">By {template.user?.name || 'Unknown'}</span>
+                      </div>
+                      <span className="px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-medium capitalize">
+                        {template.type}
+                      </span>
+                    </div>
+                    
+                    <div className="mt-auto">
+                      <SignedIn>
+                        <Link href={`/template/${template.id}`}>
+                          <Button variant="primary" className="w-full">Use Template</Button>
+                        </Link>
+                      </SignedIn>
+                      <SignedOut>
+                        <Link href="/signin">
+                          <Button variant="primary" className="w-full">Sign In to Use</Button>
+                        </Link>
+                      </SignedOut>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              // No templates available
+              <div className="col-span-3 text-center py-12">
+                <div className="text-6xl mb-4">📝</div>
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">No templates available</h3>
+                <p className="text-gray-600 dark:text-gray-400">Check back later for new templates</p>
+              </div>
+            )}
           </div>
           
           <div className="text-center">

@@ -13,7 +13,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "form" | "poll";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive";
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
@@ -61,12 +61,59 @@ export default function CreateMagnetPage() {
   const { isSignedIn, isLoaded } = useUser();
   const router = useRouter();
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [selectedType, setSelectedType] = useState<"calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive">("calculator");
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedMagnet, setGeneratedMagnet] = useState<MagnetConfig | null>(null);
   const [isTesting, setIsTesting] = useState(false);
   const [testValues, setTestValues] = useState<Record<string, any>>({});
   const [testResult, setTestResult] = useState<any>(null);
+
+  // Sample prompts for each magnet type
+  const samplePrompts = {
+    calculator: [
+      "Create a property investment ROI calculator that helps real estate investors calculate purchase price, selling price, commission, closing costs, and net profit",
+      "Build a loan payment calculator with monthly payment breakdown, total interest, and amortization schedule for different loan terms",
+      "Design a retirement savings calculator that shows compound interest growth with monthly contributions and different investment scenarios",
+      "Make a business ROI calculator for marketing campaigns with cost per acquisition, lifetime value, and profit margins",
+      "Create a mortgage affordability calculator with income, debt ratios, and down payment requirements"
+    ],
+    quiz: [
+      "Create a personality quiz to help users discover their leadership style with detailed results and recommendations",
+      "Build a knowledge test for digital marketing with multiple choice questions and score tracking",
+      "Design a product matcher quiz that recommends the best software tools based on user needs and preferences",
+      "Make a skill assessment quiz for project management with practical scenarios and skill level evaluation",
+      "Create a customer satisfaction survey with rating scales and feedback collection"
+    ],
+    checklist: [
+      "Create an SEO audit checklist with progress tracking and priority levels for website optimization",
+      "Build a product launch checklist with timeline tracking and team assignment features",
+      "Design a security audit checklist for small businesses with compliance requirements and risk assessment",
+      "Make an employee onboarding checklist with task dependencies and completion tracking",
+      "Create a content marketing checklist with editorial calendar integration and performance metrics"
+    ],
+    assessment: [
+      "Create a team performance assessment with 360-degree feedback and improvement recommendations",
+      "Build a customer experience assessment with journey mapping and pain point identification",
+      "Design a market opportunity assessment with competitive analysis and growth potential evaluation",
+      "Make a financial health assessment for small businesses with cash flow analysis and risk indicators",
+      "Create a technology readiness assessment with infrastructure evaluation and migration planning"
+    ],
+    document: [
+      "Create a comprehensive digital marketing strategy guide with templates, checklists, and case studies for small businesses",
+      "Build a complete business plan template with financial projections, market analysis, and executive summary sections",
+      "Design an employee handbook with company policies, benefits information, and onboarding procedures",
+      "Make a customer onboarding guide with step-by-step instructions, FAQs, and troubleshooting tips",
+      "Create a social media content calendar template with posting schedules, content ideas, and engagement strategies"
+    ],
+    interactive: [
+      "Create an interactive pricing calculator with dynamic feature selection and custom quote generation",
+      "Build a lead qualification tool with scoring algorithms and follow-up recommendations",
+      "Design a customer journey mapping tool with touchpoint analysis and optimization suggestions",
+      "Make a competitive analysis tool with feature comparison and market positioning insights",
+      "Create a project timeline generator with task dependencies and resource allocation planning"
+    ]
+  };
 
   useEffect(() => {
     if (isSignedIn && isLoaded) {
@@ -90,7 +137,8 @@ export default function CreateMagnetPage() {
     try {
       // Call OpenAI API to generate magnet
       const response = await axios.post("/api/ai/generate-magnet", {
-        prompt: prompt
+        prompt: prompt,
+        type: selectedType
       });
       
       setGeneratedMagnet(response.data.magnet);
@@ -197,7 +245,7 @@ export default function CreateMagnetPage() {
     
     try {
       const response = await axios.post("/api/templates", {
-
+        name: generatedMagnet.title, // Use title as name for the database
         description: generatedMagnet.description,
         type: generatedMagnet.type,
         content: generatedMagnet,
@@ -222,29 +270,82 @@ export default function CreateMagnetPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Navigation Bar */}
+        <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 mb-8 shadow-theme-xs">
+          <div className="flex items-center space-x-1 overflow-x-auto">
+            {[
+              { id: "calculator", label: "Calculators", icon: "🧮" },
+              { id: "quiz", label: "Quizzes", icon: "❓" },
+              { id: "checklist", label: "Checklists", icon: "✅" },
+              { id: "assessment", label: "Assessments", icon: "📊" },
+              { id: "document", label: "Documents", icon: "📄" },
+              { id: "interactive", label: "Interactive Tools", icon: "⚡" }
+            ].map((type) => (
+              <button
+                key={type.id}
+                onClick={() => {
+                  setSelectedType(type.id as any);
+                  setPrompt("");
+                  setGeneratedMagnet(null);
+                  setTestValues({});
+                  setTestResult(null);
+                }}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                  selectedType === type.id
+                    ? "bg-brand-100 text-brand-700 dark:bg-brand-900/20 dark:text-brand-400"
+                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800"
+                }`}
+              >
+                <span className="text-lg">{type.icon}</span>
+                <span>{type.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Side - Prompt Input */}
           <div className="space-y-6">
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                Generate Magnet with AI
-              </h2>
+              <div className="flex items-center space-x-2 mb-4">
+                <span className="text-2xl">✨</span>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  Generate with AI
+                </h2>
+              </div>
               <p className="text-gray-600 dark:text-gray-300 mb-6">
-                Describe the calculator, form, or interactive tool you want to create. 
-                Our AI will generate a fully functional magnet for you.
+                Create a custom {selectedType} using AI. Describe what you want to build.
               </p>
               
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Describe your magnet
+                    Describe your {selectedType}
                   </label>
                   <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    placeholder="e.g., Create a mortgage calculator that calculates monthly payments based on loan amount, interest rate, and loan term..."
+                    placeholder={`e.g., ${samplePrompts[selectedType][0].substring(0, 60)}...`}
                     className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
                   />
+                </div>
+
+                {/* Sample Prompts */}
+                <div>
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    Examples for {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}:
+                  </h4>
+                  <div className="space-y-2">
+                    {samplePrompts[selectedType].map((samplePrompt, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setPrompt(samplePrompt)}
+                        className="block w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all duration-200 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                      >
+                        {samplePrompt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 
                 <Button

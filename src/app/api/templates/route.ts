@@ -46,6 +46,32 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const isPublic = searchParams.get("public") === "true";
+    const limit = searchParams.get("limit");
+    
+    // If requesting public templates, allow unauthenticated access
+    if (isPublic) {
+      const templates = await prisma.template.findMany({
+        where: {
+          isPublic: true
+        },
+        include: {
+          user: {
+            select: {
+              name: true,
+              email: true
+            }
+          }
+        },
+        orderBy: { createdAt: "desc" },
+        ...(limit && { take: parseInt(limit) })
+      });
+      
+      return NextResponse.json({ templates });
+    }
+    
+    // For authenticated requests, require user authentication
     const { userId } = await auth();
     
     if (!userId) {
@@ -58,9 +84,6 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     
-    const { searchParams } = new URL(request.url);
-    const isPublic = searchParams.get("public") === "true";
-    
     const templates = await prisma.template.findMany({
       where: {
         OR: [
@@ -68,7 +91,16 @@ export async function GET(request: Request) {
           { userId: user.id }
         ]
       },
-      orderBy: { createdAt: "desc" }
+      include: {
+        user: {
+          select: {
+            name: true,
+            email: true
+          }
+        }
+      },
+      orderBy: { createdAt: "desc" },
+      ...(limit && { take: parseInt(limit) })
     });
     
     return NextResponse.json({ templates });

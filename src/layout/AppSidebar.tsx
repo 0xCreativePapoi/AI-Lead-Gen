@@ -60,6 +60,11 @@ const getNavItems = (userRole: string | null): NavItem[] => {
         name: "Template Library",
         path: "/templates",
       },
+      {
+        icon: <BoxCubeIcon />,
+        name: "My Magnets",
+        path: "/my-magnets",
+      },
     ];
   }
 };
