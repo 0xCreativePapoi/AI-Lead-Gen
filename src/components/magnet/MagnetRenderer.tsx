@@ -7,7 +7,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "form" | "poll";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive";
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
@@ -54,12 +54,332 @@ interface MagnetStyling {
 interface MagnetRendererProps {
   magnet: MagnetConfig;
   onSubmit?: (data: Record<string, any>, result: any) => void;
+  onFieldEdit?: (fieldIndex: number) => void;
+  editingField?: number | null;
 }
 
-export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps) {
+// Chart component for different calculator types
+// const ChartComponent = ({ magnet, values, result }: { magnet: MagnetConfig; values: Record<string, any>; result: any }) => {
+//   const generateChartData = () => {
+//     const numericFields = Object.entries(values).filter(([key, value]) => 
+//       typeof value === 'number' && value > 0
+//     );
+    
+//     if (numericFields.length === 0) return null;
+
+//     // Determine chart type based on calculator title/description
+//     const title = magnet.title.toLowerCase();
+//     const description = magnet.description.toLowerCase();
+    
+//     if (title.includes('roi') || title.includes('profit') || description.includes('roi') || description.includes('profit')) {
+//       // Line chart for ROI/Profit calculators
+//       return {
+//         type: 'line' as const,
+//         data: {
+//           labels: ['Current', '5% Increase', '10% Increase', '15% Increase', '20% Increase'],
+//           datasets: [{
+//             label: 'Profit',
+//             data: [
+//               result,
+//               result * 1.05,
+//               result * 1.10,
+//               result * 1.15,
+//               result * 1.20
+//             ],
+//             borderColor: magnet.styling.primaryColor,
+//             backgroundColor: magnet.styling.primaryColor + '20',
+//             tension: 0.4
+//           }]
+//         }
+//       };
+//     } else if (title.includes('mortgage') || title.includes('loan') || description.includes('mortgage') || description.includes('loan')) {
+//       // Bar chart for mortgage/loan calculators
+//       return {
+//         type: 'bar' as const,
+//         data: {
+//           labels: ['Principal', 'Interest', 'Total Payment'],
+//           datasets: [{
+//             label: 'Amount',
+//             data: [
+//               values.loan_amount || values.principal || 0,
+//               (values.loan_amount || values.principal || 0) * 0.05, // Simplified interest
+//               result
+//             ],
+//             backgroundColor: [
+//               magnet.styling.primaryColor,
+//               magnet.styling.secondaryColor,
+//               '#10B981'
+//             ]
+//           }]
+//         }
+//       };
+//     } else if (title.includes('budget') || title.includes('expense') || description.includes('budget') || description.includes('expense')) {
+//       // Doughnut chart for budget calculators
+//       const categories = Object.keys(values).slice(0, 5); // Limit to 5 categories
+//       return {
+//         type: 'doughnut' as const,
+//         data: {
+//           labels: categories.map(key => magnet.fields.find(f => f.id === key)?.label || key),
+//           datasets: [{
+//             data: categories.map(key => values[key] || 0),
+//             backgroundColor: [
+//               magnet.styling.primaryColor,
+//               magnet.styling.secondaryColor,
+//               '#10B981',
+//               '#F59E0B',
+//               '#EF4444'
+//             ]
+//           }]
+//         }
+//       };
+//     } else if (title.includes('investment') || title.includes('savings') || description.includes('investment') || description.includes('savings')) {
+//       // Area chart for investment/savings calculators
+//       const years = [1, 2, 3, 4, 5, 10, 15, 20];
+//       return {
+//         type: 'line' as const,
+//         data: {
+//           labels: years.map(y => `${y} year${y > 1 ? 's' : ''}`),
+//           datasets: [{
+//             label: 'Investment Growth',
+//             data: years.map(year => result * Math.pow(1.07, year)), // 7% annual return
+//             borderColor: magnet.styling.primaryColor,
+//             backgroundColor: magnet.styling.primaryColor + '20',
+//             fill: true,
+//             tension: 0.4
+//           }]
+//         }
+//       };
+//     } else {
+//       // Default pie chart for other calculators
+//       const categories = Object.keys(values).slice(0, 4);
+//       return {
+//         type: 'pie' as const,
+//         data: {
+//           labels: categories.map(key => magnet.fields.find(f => f.id === key)?.label || key),
+//           datasets: [{
+//             data: categories.map(key => values[key] || 0),
+//             backgroundColor: [
+//               magnet.styling.primaryColor,
+//               magnet.styling.secondaryColor,
+//               '#10B981',
+//               '#F59E0B'
+//             ]
+//           }]
+//         }
+//       };
+//     }
+//   };
+
+//   const chartData = generateChartData();
+//   if (!chartData) return null;
+
+//   // Simple SVG chart rendering
+//   const renderChart = () => {
+//     const { type, data } = chartData;
+    
+//     if (type === 'line') {
+//       const maxValue = Math.max(...data.datasets[0].data);
+//       const points = data.datasets[0].data.map((value: number, index: number) => ({
+//         x: (index / (data.datasets[0].data.length - 1)) * 100,
+//         y: 100 - (value / maxValue) * 100
+//       }));
+      
+//       const pathData = points.map((point, index) => 
+//         `${index === 0 ? 'M' : 'L'} ${point.x}% ${point.y}%`
+//       ).join(' ');
+      
+//       return (
+//         <div className="w-full h-48 bg-white/10 rounded-lg p-4">
+//           <div className="text-center text-sm opacity-75 mb-2">Profit Projection</div>
+//           <div className="relative h-32">
+//             <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+//               {/* Grid lines */}
+//               {[0, 25, 50, 75, 100].map(y => (
+//                 <line key={y} x1="0" y1={y} x2="100" y2={y} stroke="rgba(255,255,255,0.1)" strokeWidth="0.5" />
+//               ))}
+//               {/* Line chart */}
+//               <path
+//                 d={pathData}
+//                 stroke={data.datasets[0].borderColor}
+//                 strokeWidth="2"
+//                 fill="none"
+//                 strokeLinecap="round"
+//                 strokeLinejoin="round"
+//               />
+//               {/* Data points */}
+//               {points.map((point, index) => (
+//                 <circle
+//                   key={index}
+//                   cx={`${point.x}%`}
+//                   cy={`${point.y}%`}
+//                   r="2"
+//                   fill={data.datasets[0].borderColor}
+//                 />
+//               ))}
+//             </svg>
+//             {/* Labels */}
+//             <div className="flex justify-between text-xs opacity-75 mt-2">
+//               {data.labels.map((label: string, index: number) => (
+//                 <span key={index} className="text-center flex-1">{label}</span>
+//               ))}
+//             </div>
+//           </div>
+//         </div>
+//       );
+//     } else if (type === 'bar') {
+//       const maxValue = Math.max(...data.datasets[0].data);
+      
+//       return (
+//         <div className="w-full h-48 bg-white/10 rounded-lg p-4">
+//           <div className="text-center text-sm opacity-75 mb-2">Payment Breakdown</div>
+//           <div className="flex items-end justify-between h-32 space-x-2">
+//             {data.datasets[0].data.map((value: number, index: number) => (
+//               <div key={index} className="flex flex-col items-center flex-1">
+//                 <div 
+//                   className="w-full rounded-t transition-all duration-300"
+//                   style={{
+//                     height: `${(value / maxValue) * 100}%`,
+//                     backgroundColor: data.datasets[0].backgroundColor[index],
+//                     minHeight: '8px'
+//                   }}
+//                 />
+//                 <div className="text-xs mt-2 opacity-75 text-center">
+//                   {data.labels[index]}
+//                   <div className="font-semibold mt-1">
+//                     ${value.toLocaleString()}
+//                   </div>
+//                 </div>
+//               </div>
+//             ))}
+//           </div>
+//         </div>
+//       );
+//     } else if (type === 'doughnut' || type === 'pie') {
+//       const total = data.datasets[0].data.reduce((a: number, b: number) => a + b, 0);
+//       let currentAngle = 0;
+      
+//       return (
+//         <div className="w-full h-48 bg-white/10 rounded-lg p-4">
+//           <div className="text-center text-sm opacity-75 mb-2">Expense Breakdown</div>
+//           <div className="flex items-center justify-center h-32">
+//             <div className="relative w-32 h-32">
+//               <svg className="w-full h-full" viewBox="0 0 100 100">
+//                 {data.datasets[0].data.map((value: number, index: number) => {
+//                   const percentage = (value / total) * 100;
+//                   const angle = (percentage / 100) * 360;
+//                   const startAngle = currentAngle;
+//                   currentAngle += angle;
+                  
+//                   const x1 = 50 + 40 * Math.cos((startAngle - 90) * Math.PI / 180);
+//                   const y1 = 50 + 40 * Math.sin((startAngle - 90) * Math.PI / 180);
+//                   const x2 = 50 + 40 * Math.cos((currentAngle - 90) * Math.PI / 180);
+//                   const y2 = 50 + 40 * Math.sin((currentAngle - 90) * Math.PI / 180);
+                  
+//                   const largeArcFlag = angle > 180 ? 1 : 0;
+                  
+//                   return (
+//                     <path
+//                       key={index}
+//                       d={`M 50 50 L ${x1} ${y1} A 40 40 0 ${largeArcFlag} 1 ${x2} ${y2} Z`}
+//                       fill={data.datasets[0].backgroundColor[index]}
+//                       stroke="white"
+//                       strokeWidth="1"
+//                     />
+//                   );
+//                 })}
+//                 {type === 'doughnut' && (
+//                   <circle cx="50" cy="50" r="15" fill="rgba(255,255,255,0.1)" />
+//                 )}
+//               </svg>
+//               {/* Center text for doughnut */}
+//               {type === 'doughnut' && (
+//                 <div className="absolute inset-0 flex items-center justify-center">
+//                   <div className="text-center">
+//                     <div className="text-lg font-bold">${total.toLocaleString()}</div>
+//                     <div className="text-xs opacity-75">Total</div>
+//                   </div>
+//                 </div>
+//               )}
+//             </div>
+//           </div>
+//           {/* Legend */}
+//           <div className="grid grid-cols-2 gap-2 mt-4">
+//             {data.labels.map((label: string, index: number) => (
+//               <div key={index} className="flex items-center text-xs">
+//                 <div 
+//                   className="w-3 h-3 rounded mr-2"
+//                   style={{ backgroundColor: data.datasets[0].backgroundColor[index] }}
+//                 />
+//                 <span className="opacity-75">{label}</span>
+//               </div>
+//             ))}
+//           </div>
+//         </div>
+//       );
+//     }
+    
+//     return null;
+//   };
+
+//   return (
+//     <div className="mb-6">
+//       {renderChart()}
+//     </div>
+//   );
+// };
+
+export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingField }: MagnetRendererProps) {
   const [values, setValues] = useState<Record<string, any>>({});
   const [result, setResult] = useState<any>(null);
   const [isCalculating, setIsCalculating] = useState(false);
+
+  // Safety check for magnet object
+  if (!magnet) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-center">
+          <div className="text-6xl mb-4">❌</div>
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Magnet Not Found</h3>
+          <p className="text-gray-600 dark:text-gray-400">The magnet configuration is missing or invalid.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Default styling values to prevent undefined errors
+  const defaultStyling = {
+    primaryColor: "#3B82F6",
+    secondaryColor: "#6B7280",
+    backgroundColor: "#FFFFFF",
+    resultBackgroundColor: "#F3F4F6",
+    textColor: "#1F2937",
+    borderRadius: 8,
+    fontFamily: "Inter, sans-serif",
+    showLogo: false,
+    theme: "light"
+  };
+
+  const styling = magnet.styling || defaultStyling;
+
+  // Get button text based on magnet type
+  const getButtonText = () => {
+    switch (magnet.type) {
+      case "calculator":
+        return "Calculate";
+      case "quiz":
+        return "Get Results";
+      case "checklist":
+        return "Check Progress";
+      case "assessment":
+        return "View Assessment";
+      case "document":
+        return "Generate Document";
+      case "interactive":
+        return "Get Recommendation";
+      default:
+        return "Calculate";
+    }
+  };
 
   const calculateResult = () => {
     setIsCalculating(true);
@@ -313,16 +633,16 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
         <div 
           className="bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8"
           style={{
-            backgroundColor: magnet.styling.backgroundColor,
-            borderRadius: `${magnet.styling.borderRadius}px`,
-            fontFamily: magnet.styling.fontFamily
+            backgroundColor: styling.backgroundColor,
+            borderRadius: `${styling.borderRadius}px`,
+            fontFamily: styling.fontFamily
           }}
         >
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold mb-2" style={{ color: magnet.styling.textColor }}>
+            <h1 className="text-3xl font-bold mb-2" style={{ color: styling.textColor }}>
               {magnet.title}
             </h1>
-            <p className="text-sm opacity-70" style={{ color: magnet.styling.textColor }}>
+            <p className="text-sm opacity-70" style={{ color: styling.textColor }}>
               {magnet.description}
             </p>
           </div>
@@ -330,13 +650,13 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
           <form onSubmit={handleSubmit} className="space-y-6">
             {magnet.fields.map((field) => (
               <div key={field.id}>
-                <label className="block text-sm font-medium mb-2" style={{ color: magnet.styling.textColor }}>
+                <label className="block text-sm font-medium mb-2" style={{ color: styling.textColor }}>
                   {field.label}
                   {field.unit && <span className="opacity-60 ml-1">({field.unit})</span>}
                   {field.required && <span className="text-red-500 ml-1">*</span>}
                 </label>
                 {field.description && (
-                  <p className="text-xs opacity-60 mb-3" style={{ color: magnet.styling.textColor }}>
+                  <p className="text-xs opacity-60 mb-3" style={{ color: styling.textColor }}>
                     {field.description}
                   </p>
                 )}
@@ -356,9 +676,9 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                     required={field.required}
                     className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
                     style={{
-                      borderColor: magnet.styling.primaryColor,
-                      backgroundColor: magnet.styling.backgroundColor,
-                      color: magnet.styling.textColor
+                      borderColor: styling.primaryColor,
+                      backgroundColor: styling.backgroundColor,
+                      color: styling.textColor
                     }}
                   />
                 )}
@@ -375,9 +695,9 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                     required={field.required}
                     className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
                     style={{
-                      borderColor: magnet.styling.primaryColor,
-                      backgroundColor: magnet.styling.backgroundColor,
-                      color: magnet.styling.textColor
+                      borderColor: styling.primaryColor,
+                      backgroundColor: styling.backgroundColor,
+                      color: styling.textColor
                     }}
                   />
                 )}
@@ -392,9 +712,9 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                     required={field.required}
                     className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
                     style={{
-                      borderColor: magnet.styling.primaryColor,
-                      backgroundColor: magnet.styling.backgroundColor,
-                      color: magnet.styling.textColor
+                      borderColor: styling.primaryColor,
+                      backgroundColor: styling.backgroundColor,
+                      color: styling.textColor
                     }}
                   >
                     <option value="">Select...</option>
@@ -419,9 +739,9 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                           })}
                           required={field.required}
                           className="rounded-full border-gray-300 focus:ring-2 focus:ring-opacity-50"
-                          style={{ accentColor: magnet.styling.primaryColor }}
+                          style={{ accentColor: styling.primaryColor }}
                         />
-                        <label className="ml-2 text-sm" style={{ color: magnet.styling.textColor }}>
+                        <label className="ml-2 text-sm" style={{ color: styling.textColor }}>
                           {option}
                         </label>
                       </div>
@@ -506,7 +826,7 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                       })}
                       className="w-full h-2 rounded-lg appearance-none cursor-pointer"
                       style={{
-                        background: `linear-gradient(to right, ${magnet.styling.primaryColor} 0%, ${magnet.styling.primaryColor} ${((values[field.id] || field.min || 0) - (field.min || 0)) / ((field.max || 100) - (field.min || 0)) * 100}%, ${magnet.styling.secondaryColor} ${((values[field.id] || field.min || 0) - (field.min || 0)) / ((field.max || 100) - (field.min || 0)) * 100}%, ${magnet.styling.secondaryColor} 100%)`
+                        background: `linear-gradient(to right, ${styling.primaryColor} 0%, ${styling.primaryColor} ${((values[field.id] || field.min || 0) - (field.min || 0)) / ((field.max || 100) - (field.min || 0)) * 100}%, ${styling.secondaryColor} ${((values[field.id] || field.min || 0) - (field.min || 0)) / ((field.max || 100) - (field.min || 0)) * 100}%, ${styling.secondaryColor} 100%)`
                       }}
                     />
                   </div>
@@ -519,10 +839,10 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
               disabled={isCalculating}
               className="w-full font-medium py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-white"
               style={{
-                backgroundColor: magnet.styling.primaryColor
+                backgroundColor: styling.primaryColor
               }}
             >
-              {isCalculating ? "Calculating..." : "Calculate Now"}
+              {isCalculating ? "Processing..." : getButtonText()}
             </button>
           </form>
         </div>
@@ -533,15 +853,22 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
             <div 
               className="rounded-2xl p-8 text-white shadow-theme-xs"
               style={{
-                backgroundColor: magnet.styling.resultBackgroundColor,
-                borderRadius: `${magnet.styling.borderRadius}px`
+                backgroundColor: styling.resultBackgroundColor,
+                borderRadius: `${styling.borderRadius}px`
               }}
             >
               <div className="text-center mb-6">
-                <h3 className="text-2xl font-bold mb-2">Total Result</h3>
+                <h3 className="text-2xl font-bold mb-2">
+                  {magnet.type === "calculator" ? "Total Result" : 
+                   magnet.type === "quiz" ? "Your Score" :
+                   magnet.type === "checklist" ? "Progress Summary" :
+                   magnet.type === "assessment" ? "Assessment Result" :
+                   magnet.type === "document" ? "Document Generated" :
+                   "Your Result"}
+                </h3>
                 <div className="text-4xl font-bold mb-2">
                   {result}
-                  {magnet.logic[0]?.resultUnit && (
+                  {magnet.logic[0]?.resultUnit && magnet.type === "calculator" && (
                     <span className="text-2xl font-normal ml-2 opacity-90">
                       {magnet.logic[0].resultUnit}
                     </span>
@@ -553,6 +880,11 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                   </p>
                 )}
               </div>
+
+              {/* Chart for Calculator Results */}
+              {/* {magnet.type === "calculator" && (
+                <ChartComponent magnet={magnet} values={values} result={result} />
+              )} */}
 
               {/* Input Summary */}
               <div className="space-y-3 mb-6">
@@ -584,14 +916,31 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
 
               {/* Call to Action */}
               <div className="text-center">
-                <h4 className="text-lg font-semibold mb-2">Ready to Proceed?</h4>
+                <h4 className="text-lg font-semibold mb-2">
+                  {magnet.type === "calculator" ? "Ready to Proceed?" :
+                   magnet.type === "quiz" ? "Want to Learn More?" :
+                   magnet.type === "checklist" ? "Continue Your Progress?" :
+                   magnet.type === "assessment" ? "Get Detailed Analysis?" :
+                   magnet.type === "document" ? "Download Your Document?" :
+                   "Ready to Continue?"}
+                </h4>
                 <p className="text-sm opacity-90 mb-4">
-                  Your calculation is complete! Use this information to make informed decisions.
+                  {magnet.type === "calculator" ? "Your calculation is complete! Use this information to make informed decisions." :
+                   magnet.type === "quiz" ? "Your results are ready! Discover more insights and recommendations." :
+                   magnet.type === "checklist" ? "Great progress! Continue with the remaining items to complete your checklist." :
+                   magnet.type === "assessment" ? "Your assessment is complete! Get detailed recommendations and next steps." :
+                   magnet.type === "document" ? "Your document has been generated! Download it to get started." :
+                   "Your results are ready! Take the next step to continue."}
                 </p>
                 <button 
                   className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
                 >
-                  Get Started Now
+                  {magnet.type === "calculator" ? "Get Started Now" :
+                   magnet.type === "quiz" ? "Learn More" :
+                   magnet.type === "checklist" ? "Continue" :
+                   magnet.type === "assessment" ? "View Details" :
+                   magnet.type === "document" ? "Download" :
+                   "Continue"}
                 </button>
               </div>
             </div>
@@ -603,10 +952,24 @@ export default function MagnetRenderer({ magnet, onSubmit }: MagnetRendererProps
                 borderRadius: `${magnet.styling.borderRadius}px`
               }}
             >
-              <div className="text-6xl mb-4">🧮</div>
-              <h3 className="text-xl font-semibold mb-2">Ready to Calculate</h3>
+              <div className="text-6xl mb-4">
+                {magnet.type === "calculator" ? "🧮" :
+                 magnet.type === "quiz" ? "❓" :
+                 magnet.type === "checklist" ? "✅" :
+                 magnet.type === "assessment" ? "📊" :
+                 magnet.type === "document" ? "📄" :
+                 "⚡"}
+              </div>
+              <h3 className="text-xl font-semibold mb-2">
+                {magnet.type === "calculator" ? "Ready to Calculate" :
+                 magnet.type === "quiz" ? "Ready to Take Quiz" :
+                 magnet.type === "checklist" ? "Ready to Start Checklist" :
+                 magnet.type === "assessment" ? "Ready for Assessment" :
+                 magnet.type === "document" ? "Ready to Generate Document" :
+                 "Ready to Get Started"}
+              </h3>
               <p className="text-sm opacity-90">
-                Fill in the details on the left and click "Calculate Now" to see your results here.
+                Fill in the details on the left and click "{getButtonText()}" to see your results here.
               </p>
             </div>
           )}

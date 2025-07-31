@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     }
     
     const body = await request.json();
-    const { prompt } = body;
+    const { prompt, type = "calculator" } = body;
     
     if (!prompt) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
@@ -34,14 +34,14 @@ export async function POST(request: Request) {
       messages: [
         {
           role: "system",
-          content: `You are an expert at creating interactive calculators and forms. Generate a JSON configuration for a magnet based on the user's description.
+          content: `You are an expert at creating interactive magnets (calculators, quizzes, checklists, assessments, documents, and interactive tools). Generate a JSON configuration for a magnet based on the user's description.
 
 The response should be a valid JSON object with this structure:
 {
   "id": "unique_id",
-  "title": "Calculator Title",
+  "title": "Magnet Title",
   "description": "Description of what this magnet does",
-  "type": "calculator|quiz|form|poll",
+  "type": "calculator|quiz|checklist|assessment|document|interactive",
   "fields": [
     {
       "id": "field_1",
@@ -69,46 +69,88 @@ The response should be a valid JSON object with this structure:
       "resultDescription": "Description of what the result represents"
     }
   ],
-           "styling": {
-           "primaryColor": "#EF4444",
-           "secondaryColor": "#FEE2E2",
-           "backgroundColor": "#FFFFFF",
-           "resultBackgroundColor": "#EF4444",
-           "textColor": "#1F2937",
-           "borderRadius": 12,
-           "fontFamily": "Inter",
-           "showLogo": false,
-           "logoUrl": "optional_logo_url",
-           "theme": "red"
-         }
+  "styling": {
+    "primaryColor": "#EF4444",
+    "secondaryColor": "#FEE2E2",
+    "backgroundColor": "#FFFFFF",
+    "resultBackgroundColor": "#EF4444",
+    "textColor": "#1F2937",
+    "borderRadius": 12,
+    "fontFamily": "Inter",
+    "showLogo": false,
+    "logoUrl": "optional_logo_url",
+    "theme": "red"
+  }
 }
 
+MAGNET TYPE GUIDELINES:
+
+CALCULATORS:
+- Focus on mathematical calculations with clear inputs and outputs
+- Include units and detailed result descriptions
+- Use logic like: "field1 * field2 + field3" for calculations
+- Always include resultUnit and resultDescription
+- Examples: ROI, budget, health tools, mortgage calculators
+
+QUIZZES:
+- Create interactive questions with scoring logic
+- Use radio buttons for multiple choice questions
+- Include scoring logic that adds up correct answers
+- Generate personalized results based on score ranges
+- Use logic like: "score = 0; if(answer1 === 'correct') score += 10; if(answer2 === 'correct') score += 10;"
+- Include resultDescription that interprets the score (e.g., "Expert Level", "Beginner Level")
+- Examples: personality tests, knowledge quizzes, skill assessments
+
+CHECKLISTS:
+- Build progress-tracking tools with checkboxes
+- Use checkbox fields for items to complete
+- Include progress calculation logic
+- Use logic like: "completed = 0; total = 5; if(item1) completed++; if(item2) completed++; progress = (completed/total) * 100;"
+- Include resultDescription that shows completion percentage and next steps
+- Examples: task tracking, onboarding checklists, audit lists
+
+ASSESSMENTS:
+- Create evaluation tools with rating scales and detailed feedback
+- Use slider or radio fields for rating inputs
+- Include complex scoring algorithms with multiple criteria
+- Use logic like: "score = (rating1 + rating2 + rating3) / 3; if(score >= 8) level = 'Expert'; else if(score >= 6) level = 'Intermediate'; else level = 'Beginner';"
+- Include detailed resultDescription with recommendations
+- Examples: business analysis, skills assessment, performance reviews
+
+DOCUMENTS:
+- Generate template-based tools with form fields
+- Use text and textarea fields for information collection
+- Include document generation logic
+- Use logic like: "document = 'Based on your inputs: ' + name + ' has ' + experience + ' years of experience in ' + field;"
+- Include resultDescription that explains what document will be generated
+- Examples: guides, ebooks, templates, reports
+
+INTERACTIVE TOOLS:
+- Build dynamic tools with conditional logic and real-time updates
+- Use various input types (sliders, radio, checkboxes, text)
+- Include complex conditional logic
+- Use logic like: "if(feature1 && feature2) result = 'Premium Plan'; else if(feature1) result = 'Standard Plan'; else result = 'Basic Plan';"
+- Include resultDescription that explains the dynamic outcome
+- Examples: calculators, planners, comparison tools
+
 IMPORTANT: 
-- Generate a clear, descriptive title for the calculator (e.g., "Mortgage Payment Calculator", "BMI Calculator", "ROI Calculator")
+- Generate a clear, descriptive title for the magnet
 - Use descriptive field IDs like "age", "weight", "height", "gender", "investment", "returns" instead of generic field_1, field_2, etc.
 - Make conditions simple like "age > 0" or "gender === 'Male'"
-- Make calculations simple and accurate for the specific calculator type
 - Always include appropriate units for fields (e.g., $ for money, % for percentages, kg for weight, etc.)
 - Always include resultUnit and resultDescription for calculation results
-- For calculators, always include at least one logic rule that calculates a result
-- For quizzes, include scoring logic
-- For forms, include validation logic
 - Use RANDOM colors from these themes: "red", "blue", "green", "purple", "orange", "teal", "indigo", "pink", "yellow", "cyan"
 - Generate detailed result descriptions that explain what the result means
-- Include cost breakdowns when applicable (e.g., daily rate, add-ons, taxes)
 - Make the result section informative and actionable
-- For car rental calculators, use logic like: "rental_days * daily_rate + (addons.length * 10 * rental_days)" where rental_days=days, daily_rate=rate, addons=selected add-ons
-- For ROI calculators, use logic like: "((returns - investment) / investment) * 100" where investment=initial investment, returns=final returns
-- For calorie calculators, use logic like: "gender === 'Male' ? (10 * weight + 6.25 * height - 5 * age + 5) : (10 * weight + 6.25 * height - 5 * age - 161)" where weight=kg, height=cm, age=years, gender=Male/Female
-- For BMI calculators, use logic like: "weight / Math.pow(height / 100, 2)" where weight=kg, height=cm
-- Make sure the logic condition is always true (like "true" or "1 > 0") so the calculation always runs
-- For mortgage calculators, use logic like: "loan_amount * (interest_rate/100/12) * Math.pow(1 + interest_rate/100/12, loan_term*12) / (Math.pow(1 + interest_rate/100/12, loan_term*12) - 1)" where loan_amount=principal, interest_rate=annual_rate, loan_term=years
 - For gender fields, always use radio buttons with options ["Male", "Female"]
-- For age, weight, height fields, use sliders with appropriate ranges (age: 1-100, weight: 20-200, height: 50-250)`
+- For age, weight, height fields, use sliders with appropriate ranges (age: 1-100, weight: 20-200, height: 50-250)
+- For rating fields, use sliders with range 1-10 or radio buttons with options ["Poor", "Fair", "Good", "Excellent"]
+- For checklist items, use checkboxes with descriptive labels
+- For quiz questions, use radio buttons with multiple choice options`
         },
         {
           role: "user",
-          content: prompt
+          content: `Create a ${type} magnet based on this description: ${prompt}`
         }
       ],
       temperature: 0.7,
@@ -138,7 +180,7 @@ IMPORTANT:
     }
     
     // Validate the generated configuration
-    if (!magnetConfig.name || !magnetConfig.type || !magnetConfig.fields || !magnetConfig.logic) {
+    if (!magnetConfig.title || !magnetConfig.type || !magnetConfig.fields || !magnetConfig.logic) {
       throw new Error("Invalid magnet configuration generated");
     }
     
@@ -154,8 +196,15 @@ IMPORTANT:
     
   } catch (err) {
     console.error("AI generation error:", err);
+    const errorMessage = err instanceof Error ? err.message : "Unknown error";
+    console.error("Error details:", {
+      message: errorMessage,
+      stack: err instanceof Error ? err.stack : undefined,
+      type: typeof err
+    });
     return NextResponse.json({ 
-      error: "Error generating magnet with AI. Please try again." 
+      error: "Error generating magnet with AI. Please try again.",
+      details: errorMessage
     }, { status: 500 });
   }
 } 

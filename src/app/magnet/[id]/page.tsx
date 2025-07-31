@@ -1,47 +1,210 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 import axios from "axios";
 import MagnetRenderer from "@/components/magnet/MagnetRenderer";
+import Button from "@/components/ui/button/Button";
+import { DownloadIcon } from "@/icons";
 
 interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "form" | "poll";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive";
   fields: any[];
   logic: any[];
   styling: any;
 }
 
-export default function MagnetPage() {
+interface UserMagnet {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  content: MagnetConfig;
+  isPublic: boolean;
+  createdAt: string;
+  originalTemplateId: string;
+}
+
+export default function UserMagnetCustomizationPage() {
   const params = useParams();
-  const [magnet, setMagnet] = useState<MagnetConfig | null>(null);
+  const router = useRouter();
+  const { isLoaded, isSignedIn } = useUser();
+  const [originalMagnet, setOriginalMagnet] = useState<MagnetConfig | null>(null);
+  const [customizedMagnet, setCustomizedMagnet] = useState<MagnetConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCustomization, setShowCustomization] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
+  const [editingField, setEditingField] = useState<number | null>(null);
 
   useEffect(() => {
-    const fetchMagnet = async () => {
+    if (!isLoaded) return;
+    
+    if (!isSignedIn) {
+      router.push("/signin");
+      return;
+    }
+
+    const fetchOriginalMagnet = async () => {
       try {
         const response = await axios.get(`/api/templates/${params.id}`);
-        setMagnet(response.data.template.content);
+        const template = response.data.template;
+        setOriginalMagnet(template.content);
+        
+        // Check if user already has a customized version
+        try {
+          const userMagnetResponse = await axios.get(`/api/user-magnets?templateId=${params.id}`);
+          if (userMagnetResponse.data.userMagnet) {
+            setCustomizedMagnet(userMagnetResponse.data.userMagnet.content);
+          } else {
+            setCustomizedMagnet(template.content);
+          }
+        } catch (err) {
+          // No customized version exists, use original
+          setCustomizedMagnet(template.content);
+        }
       } catch (err) {
-        setError("Magnet not found or access denied");
-        console.error("Error fetching magnet:", err);
+        setError("Template not found or access denied");
+        console.error("Error fetching template:", err);
       } finally {
         setLoading(false);
       }
     };
 
     if (params.id) {
-      fetchMagnet();
+      fetchOriginalMagnet();
     }
-  }, [params.id]);
+  }, [params.id, isLoaded, isSignedIn, router]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (activeDropdown !== null) {
+        setActiveDropdown(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [activeDropdown]);
+
+  const handleSaveCustomization = async () => {
+    if (!customizedMagnet) return;
+    
+    setSaving(true);
+    try {
+      const requestData = {
+        name: customizedMagnet.title || "Customized Magnet",
+        description: customizedMagnet.description || "Customized version of the template",
+        type: customizedMagnet.type,
+        content: customizedMagnet,
+        originalTemplateId: params.id
+      };
+      
+      console.log("Sending data to API:", requestData);
+      
+      const response = await axios.post("/api/user-magnets", requestData);
+      
+      console.log("Customized magnet saved successfully:", response.data);
+      setShowCustomization(false);
+    } catch (error: any) {
+      console.error("Error saving customized magnet:", error);
+      if (error.response) {
+        console.error("Response data:", error.response.data);
+        console.error("Response status:", error.response.status);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAIGeneration = async () => {
+    if (!aiPrompt.trim() || !customizedMagnet) return;
+    
+    setAiGenerating(true);
+    try {
+      const response = await axios.post("/api/ai/customize-magnet", {
+        originalMagnet: customizedMagnet,
+        prompt: aiPrompt,
+        templateId: params.id
+      });
+      
+      setCustomizedMagnet(response.data.customizedMagnet);
+      setAiPrompt("");
+    } catch (error) {
+      console.error("Error generating with AI:", error);
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const addField = () => {
+    if (!customizedMagnet) return;
+    
+    const newField = {
+      id: `field_${Date.now()}`,
+      type: "text",
+      label: "New Field",
+      placeholder: "Enter value",
+      required: false
+    };
+    
+    setCustomizedMagnet({
+      ...customizedMagnet,
+      fields: [...customizedMagnet.fields, newField]
+    });
+  };
+
+  const removeField = (index: number) => {
+    if (!customizedMagnet) return;
+    
+    const newFields = customizedMagnet.fields.filter((_, i) => i !== index);
+    setCustomizedMagnet({
+      ...customizedMagnet,
+      fields: newFields
+    });
+    setActiveDropdown(null);
+  };
+
+  const editField = (index: number) => {
+    console.log("Edit field clicked:", index);
+    // Simple prompt-based editing
+    if (!customizedMagnet) return;
+    
+    const newLabel = prompt("Enter new field label:", customizedMagnet.fields[index].label);
+    if (newLabel !== null) {
+      const updatedField = {
+        ...customizedMagnet.fields[index],
+        label: newLabel
+      };
+      updateField(index, updatedField);
+    }
+    setActiveDropdown(null);
+  };
+
+  const updateField = (index: number, updatedField: any) => {
+    if (!customizedMagnet) return;
+    
+    const newFields = [...customizedMagnet.fields];
+    newFields[index] = updatedField;
+    setCustomizedMagnet({
+      ...customizedMagnet,
+      fields: newFields
+    });
+    setEditingField(null);
+  };
 
   const handleSubmit = async (data: Record<string, any>, result: any) => {
     try {
-      // Save the lead data
       const response = await axios.post("/api/leads", {
         magnetId: params.id,
         data: {
@@ -54,10 +217,21 @@ export default function MagnetPage() {
       console.log("Lead captured successfully:", response.data);
     } catch (error: any) {
       console.error("Error saving lead:", error);
-      // Don't show error to user, just log it
-      // The magnet functionality should still work even if lead capture fails
     }
   };
+
+  if (!isLoaded) {
+    return (
+      <div className="bg-gray-50 dark:bg-gray-950">
+        <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 128px)' }}>
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto mb-4"></div>
+            <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -65,24 +239,24 @@ export default function MagnetPage() {
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 128px)' }}>
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto mb-4"></div>
-            <p className="text-gray-600 dark:text-gray-400">Loading magnet...</p>
+            <p className="text-gray-600 dark:text-gray-400">Loading template...</p>
           </div>
         </div>
       </div>
     );
   }
 
-  if (error || !magnet) {
+  if (error || !customizedMagnet) {
     return (
       <div className="bg-gray-50 dark:bg-gray-950">
         <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 128px)' }}>
           <div className="text-center">
             <div className="text-6xl mb-4">❌</div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-              Magnet Not Found
+              Template Not Found
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
-              {error || "The magnet you're looking for doesn't exist or has been removed."}
+              {error || "The template you're looking for doesn't exist or has been removed."}
             </p>
           </div>
         </div>
@@ -91,10 +265,379 @@ export default function MagnetPage() {
   }
 
   return (
-    <div className="bg-gray-50 dark:bg-gray-950">
-      <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 128px)' }}>
-        <MagnetRenderer magnet={magnet} onSubmit={handleSubmit} />
+    <div className="bg-gray-50 dark:bg-gray-950 min-h-screen">
+      {/* Header */}
+      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                {customizedMagnet.title}
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Customize this template to match your brand
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowCustomization(!showCustomization)}
+                className="flex items-center gap-2"
+              >
+                🎨
+                Customize
+              </Button>
+              {showCustomization && (
+                <Button
+                  variant="primary"
+                  onClick={handleSaveCustomization}
+                  disabled={saving}
+                  className="flex items-center gap-2"
+                >
+                  💾
+                  {saving ? "Saving..." : "Save Changes"}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* Customization Panel */}
+      {showCustomization && (
+        <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 p-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Left Sidebar - Build Interface - 33.33% */}
+              <div className="lg:col-span-1">
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6">
+                  {editingField !== null ? (
+                    // Field Editor Interface
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          Edit Field
+                        </h2>
+                        <button
+                          onClick={() => setEditingField(null)}
+                          className="text-gray-400 hover:text-gray-600"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      
+                      {customizedMagnet?.fields[editingField] && (
+                        <div className="space-y-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              Field Label
+                            </label>
+                            <input
+                              type="text"
+                              value={customizedMagnet.fields[editingField].label || ""}
+                              onChange={(e) => {
+                                if (!customizedMagnet) return;
+                                const updatedField = {
+                                  ...customizedMagnet.fields[editingField],
+                                  label: e.target.value
+                                };
+                                updateField(editingField, updatedField);
+                              }}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              Field Type
+                            </label>
+                            <select
+                              value={customizedMagnet.fields[editingField].type || "text"}
+                              onChange={(e) => {
+                                if (!customizedMagnet) return;
+                                const updatedField = {
+                                  ...customizedMagnet.fields[editingField],
+                                  type: e.target.value
+                                };
+                                updateField(editingField, updatedField);
+                              }}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            >
+                              <option value="text">Text Input</option>
+                              <option value="number">Number Input</option>
+                              <option value="slider">Slider</option>
+                              <option value="select">Dropdown</option>
+                              <option value="radio">Radio Buttons</option>
+                              <option value="checkbox">Checkbox</option>
+                            </select>
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              Placeholder Text
+                            </label>
+                            <input
+                              type="text"
+                              value={customizedMagnet.fields[editingField].placeholder || ""}
+                              onChange={(e) => {
+                                if (!customizedMagnet) return;
+                                const updatedField = {
+                                  ...customizedMagnet.fields[editingField],
+                                  placeholder: e.target.value
+                                };
+                                updateField(editingField, updatedField);
+                              }}
+                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            />
+                          </div>
+                          
+                          {/* Range Settings for Slider/Number Type */}
+                          {(customizedMagnet.fields[editingField].type === "slider" || customizedMagnet.fields[editingField].type === "number") && (
+                            <div className="space-y-4">
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                  Minimum Value
+                                </label>
+                                <input
+                                  type="number"
+                                  value={customizedMagnet.fields[editingField].min || 0}
+                                  onChange={(e) => {
+                                    if (!customizedMagnet) return;
+                                    const updatedField = {
+                                      ...customizedMagnet.fields[editingField],
+                                      min: parseInt(e.target.value) || 0
+                                    };
+                                    updateField(editingField, updatedField);
+                                  }}
+                                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                                />
+                              </div>
+                              
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                  Maximum Value
+                                </label>
+                                <input
+                                  type="number"
+                                  value={customizedMagnet.fields[editingField].max || 100}
+                                  onChange={(e) => {
+                                    if (!customizedMagnet) return;
+                                    const updatedField = {
+                                      ...customizedMagnet.fields[editingField],
+                                      max: parseInt(e.target.value) || 100
+                                    };
+                                    updateField(editingField, updatedField);
+                                  }}
+                                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                                />
+                              </div>
+                              
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                  Default Value
+                                </label>
+                                <input
+                                  type="number"
+                                  value={customizedMagnet.fields[editingField].defaultValue || customizedMagnet.fields[editingField].min || 0}
+                                  onChange={(e) => {
+                                    if (!customizedMagnet) return;
+                                    const updatedField = {
+                                      ...customizedMagnet.fields[editingField],
+                                      defaultValue: parseInt(e.target.value) || 0
+                                    };
+                                    updateField(editingField, updatedField);
+                                  }}
+                                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                                />
+                              </div>
+                            </div>
+                          )}
+                          
+                          <div className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={customizedMagnet.fields[editingField].required || false}
+                              onChange={(e) => {
+                                if (!customizedMagnet) return;
+                                const updatedField = {
+                                  ...customizedMagnet.fields[editingField],
+                                  required: e.target.checked
+                                };
+                                updateField(editingField, updatedField);
+                              }}
+                              className="mr-2"
+                            />
+                            <label className="text-sm text-gray-700 dark:text-gray-300">
+                              Required field
+                            </label>
+                          </div>
+                          
+                          <div className="pt-4">
+                            <button
+                              onClick={() => setEditingField(null)}
+                              className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                            >
+                              Save Changes
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    // Original Build Interface
+                    <>
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                        Build
+                      </h2>
+                  
+                      {/* AI Generator Card */}
+                      <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
+                        <div className="flex items-center gap-3 mb-3">
+                          <span className="text-2xl">✨</span>
+                          <div>
+                            <h3 className="font-semibold text-gray-900 dark:text-white">AI Magnet Generator</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-300">
+                              Describe your changes in plain language
+                            </p>
+                          </div>
+                        </div>
+                        <textarea
+                          placeholder="Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
+                          className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                          value={aiPrompt}
+                          onChange={(e) => setAiPrompt(e.target.value)}
+                        />
+                        <Button
+                          variant="primary"
+                          onClick={handleAIGeneration}
+                          disabled={aiGenerating}
+                          className="w-full mt-3 flex items-center justify-center gap-2"
+                        >
+                          {aiGenerating ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                              Generating...
+                            </>
+                          ) : (
+                            <>
+                              ✨
+                              Generate with AI
+                            </>
+                          )}
+                        </Button>
+                      </div>
+
+                      {/* Fields Section */}
+                      <div className="mb-6">
+                        <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                          <span className="text-purple-500">📋</span>
+                          FIELDS
+                        </h3>
+                        <div className="space-y-2">
+                          {customizedMagnet?.fields?.map((field, index) => (
+                            <div key={index} className="relative">
+                              <div className="flex items-center justify-between bg-white dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-purple-500">📝</span>
+                                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                    {field.label}
+                                  </span>
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    console.log("Dropdown clicked for field:", index);
+                                    setActiveDropdown(activeDropdown === index ? null : index);
+                                  }}
+                                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+                                >
+                                  ⋯
+                                </button>
+                              </div>
+                              
+                              {/* Dropdown Menu */}
+                              {activeDropdown === index && (
+                                <div className="absolute right-0 top-full mt-1 bg-gray-800 dark:bg-gray-700 rounded-lg shadow-lg border border-gray-600 z-10 min-w-[120px]">
+                                  <button
+                                    onClick={() => editField(index)}
+                                    className="w-full flex items-center justify-between px-3 py-2 text-sm text-white hover:bg-gray-700 dark:hover:bg-gray-600 rounded-t-lg"
+                                  >
+                                    <span>Edit</span>
+                                    <span>✏️</span>
+                                  </button>
+                                  <button
+                                    onClick={() => removeField(index)}
+                                    className="w-full flex items-center justify-between px-3 py-2 text-sm text-red-400 hover:bg-gray-700 dark:hover:bg-gray-600 rounded-b-lg"
+                                  >
+                                    <span>Delete</span>
+                                    <span>🗑️</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                          <button
+                            onClick={addField}
+                            className="w-full text-left text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2 px-3 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+                          >
+                            + Add Field
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Calculations Section */}
+                      <div>
+                        <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                          <span className="text-green-500">🧮</span>
+                          CALCULATIONS
+                        </h3>
+                        <div className="space-y-2">
+                          {customizedMagnet?.logic?.map((calc, index) => (
+                            <div key={index} className="flex items-center justify-between bg-white dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
+                              <div className="flex items-center gap-2">
+                                <span className="text-green-500">F</span>
+                                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {calc.name || `Calculation ${index + 1}`}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Side - Style Customization and Preview - 66.66% */}
+              <div className="lg:col-span-2">
+                <div className="grid grid-cols-1 gap-6">
+                  {/* Style Customization */}
+                  <div>
+                    <div className="space-y-6">
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                        Live Preview
+                      </h2>
+                      {/* Magnet Preview */}
+                      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                        <MagnetRenderer magnet={customizedMagnet} onSubmit={handleSubmit} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Magnet Preview - Always Visible (when customization is closed) */}
+      {!showCustomization && (
+        <div className="flex items-center justify-center py-8">
+          <div className="max-w-4xl w-full">
+            <MagnetRenderer magnet={customizedMagnet} onSubmit={handleSubmit} />
+          </div>
+        </div>
+      )}
     </div>
   );
-} 
+}

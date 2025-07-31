@@ -23,6 +23,7 @@ model User {
   role        String   @default("user") // 'user' or 'admin'
   templates   Template[]
   magnets     Magnet[]
+  userMagnets UserMagnet[]
   leads       Lead[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -55,6 +56,19 @@ model Magnet {
   published   Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model UserMagnet {
+  id                String   @id @default(uuid())
+  user              User     @relation(fields: [userId], references: [id])
+  userId            String
+  originalTemplateId String  // ID of the original template
+  name              String
+  description       String?
+  type              String
+  content           Json     // stores customized magnet configuration
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model Lead {
