@@ -7,6 +7,8 @@ import axios from "axios";
 import MagnetRenderer from "@/components/magnet/MagnetRenderer";
 import Button from "@/components/ui/button/Button";
 import { DownloadIcon } from "@/icons";
+import PublishModal from "@/components/magnet/PublishModal";
+import GatingStrategy from "@/components/magnet/GatingStrategy";
 
 interface MagnetConfig {
   id: string;
@@ -43,6 +45,81 @@ export default function UserMagnetCustomizationPage() {
   const [aiGenerating, setAiGenerating] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<number | null>(null);
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const [showGatingSettings, setShowGatingSettings] = useState(false);
+  const [gatingStrategy, setGatingStrategy] = useState<{
+    type: "no-gate" | "gate-before" | "gate-output";
+    leadFormId?: string;
+    ctaText?: string;
+  }>({
+    type: "no-gate",
+    leadFormId: undefined,
+    ctaText: ""
+  });
+
+  // Sample lead forms for demonstration
+  const sampleLeadForms = [
+    {
+      id: "default-email",
+      name: "Default Email Form",
+      fields: [
+        {
+          id: "email",
+          type: "email" as const,
+          label: "Email Address",
+          placeholder: "Enter your email address",
+          required: true
+        }
+      ]
+    },
+    {
+      id: "name-email",
+      name: "Name & Email Form",
+      fields: [
+        {
+          id: "name",
+          type: "text" as const,
+          label: "Full Name",
+          placeholder: "Enter your full name",
+          required: true
+        },
+        {
+          id: "email",
+          type: "email" as const,
+          label: "Email Address",
+          placeholder: "Enter your email address",
+          required: true
+        }
+      ]
+    },
+    {
+      id: "phone-email",
+      name: "Phone & Email Form",
+      fields: [
+        {
+          id: "name",
+          type: "text" as const,
+          label: "Full Name",
+          placeholder: "Enter your full name",
+          required: true
+        },
+        {
+          id: "email",
+          type: "email" as const,
+          label: "Email Address",
+          placeholder: "Enter your email address",
+          required: true
+        },
+        {
+          id: "phone",
+          type: "phone" as const,
+          label: "Phone Number",
+          placeholder: "Enter your phone number",
+          required: false
+        }
+      ]
+    }
+  ];
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -204,12 +281,21 @@ export default function UserMagnetCustomizationPage() {
   };
 
   const handleSubmit = async (data: Record<string, any>, result: any) => {
+    // Only save leads if this is a lead form submission (not calculator results)
+    // Check if data contains lead form fields (email, name, phone, etc.)
+    const isLeadFormSubmission = data.email || data.name || data.phone;
+    
+    if (!isLeadFormSubmission) {
+      console.log("Calculator result - not saving as lead");
+      return;
+    }
+    
     try {
       const response = await axios.post("/api/leads", {
         magnetId: params.id,
         data: {
           inputs: data,
-          result: result,
+          formType: "lead_capture",
           timestamp: new Date().toISOString()
         }
       });
@@ -218,6 +304,38 @@ export default function UserMagnetCustomizationPage() {
     } catch (error: any) {
       console.error("Error saving lead:", error);
     }
+  };
+
+  const handlePublish = (publishingOption: string, customUrl?: string) => {
+    console.log("Publishing magnet:", { publishingOption, customUrl });
+    
+    // Check if gating strategy is properly configured
+    if (gatingStrategy.type !== "no-gate" && !gatingStrategy.leadFormId) {
+      alert("⚠️ Please configure lead capture settings before publishing. Click 'Lead Gating' to set up your capture form.");
+      return;
+    }
+    
+    // Generate URLs and embed codes based on publishing option
+    let result = "";
+    
+    if (publishingOption === "standalone" || publishingOption === "both") {
+      const url = customUrl || `magnet-${Date.now()}`;
+      result += `✅ Standalone Page: https://leadmagnets.yoursite.com/${url}\n\n`;
+    }
+    
+    if (publishingOption === "embed" || publishingOption === "both") {
+      result += `✅ Embed Code:\n<iframe src="https://leadmagnets.yoursite.com/embed/${customizedMagnet?.id}" width="100%" height="600" frameborder="0"></iframe>\n\n`;
+    }
+    
+    result += "🎉 Your magnet is now live! You can configure lead capture settings from your dashboard.";
+    
+    alert(result);
+  };
+
+  const handleSaveGatingStrategy = () => {
+    setShowGatingSettings(false);
+    // The gating strategy is already saved in state
+    alert("✅ Lead capture settings saved successfully!");
   };
 
   if (!isLoaded) {
@@ -281,23 +399,39 @@ export default function UserMagnetCustomizationPage() {
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"
-                onClick={() => setShowCustomization(!showCustomization)}
+                onClick={() => {
+                  if (showGatingSettings) {
+                    setShowGatingSettings(false);
+                  }
+                  setShowCustomization(!showCustomization);
+                }}
                 className="flex items-center gap-2"
               >
                 🎨
                 Customize
               </Button>
-              {showCustomization && (
-                <Button
-                  variant="primary"
-                  onClick={handleSaveCustomization}
-                  disabled={saving}
-                  className="flex items-center gap-2"
-                >
-                  💾
-                  {saving ? "Saving..." : "Save Changes"}
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (showCustomization) {
+                    setShowCustomization(false);
+                  }
+                  setShowGatingSettings(!showGatingSettings);
+                }}
+                className="flex items-center gap-2"
+              >
+                🔒
+                Lead Gating
+              </Button>
+
+              <Button
+                variant="primary"
+                onClick={() => setShowPublishModal(true)}
+                className="flex items-center gap-2"
+              >
+                🚀
+                Publish
+              </Button>
             </div>
           </div>
         </div>
@@ -584,25 +718,26 @@ export default function UserMagnetCustomizationPage() {
                         </div>
                       </div>
 
-                      {/* Calculations Section */}
-                      <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                          <span className="text-green-500">🧮</span>
-                          CALCULATIONS
-                        </h3>
-                        <div className="space-y-2">
-                          {customizedMagnet?.logic?.map((calc, index) => (
-                            <div key={index} className="flex items-center justify-between bg-white dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
-                              <div className="flex items-center gap-2">
-                                <span className="text-green-500">F</span>
-                                <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                  {calc.name || `Calculation ${index + 1}`}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+                      {/* Save/Cancel Buttons */}
+                      <div className="flex gap-2 mt-6">
+                        <Button
+                          variant="primary"
+                          onClick={handleSaveCustomization}
+                          disabled={saving}
+                          className="flex-1 flex items-center justify-center gap-2"
+                        >
+                          💾
+                          {saving ? "Saving..." : "Save Changes"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowCustomization(false)}
+                          className="flex-1"
+                        >
+                          Cancel
+                        </Button>
                       </div>
+
                     </>
                   )}
                 </div>
@@ -611,15 +746,21 @@ export default function UserMagnetCustomizationPage() {
               {/* Right Side - Style Customization and Preview - 66.66% */}
               <div className="lg:col-span-2">
                 <div className="grid grid-cols-1 gap-6">
-                  {/* Style Customization */}
+                  {/* Magnet Preview */}
                   <div>
                     <div className="space-y-6">
                       <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                         Live Preview
                       </h2>
-                      {/* Magnet Preview */}
                       <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
-                        <MagnetRenderer magnet={customizedMagnet} onSubmit={handleSubmit} />
+                        <MagnetRenderer 
+                          magnet={{
+                            ...customizedMagnet,
+                            gatingStrategy: gatingStrategy,
+                            leadForms: sampleLeadForms
+                          }} 
+                          onSubmit={handleSubmit} 
+                        />
                       </div>
                     </div>
                   </div>
@@ -627,17 +768,136 @@ export default function UserMagnetCustomizationPage() {
               </div>
             </div>
           </div>
-        </div>
+                </div>
       )}
-      
-      {/* Magnet Preview - Always Visible (when customization is closed) */}
-      {!showCustomization && (
-        <div className="flex items-center justify-center py-8">
-          <div className="max-w-4xl w-full">
-            <MagnetRenderer magnet={customizedMagnet} onSubmit={handleSubmit} />
+
+      {/* Lead Gating Settings Panel - Replaces customization panel */}
+      {showGatingSettings && (
+        <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 p-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Left Sidebar - Gating Settings - 33.33% */}
+              <div className="lg:col-span-1">
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      Lead Capture Settings
+                    </h2>
+                    <button
+                      onClick={() => setShowGatingSettings(false)}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  
+                  <GatingStrategy
+                    gatingStrategy={gatingStrategy}
+                    onGatingStrategyChange={setGatingStrategy}
+                    leadForms={sampleLeadForms}
+                    onLeadFormChange={(formId) => setGatingStrategy(prev => ({ ...prev, leadFormId: formId }))}
+                  />
+                  
+                  <div className="flex gap-2 mt-6">
+                    <Button
+                      variant="primary"
+                      onClick={handleSaveGatingStrategy}
+                      className="flex-1 flex items-center justify-center gap-2"
+                    >
+                      💾
+                      Save Settings
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowGatingSettings(false)}
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Side - Preview with Gating - 66.66% */}
+              <div className="lg:col-span-2">
+                <div className="space-y-6">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    Preview with Lead Capture
+                  </h2>
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                    <MagnetRenderer 
+                      magnet={{
+                        ...customizedMagnet,
+                        gatingStrategy: gatingStrategy,
+                        leadForms: sampleLeadForms
+                      }} 
+                      onSubmit={handleSubmit} 
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
+
+      {/* Magnet Preview - When no panels are open */}
+      {!showCustomization && !showGatingSettings && (
+        <div className="flex items-center justify-center py-8">
+          <div className="max-w-4xl w-full">
+            <MagnetRenderer 
+              magnet={{
+                ...customizedMagnet,
+                gatingStrategy: gatingStrategy,
+                leadForms: sampleLeadForms
+              }} 
+              onSubmit={handleSubmit} 
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Lead Capture Status Display - When no panels are open */}
+      {!showCustomization && !showGatingSettings && (
+        <div className="max-w-4xl mx-auto px-6 py-4">
+          <div className="bg-white dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+              🔒 Lead Capture Status
+            </h3>
+            {gatingStrategy.type === "no-gate" ? (
+              <div className="flex items-center gap-2 text-yellow-600 dark:text-yellow-400">
+                <span>⚠️</span>
+                <span className="text-sm">No lead capture configured. Click "Lead Gating" to set up capture forms.</span>
+              </div>
+            ) : gatingStrategy.leadFormId ? (
+              <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <span>✅</span>
+                <span className="text-sm">
+                  Lead capture configured: {gatingStrategy.type === "gate-before" ? "Gate Before Access" : 
+                    gatingStrategy.type === "gate-output" ? "Gate Output" : "Unknown"}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+                <span>❌</span>
+                <span className="text-sm">Lead capture type selected but no form configured. Click "Lead Gating" to complete setup.</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+
+
+
+
+      {/* Publish Modal */}
+      <PublishModal
+        isOpen={showPublishModal}
+        onClose={() => setShowPublishModal(false)}
+        onPublish={handlePublish}
+        magnet={customizedMagnet}
+      />
     </div>
   );
 }
