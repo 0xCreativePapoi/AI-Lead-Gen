@@ -281,12 +281,21 @@ export default function UserMagnetCustomizationPage() {
   };
 
   const handleSubmit = async (data: Record<string, any>, result: any) => {
+    // Only save leads if this is a lead form submission (not calculator results)
+    // Check if data contains lead form fields (email, name, phone, etc.)
+    const isLeadFormSubmission = data.email || data.name || data.phone;
+    
+    if (!isLeadFormSubmission) {
+      console.log("Calculator result - not saving as lead");
+      return;
+    }
+    
     try {
       const response = await axios.post("/api/leads", {
         magnetId: params.id,
         data: {
           inputs: data,
-          result: result,
+          formType: "lead_capture",
           timestamp: new Date().toISOString()
         }
       });
