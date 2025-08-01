@@ -156,6 +156,9 @@ export async function GET(request: Request) {
     
     const { searchParams } = new URL(request.url);
     const magnetId = searchParams.get("magnetId");
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "10");
+    const search = searchParams.get("search") || "";
     
     const whereClause: any = {};
     
@@ -168,6 +171,40 @@ export async function GET(request: Request) {
     if (magnetId) {
       whereClause.magnetId = magnetId;
     }
+    
+    // Add search functionality
+    if (search) {
+      whereClause.OR = [
+        {
+          data: {
+            path: ['inputs', 'email'],
+            string_contains: search
+          }
+        },
+        {
+          data: {
+            path: ['inputs', 'name'],
+            string_contains: search
+          }
+        },
+        {
+          magnet: {
+            name: {
+              contains: search,
+              mode: 'insensitive'
+            }
+          }
+        }
+      ];
+    }
+    
+    // Get total count for pagination
+    const total = await prisma.lead.count({
+      where: whereClause
+    });
+    
+    // Calculate pagination
+    const skip = (page - 1) * limit;
     
     const leads = await prisma.lead.findMany({
       where: whereClause,
@@ -186,10 +223,18 @@ export async function GET(request: Request) {
           }
         }
       },
-      orderBy: { createdAt: "desc" }
+      orderBy: { createdAt: "desc" },
+      skip: skip,
+      take: limit
     });
     
-    return NextResponse.json({ leads });
+    return NextResponse.json({ 
+      leads,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    });
   } catch (err) {
     console.error("API error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
