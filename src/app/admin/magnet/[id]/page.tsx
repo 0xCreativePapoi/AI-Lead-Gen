@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import axios from "axios";
 import MagnetRenderer from "@/components/magnet/MagnetRenderer";
@@ -15,7 +15,7 @@ interface MagnetConfig {
   styling: any;
 }
 
-export default function AdminMagnetPage() {
+export default function AdminMagnetViewPage() {
   const params = useParams();
   const [magnet, setMagnet] = useState<MagnetConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,11 +24,13 @@ export default function AdminMagnetPage() {
   useEffect(() => {
     const fetchMagnet = async () => {
       try {
+        setLoading(true);
         const response = await axios.get(`/api/templates/${params.id}`);
-        setMagnet(response.data.template.content);
-      } catch (err) {
-        setError("Magnet not found or access denied");
-        console.error("Error fetching magnet:", err);
+        const template = response.data.template;
+        setMagnet(template.content);
+      } catch (err: any) {
+        setError("Template not found or access denied");
+        console.error("Error fetching template:", err);
       } finally {
         setLoading(false);
       }
@@ -38,26 +40,6 @@ export default function AdminMagnetPage() {
       fetchMagnet();
     }
   }, [params.id]);
-
-  const handleSubmit = async (data: Record<string, any>, result: any) => {
-    try {
-      // Save the lead data
-      const response = await axios.post("/api/leads", {
-        magnetId: params.id,
-        data: {
-          inputs: data,
-          result: result,
-          timestamp: new Date().toISOString()
-        }
-      });
-      
-      console.log("Lead captured successfully:", response.data);
-    } catch (error: any) {
-      console.error("Error saving lead:", error);
-      // Don't show error to user, just log it
-      // The magnet functionality should still work even if lead capture fails
-    }
-  };
 
   if (loading) {
     return (
@@ -91,9 +73,42 @@ export default function AdminMagnetPage() {
   }
 
   return (
-    <div className="bg-gray-50 dark:bg-gray-950">
-      <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 128px)' }}>
-        <MagnetRenderer magnet={magnet} onSubmit={handleSubmit} />
+    <div className="bg-gray-50 dark:bg-gray-950" style={{ minHeight: 'calc(100vh - 128px)' }}>
+      {/* Header */}
+      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                {magnet.title}
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Admin View - Magnet Preview
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => window.history.back()}
+                className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              >
+                ← Back
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Magnet Preview */}
+      <div className="flex items-center justify-center py-8">
+        <div className="max-w-4xl w-full">
+          <MagnetRenderer 
+            magnet={magnet}
+            onSubmit={(data, result) => {
+              console.log("Lead submitted:", data);
+              console.log("Result:", result);
+            }}
+          />
+        </div>
       </div>
     </div>
   );

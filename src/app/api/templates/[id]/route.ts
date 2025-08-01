@@ -4,9 +4,10 @@ import prisma from "@/lib/prisma";
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { userId } = await auth();
     
     if (!userId) {
@@ -20,7 +21,7 @@ export async function GET(
     }
     
     const template = await prisma.template.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         user: {
           select: {
@@ -50,9 +51,10 @@ export async function GET(
 // PUT /api/templates/[id] - Update a template
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { userId } = await auth();
     
     if (!userId) {
@@ -64,8 +66,6 @@ export async function PUT(
     if (!user || user.role !== "admin") {
       return NextResponse.json({ error: "Admin access required" }, { status: 403 });
     }
-    
-    const { id } = params;
     const data = await req.json();
     
     const template = await prisma.template.update({
@@ -85,8 +85,9 @@ export async function PUT(
 // DELETE /api/templates/[id] - Delete a template (admin only)
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const { userId } = await auth();
   if (!userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -95,7 +96,6 @@ export async function DELETE(
   if (!user || user.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
-  const { id } = params;
   try {
     await prisma.template.delete({ where: { id } });
     return NextResponse.json({ success: true });

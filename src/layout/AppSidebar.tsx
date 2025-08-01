@@ -13,6 +13,7 @@ import {
   TableIcon,
   GridIcon,
   BoxCubeIcon,
+  FileIcon,
 } from "../icons/index";
 
 type NavItem = {
@@ -61,7 +62,7 @@ const getNavItems = (userRole: string | null): NavItem[] => {
         path: "/templates",
       },
       {
-        icon: <BoxCubeIcon />,
+        icon: <FileIcon />,
         name: "My Magnets",
         path: "/my-magnets",
       },

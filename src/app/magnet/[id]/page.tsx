@@ -139,7 +139,17 @@ export default function UserMagnetCustomizationPage() {
         try {
           const userMagnetResponse = await axios.get(`/api/user-magnets?templateId=${params.id}`);
           if (userMagnetResponse.data.userMagnet) {
-            setCustomizedMagnet(userMagnetResponse.data.userMagnet.content);
+            const userMagnetContent = userMagnetResponse.data.userMagnet.content;
+            // Update the magnet ID with the real database ID if available
+            if (userMagnetResponse.data.magnetId) {
+              setCustomizedMagnet({
+                ...userMagnetContent,
+                id: userMagnetResponse.data.magnetId
+              });
+              console.log("Loaded existing magnet with ID:", userMagnetResponse.data.magnetId);
+            } else {
+              setCustomizedMagnet(userMagnetContent);
+            }
           } else {
             setCustomizedMagnet(template.content);
           }
@@ -192,6 +202,16 @@ export default function UserMagnetCustomizationPage() {
       const response = await axios.post("/api/user-magnets", requestData);
       
       console.log("Customized magnet saved successfully:", response.data);
+      
+      // Update the customizedMagnet with the real database ID
+      if (response.data.magnetId) {
+        setCustomizedMagnet({
+          ...customizedMagnet,
+          id: response.data.magnetId
+        });
+        console.log("Updated magnet ID to:", response.data.magnetId);
+      }
+      
       setShowCustomization(false);
     } catch (error: any) {
       console.error("Error saving customized magnet:", error);
@@ -290,9 +310,15 @@ export default function UserMagnetCustomizationPage() {
       return;
     }
     
+    // Use the magnet ID (can be template ID or real magnet ID)
+    const magnetId = customizedMagnet?.id || params.id;
+    
     try {
+      console.log("Submitting lead with magnetId:", magnetId);
+      console.log("customizedMagnet:", customizedMagnet);
+      
       const response = await axios.post("/api/leads", {
-        magnetId: params.id,
+        magnetId: magnetId,
         data: {
           inputs: data,
           formType: "lead_capture",
@@ -332,10 +358,47 @@ export default function UserMagnetCustomizationPage() {
     alert(result);
   };
 
-  const handleSaveGatingStrategy = () => {
-    setShowGatingSettings(false);
-    // The gating strategy is already saved in state
-    alert("✅ Lead capture settings saved successfully!");
+  const handleSaveGatingStrategy = async () => {
+    if (!customizedMagnet) return;
+    
+    try {
+      // Save the complete magnet configuration with gating strategy
+      const completeMagnetConfig = {
+        ...customizedMagnet,
+        id: customizedMagnet?.id || `magnet-${Date.now()}`, // Ensure proper magnet ID
+        gatingStrategy: gatingStrategy,
+        leadForms: sampleLeadForms
+      };
+      
+      setCustomizedMagnet(completeMagnetConfig);
+      
+      const requestData = {
+        name: customizedMagnet.title || "Customized Magnet",
+        description: customizedMagnet.description || "Customized version of the template",
+        type: customizedMagnet.type,
+        content: completeMagnetConfig,
+        originalTemplateId: params.id
+      };
+      
+      console.log("Saving gating strategy to API:", requestData);
+      
+      const response = await axios.post("/api/user-magnets", requestData);
+      
+      console.log("Gating strategy saved successfully:", response.data);
+      
+      // Update the customizedMagnet with the real database ID
+      if (response.data.magnetId) {
+        const updatedMagnetConfig = { ...completeMagnetConfig, id: response.data.magnetId };
+        setCustomizedMagnet(updatedMagnetConfig);
+        console.log("Updated magnet ID to:", response.data.magnetId);
+      }
+      
+      setShowGatingSettings(false);
+      alert("✅ Lead capture settings saved successfully!");
+    } catch (error: any) {
+      console.error("Error saving gating strategy:", error);
+      alert("❌ Failed to save lead capture settings. Please try again.");
+    }
   };
 
   if (!isLoaded) {
