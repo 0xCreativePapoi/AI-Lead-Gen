@@ -3,6 +3,24 @@
 import React, { useState } from "react";
 import Button from "@/components/ui/button/Button";
 
+interface GatingStrategy {
+  type: "no-gate" | "gate-before" | "gate-output";
+  leadFormId?: string;
+  ctaText?: string;
+}
+
+interface LeadForm {
+  id: string;
+  name: string;
+  fields: Array<{
+    id: string;
+    type: "email" | "text" | "phone" | "name";
+    label: string;
+    placeholder: string;
+    required: boolean;
+  }>;
+}
+
 interface MagnetConfig {
   id: string;
   title: string;
@@ -11,6 +29,8 @@ interface MagnetConfig {
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
+  gatingStrategy?: GatingStrategy;
+  leadForms?: LeadForm[];
 }
 
 interface MagnetField {
@@ -332,6 +352,9 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [values, setValues] = useState<Record<string, any>>({});
   const [result, setResult] = useState<any>(null);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [isGated, setIsGated] = useState(false);
+  const [leadFormData, setLeadFormData] = useState<Record<string, any>>({});
+  const [showLeadForm, setShowLeadForm] = useState(false);
 
   // Safety check for magnet object
   if (!magnet) {
@@ -378,6 +401,82 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         return "Get Recommendation";
       default:
         return "Calculate";
+    }
+  };
+
+  // Check if magnet is gated
+  const isMagnetGated = () => {
+    return magnet.gatingStrategy && (magnet.gatingStrategy.type === "gate-before" || magnet.gatingStrategy.type === "gate-output");
+  };
+
+  // Get selected lead form
+  const getSelectedLeadForm = () => {
+    if (!magnet.gatingStrategy || !magnet.gatingStrategy.leadFormId || !magnet.leadForms) return null;
+    return magnet.leadForms.find(form => form.id === magnet.gatingStrategy!.leadFormId);
+  };
+
+  // Handle lead form submission
+  const handleLeadFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const selectedForm = getSelectedLeadForm();
+    if (!selectedForm) return;
+
+    // Validate required fields
+    const requiredFields = selectedForm.fields.filter(field => field.required);
+    const missingFields = requiredFields.filter(field => !leadFormData[field.id]);
+    
+    if (missingFields.length > 0) {
+      alert(`Please fill in all required fields: ${missingFields.map(f => f.label).join(', ')}`);
+      return;
+    }
+
+    try {
+      // Save lead data to database
+      // Use magnet ID with fallback
+      const magnetId = magnet.id || 'template-' + Date.now();
+      
+      const requestData = {
+        magnetId: magnetId,
+        data: {
+          inputs: leadFormData,
+          formId: selectedForm.id,
+          formName: selectedForm.name,
+          timestamp: new Date().toISOString()
+        }
+      };
+      
+      console.log('Sending lead data:', requestData);
+      console.log('Magnet object:', magnet);
+      console.log('Magnet ID:', magnet.id);
+      console.log('Magnet keys:', Object.keys(magnet));
+      
+      const response = await fetch('/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('API Error Response:', errorData);
+        throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || 'Unknown error'}`);
+      }
+
+      // Submit lead data to parent component
+      if (onSubmit) {
+        onSubmit(leadFormData, null);
+      }
+
+      // Unlock the magnet
+      setIsGated(true);
+      setShowLeadForm(true);
+      
+      console.log('Lead data saved successfully:', leadFormData);
+    } catch (error) {
+      console.error('Error saving lead data:', error);
+      alert('Failed to save your information. Please try again.');
     }
   };
 
@@ -626,6 +725,78 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     calculateResult();
   };
 
+  // If "Gate Before Access" is active and not unlocked, show only the lead form
+  if (isMagnetGated() && magnet.gatingStrategy?.type === "gate-before" && !isGated) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <div 
+          className="rounded-2xl p-8 shadow-theme-xs"
+          style={{
+            backgroundColor: styling.backgroundColor,
+            borderRadius: `${styling.borderRadius}px`,
+            fontFamily: styling.fontFamily
+          }}
+        >
+          <div className="text-center">
+            <div className="text-4xl mb-4">🔒</div>
+            <h2 className="text-xl font-semibold mb-2" style={{ color: styling.textColor }}>
+              Get Access to This {magnet.type === "calculator" ? "Calculator" : magnet.type}
+            </h2>
+            <p className="text-sm mb-6" style={{ color: styling.textColor }}>
+              Enter your information to access this valuable tool.
+            </p>
+            
+            {getSelectedLeadForm() ? (
+              <form onSubmit={handleLeadFormSubmit} className="space-y-4 max-w-md mx-auto">
+                {getSelectedLeadForm()!.fields.map((field) => (
+                  <div key={field.id}>
+                    <label className="block text-sm font-medium mb-1" style={{ color: styling.textColor }}>
+                      {field.label}
+                      {field.required && <span className="text-red-500 ml-1">*</span>}
+                    </label>
+                    <input
+                      type={field.type}
+                      value={leadFormData[field.id] || ""}
+                      onChange={(e) => setLeadFormData({
+                        ...leadFormData,
+                        [field.id]: e.target.value
+                      })}
+                      placeholder={field.placeholder}
+                      required={field.required}
+                      className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
+                      style={{
+                        borderColor: styling.primaryColor,
+                        backgroundColor: styling.backgroundColor,
+                        color: styling.textColor
+                      }}
+                    />
+                  </div>
+                ))}
+                <button
+                  type="submit"
+                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                  style={{ backgroundColor: styling.primaryColor }}
+                >
+                  Access {magnet.type === "calculator" ? "Calculator" : magnet.type}
+                </button>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  We respect your privacy. Unsubscribe at any time.
+                </p>
+              </form>
+            ) : (
+              <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+                <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                  Lead capture form not configured. Please contact the administrator.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Normal magnet display (when not gated or after unlocking)
   return (
     <div className="max-w-6xl mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -851,12 +1022,64 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         <div className="space-y-6">
           {result !== null ? (
             <div 
-              className="rounded-2xl p-8 text-white shadow-theme-xs"
+              className="rounded-2xl p-8 text-white shadow-theme-xs relative"
               style={{
                 backgroundColor: styling.resultBackgroundColor,
                 borderRadius: `${styling.borderRadius}px`
               }}
             >
+              {/* Gate Output Overlay */}
+              {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && !isGated && (
+                <div className="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-lg border max-w-sm w-full mx-4">
+                    <div className="text-center">
+                      <div className="text-3xl mb-4">👁️</div>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                        Unlock Your Results
+                      </h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        Enter your email to see your personalized results.
+                      </p>
+                      
+                      {getSelectedLeadForm() ? (
+                        <form onSubmit={handleLeadFormSubmit} className="space-y-3">
+                          {getSelectedLeadForm()!.fields.map((field) => (
+                            <div key={field.id}>
+                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                {field.label}
+                                {field.required && <span className="text-red-500 ml-1">*</span>}
+                              </label>
+                              <input
+                                type={field.type}
+                                value={leadFormData[field.id] || ""}
+                                onChange={(e) => setLeadFormData({
+                                  ...leadFormData,
+                                  [field.id]: e.target.value
+                                })}
+                                placeholder={field.placeholder}
+                                required={field.required}
+                                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm"
+                              />
+                            </div>
+                          ))}
+                          <button
+                            type="submit"
+                            className="w-full px-4 py-2 bg-blue-600 text-white rounded text-sm font-medium"
+                          >
+                            Unlock Results
+                          </button>
+                        </form>
+                      ) : (
+                        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
+                          <p className="text-xs text-yellow-800 dark:text-yellow-200">
+                            Lead capture form not configured.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="text-center mb-6">
                 <h3 className="text-2xl font-bold mb-2">
                   {magnet.type === "calculator" ? "Total Result" : 

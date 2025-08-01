@@ -4,50 +4,70 @@ import prisma from "@/lib/prisma";
 
 export async function POST(request: Request) {
   try {
+    console.log("Leads API called");
+    
     const { userId } = await auth();
+    console.log("User ID from auth:", userId);
     
     // Allow anonymous leads (userId can be null)
     let user = null;
     if (userId) {
       user = await prisma.user.findUnique({ where: { clerkId: userId } });
+      console.log("Found user:", user?.id);
     }
     
     const body = await request.json();
+    console.log("Request body:", body);
+    
     const { magnetId, data } = body;
     
     if (!magnetId || !data) {
+      console.log("Missing fields - magnetId:", magnetId, "data:", data);
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
     
-    // Verify the template exists
-    const template = await prisma.template.findUnique({
+    // For template leads, just log and return success (NO DATABASE SAVE)
+    if (magnetId.startsWith('template-')) {
+      console.log("Template lead captured (not saved):", {
+        magnetId: magnetId,
+        data: data,
+        timestamp: new Date().toISOString()
+      });
+      
+      return NextResponse.json({ 
+        message: "Lead captured successfully",
+        lead: null // No database save
+      });
+    }
+    
+    // Check if magnet exists
+    let magnet = await prisma.magnet.findUnique({
       where: { id: magnetId }
     });
     
-    if (!template) {
-      return NextResponse.json({ error: "Magnet not found" }, { status: 404 });
+    // Only save leads from real user magnets
+    let lead = null;
+    if (magnet) {
+      lead = await prisma.lead.create({
+        data: { 
+          magnetId, 
+          userId: user?.id || null, 
+          data 
+        }
+      });
+      console.log("Lead saved to database:", lead);
     }
-    
-    // For now, let's just log the lead data instead of trying to save to database
-    // This avoids the schema complexity issue
-    console.log("Lead captured:", {
-      templateId: magnetId,
-      userId: user?.id || "anonymous",
-      data: data,
-      timestamp: new Date().toISOString()
-    });
     
     return NextResponse.json({ 
       message: "Lead captured successfully",
-      lead: {
-        id: "temp-" + Date.now(),
-        templateId: magnetId,
-        userId: user?.id || null,
-        data: data
-      }
+      lead: lead
     });
   } catch (err) {
-    console.error("API error:", err);
+    console.error("Leads API error:", err);
+    console.error("Error details:", {
+      message: err instanceof Error ? err.message : 'Unknown error',
+      stack: err instanceof Error ? err.stack : undefined
+    });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -87,8 +107,7 @@ export async function GET(request: Request) {
         magnet: {
           select: {
             id: true,
-            name: true,
-            type: true
+            name: true
           }
         },
         user: {
