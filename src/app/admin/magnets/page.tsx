@@ -233,11 +233,11 @@ export default function MagnetsPage() {
                 
                 {/* Buttons - Push to bottom */}
                 <div className="flex gap-2 mt-auto">
-                  <Link href={`/magnet/${template.id}`} className="flex-1">
-                    <Button variant="outline" className="w-full">
-                      View Magnet
-                    </Button>
-                  </Link>
+                                  <Link href={`/admin/magnet/${template.id}`} className="flex-1">
+                  <Button variant="outline" className="w-full">
+                    View Magnet
+                  </Button>
+                </Link>
                   <Button
                     variant="outline"
                     onClick={() => togglePublic(template.id, template.isPublic)}

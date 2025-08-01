@@ -439,8 +439,15 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
     try {
       // Save lead data to database
-      // Use magnet ID with fallback
-      const magnetId = magnet.id || 'template-' + Date.now();
+      // Use the actual magnet ID from the prop
+      const magnetId = magnet.id || magnet.title?.toLowerCase().replace(/\s+/g, '_') || 'unknown_magnet';
+      console.log('Submitting lead for magnet ID:', magnetId);
+      console.log('Magnet object:', magnet);
+      console.log('Magnet ID exists:', !!magnetId);
+      console.log('Magnet keys:', Object.keys(magnet));
+      
+      // Allow leads for any magnet ID (customized or template)
+      // The backend will handle creating temporary magnet records if needed
       
       const requestData = {
         magnetId: magnetId,
