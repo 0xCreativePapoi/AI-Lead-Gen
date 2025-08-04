@@ -15,18 +15,20 @@ datasource db {
 }
 
 model User {
-  id          String   @id @default(uuid())
-  clerkId     String   @unique
-  email       String   @unique
-  password    String?
-  name        String?
-  role        String   @default("user") // 'user' or 'admin'
-  templates   Template[]
-  magnets     Magnet[]
-  userMagnets UserMagnet[]
-  leads       Lead[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String   @id @default(uuid())
+  clerkId           String   @unique
+  email             String   @unique
+  password          String?
+  name              String?
+  role              String   @default("user") // 'user' or 'admin'
+  stripeCustomerId  String?  @unique
+  templates         Template[]
+  magnets           Magnet[]
+  userMagnets       UserMagnet[]
+  leads             Lead[]
+  subscription      Subscription?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model Template {
@@ -79,4 +81,20 @@ model Lead {
   userId      String?
   data        Json     // stores lead form submission
   createdAt   DateTime @default(now())
+}
+
+model Subscription {
+  id                    String   @id @default(uuid())
+  user                  User     @relation(fields: [userId], references: [id])
+  userId                String   @unique
+  stripeSubscriptionId   String?  @unique
+  stripeCustomerId      String?  @unique
+  planType              String   // 'free', 'monthly', 'quarterly', 'semi_annual'
+  status                String   // 'trial', 'active', 'canceled', 'past_due'
+  trialEndsAt           DateTime?
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  canceledAt            DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 }
