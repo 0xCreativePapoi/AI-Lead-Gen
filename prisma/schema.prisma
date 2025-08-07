@@ -56,6 +56,9 @@ model Magnet {
   config      Json     // stores user-specific config/logic
   leads       Lead[]
   published   Boolean  @default(false)
+  isPublic    Boolean  @default(false)
+  publishedAt DateTime?
+  publishData Json?    // stores publish information (URLs, embed codes, etc.)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

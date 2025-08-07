@@ -8,7 +8,9 @@ import MagnetRenderer from "@/components/magnet/MagnetRenderer";
 import Button from "@/components/ui/button/Button";
 import { DownloadIcon } from "@/icons";
 import PublishModal from "@/components/magnet/PublishModal";
+import PublishResultsModal from "@/components/magnet/PublishResultsModal";
 import GatingStrategy from "@/components/magnet/GatingStrategy";
+import Notification from "@/components/ui/Notification";
 
 interface MagnetConfig {
   id: string;
@@ -46,7 +48,20 @@ export default function UserMagnetCustomizationPage() {
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<number | null>(null);
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [showPublishResultsModal, setShowPublishResultsModal] = useState(false);
   const [showGatingSettings, setShowGatingSettings] = useState(false);
+  const [publishData, setPublishData] = useState<any>(null);
+  const [notification, setNotification] = useState<{
+    type: "warning" | "success" | "error" | "info";
+    title: string;
+    message: string;
+    isVisible: boolean;
+  }>({
+    type: "info",
+    title: "",
+    message: "",
+    isVisible: false
+  });
   const [gatingStrategy, setGatingStrategy] = useState<{
     type: "no-gate" | "gate-before" | "gate-output";
     leadFormId?: string;
@@ -332,36 +347,76 @@ export default function UserMagnetCustomizationPage() {
     }
   };
 
-  const handlePublish = (publishingOption: string, customUrl?: string) => {
+  const handlePublish = async (publishingOption: string, customUrl?: string) => {
     console.log("Publishing magnet:", { publishingOption, customUrl });
     
-    // Check if gating strategy is properly configured
+    if (!customizedMagnet?.id) {
+      setNotification({
+        type: "error",
+        title: "Cannot Publish",
+        message: "Please save your magnet customization first before publishing.",
+        isVisible: true
+      });
+      return;
+    }
+
+    // Check if lead gating is configured
     if (gatingStrategy.type !== "no-gate" && !gatingStrategy.leadFormId) {
-      alert("⚠️ Please configure lead capture settings before publishing. Click 'Lead Gating' to set up your capture form.");
+      setNotification({
+        type: "warning",
+        title: "Lead Capture Not Configured",
+        message: "Please configure lead capture settings before publishing. Click 'Lead Gating' to set up your capture form.",
+        isVisible: true
+      });
       return;
     }
     
-    // Generate URLs and embed codes based on publishing option
-    let result = "";
-    
-    if (publishingOption === "standalone" || publishingOption === "both") {
-      const url = customUrl || `magnet-${Date.now()}`;
-      result += `✅ Standalone Page: https://leadmagnets.yoursite.com/${url}\n\n`;
+    try {
+      const response = await axios.post("/api/publish-magnet", {
+        magnetId: customizedMagnet.id,
+        publishingOption,
+        customUrl
+      });
+      
+      const { publishData: apiPublishData } = response.data;
+      
+      // Store publish data and show results modal
+      setPublishData(apiPublishData);
+      setShowPublishModal(false);
+      setShowPublishResultsModal(true);
+      
+    } catch (error: any) {
+      console.error("Error publishing magnet:", error);
+      
+      // Show more detailed error information
+      if (error.response) {
+        console.error("Response data:", error.response.data);
+        console.error("Response status:", error.response.status);
+        setNotification({
+          type: "error",
+          title: "Publish Failed",
+          message: `Failed to publish magnet: ${error.response.data?.error || 'Unknown error'}`,
+          isVisible: true
+        });
+      } else {
+        setNotification({
+          type: "error",
+          title: "Publish Failed",
+          message: "Failed to publish magnet. Please try again.",
+          isVisible: true
+        });
+      }
     }
-    
-    if (publishingOption === "embed" || publishingOption === "both") {
-      result += `✅ Embed Code:\n<iframe src="https://leadmagnets.yoursite.com/embed/${customizedMagnet?.id}" width="100%" height="600" frameborder="0"></iframe>\n\n`;
-    }
-    
-    result += "🎉 Your magnet is now live! You can configure lead capture settings from your dashboard.";
-    
-    alert(result);
   };
 
   const handleSaveGatingStrategy = async () => {
     if (!customizedMagnet) return;
     
     try {
+      console.log("Saving gating strategy:", gatingStrategy);
+      console.log("Gating strategy type:", gatingStrategy.type);
+      console.log("Lead form ID:", gatingStrategy.leadFormId);
+      
       // Save the complete magnet configuration with gating strategy
       const completeMagnetConfig = {
         ...customizedMagnet,
@@ -369,6 +424,9 @@ export default function UserMagnetCustomizationPage() {
         gatingStrategy: gatingStrategy,
         leadForms: sampleLeadForms
       };
+      
+      console.log("Complete magnet config:", completeMagnetConfig);
+      console.log("Gating strategy in config:", completeMagnetConfig.gatingStrategy);
       
       setCustomizedMagnet(completeMagnetConfig);
       
@@ -381,6 +439,7 @@ export default function UserMagnetCustomizationPage() {
       };
       
       console.log("Saving gating strategy to API:", requestData);
+      console.log("Gating strategy in request data:", requestData.content.gatingStrategy);
       
       const response = await axios.post("/api/user-magnets", requestData);
       
@@ -394,10 +453,20 @@ export default function UserMagnetCustomizationPage() {
       }
       
       setShowGatingSettings(false);
-      alert("✅ Lead capture settings saved successfully!");
+      setNotification({
+        type: "success",
+        title: "Lead Capture Settings Saved",
+        message: "✅ Lead capture settings saved successfully!",
+        isVisible: true
+      });
     } catch (error: any) {
       console.error("Error saving gating strategy:", error);
-      alert("❌ Failed to save lead capture settings. Please try again.");
+      setNotification({
+        type: "error",
+        title: "Save Failed",
+        message: "❌ Failed to save lead capture settings. Please try again.",
+        isVisible: true
+      });
     }
   };
 
@@ -475,6 +544,7 @@ export default function UserMagnetCustomizationPage() {
               </Button>
               <Button
                 variant="outline"
+                data-lead-gating-button
                 onClick={() => {
                   if (showCustomization) {
                     setShowCustomization(false);
@@ -960,6 +1030,25 @@ export default function UserMagnetCustomizationPage() {
         onClose={() => setShowPublishModal(false)}
         onPublish={handlePublish}
         magnet={customizedMagnet}
+        gatingStrategy={gatingStrategy}
+      />
+      
+      {/* Publish Results Modal */}
+      {publishData && (
+        <PublishResultsModal
+          isOpen={showPublishResultsModal}
+          onClose={() => setShowPublishResultsModal(false)}
+          publishData={publishData}
+        />
+      )}
+      
+      {/* Notification */}
+      <Notification
+        type={notification.type}
+        title={notification.title}
+        message={notification.message}
+        isVisible={notification.isVisible}
+        onClose={() => setNotification(prev => ({ ...prev, isVisible: false }))}
       />
     </div>
   );

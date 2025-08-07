@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnet Widget Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1f2937;
+            margin-bottom: 20px;
+        }
+        .instructions {
+            background: #f3f4f6;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #374151;
+        }
+        .instructions code {
+            background: #e5e7eb;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧲 Magnet Widget Test</h1>
+        
+        <div class="instructions">
+            <h3>How to Use:</h3>
+            <p>This page demonstrates the magnet widget web component. Replace the magnet-id and user-id attributes with your actual values:</p>
+            <code>&lt;magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"&gt;&lt;/magnet-widget&gt;</code>
+        </div>
+
+        <h2>Example Magnet Widget:</h2>
+        <!-- Replace these IDs with your actual magnet and user IDs -->
+        <magnet-widget 
+            magnet-id="ef93c4e3-9fb1-4198-a578-6a34570abb51" 
+            user-id="user_2abc123def456">
+        </magnet-widget>
+        
+        <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    </div>
+</body>
+</html> 

@@ -98,6 +98,9 @@ export async function POST(request: Request) {
         }
       });
       
+      console.log("Saving magnet with content:", content);
+      console.log("Gating strategy in content:", (content as any).gatingStrategy);
+      
       if (existingMagnet) {
         magnet = await prisma.magnet.update({
           where: { id: existingMagnet.id },
@@ -107,6 +110,7 @@ export async function POST(request: Request) {
             config: content as any 
           }
         });
+        console.log("Updated existing magnet:", magnet.id);
       } else {
         magnet = await prisma.magnet.create({
           data: { 
@@ -117,6 +121,7 @@ export async function POST(request: Request) {
             config: content as any 
           }
         });
+        console.log("Created new magnet:", magnet.id);
       }
     } else {
       // Create new customized magnet
@@ -132,6 +137,9 @@ export async function POST(request: Request) {
       });
       
       // Also create corresponding Magnet record for leads
+      console.log("Creating new magnet with content:", content);
+      console.log("Gating strategy in new magnet:", (content as any).gatingStrategy);
+      
       magnet = await prisma.magnet.create({
         data: { 
           userId: user.id, 
@@ -141,6 +149,7 @@ export async function POST(request: Request) {
           config: content as any 
         }
       });
+      console.log("Created new magnet in else block:", magnet.id);
     }
     
     return NextResponse.json({ 
