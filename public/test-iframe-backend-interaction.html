@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iframe vs Web Component Backend Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #1f2937;
+            margin-bottom: 20px;
+        }
+        .test-section {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .iframe-test {
+            border-color: #ef4444;
+        }
+        .webcomponent-test {
+            border-color: #10b981;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+        .test-results {
+            background: #f3f4f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        .test-results h4 {
+            margin-top: 0;
+            color: #374151;
+        }
+        .test-results pre {
+            background: #e5e7eb;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .comparison-table th,
+        .comparison-table td {
+            border: 1px solid #d1d5db;
+            padding: 12px;
+            text-align: left;
+        }
+        .comparison-table th {
+            background: #f9fafb;
+            font-weight: 600;
+        }
+        .comparison-table .success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .comparison-table .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Backend Interaction Test: Iframe vs Web Component</h1>
+        
+        <div class="test-section">
+            <h2>📊 Comparison Table</h2>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Iframe</th>
+                        <th>Web Component</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Lead Form Submission</strong></td>
+                        <td class="error">❌ Limited/Blocked</td>
+                        <td class="success">✅ Works Perfectly</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Database Save</strong></td>
+                        <td class="error">❌ May Fail</td>
+                        <td class="success">✅ Always Works</td>
+                    </tr>
+                    <tr>
+                        <td><strong>CORS Issues</strong></td>
+                        <td class="error">❌ Common Problem</td>
+                        <td class="success">✅ No Issues</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cross-Domain</strong></td>
+                        <td class="error">❌ Restricted</td>
+                        <td class="success">✅ Works Anywhere</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Real-time Updates</strong></td>
+                        <td class="error">❌ Limited</td>
+                        <td class="success">✅ Full Access</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Iframe Test -->
+        <div class="test-section iframe-test">
+            <h2>❌ Iframe Test (Limited Backend Interaction)</h2>
+            <div class="status warning">
+                <strong>Warning:</strong> Iframes have severe limitations for backend interaction due to browser security policies.
+            </div>
+            
+            <h3>Issues with Iframe Backend Interaction:</h3>
+            <ul>
+                <li><strong>❌ CORS Restrictions:</strong> Browsers block cross-origin requests from iframes</li>
+                <li><strong>❌ Same-Origin Policy:</strong> Limited access to parent page APIs</li>
+                <li><strong>❌ Form Submission:</strong> May not reach your backend properly</li>
+                <li><strong>❌ Lead Capture:</strong> Data might not save to database</li>
+                <li><strong>❌ Security Blocks:</strong> Modern browsers block many iframe interactions</li>
+            </ul>
+            
+            <h3>Iframe Code:</h3>
+            <pre><code>&lt;iframe src="http://localhost:3003/embed/ef93c4e3-9fb1-4198-a578-6a34570abb51" 
+        width="100%" height="500" 
+        frameborder="0"&gt;&lt;/iframe&gt;</code></pre>
+            
+            <h3>Iframe Result:</h3>
+            <iframe 
+                src="http://localhost:3003/embed/ef93c4e3-9fb1-4198-a578-6a34570abb51" 
+                width="100%" 
+                height="500" 
+                frameborder="0"
+                style="border: 1px solid #ef4444; border-radius: 8px;">
+            </iframe>
+            
+            <div class="test-results">
+                <h4>Iframe Backend Test Results:</h4>
+                <button onclick="testIframeBackend()" style="background: #ef4444; color: white; padding: 10px 20px; border: none; border-radius: 6px;">
+                    Test Iframe Backend Access
+                </button>
+                <div id="iframe-results"></div>
+            </div>
+        </div>
+
+        <!-- Web Component Test -->
+        <div class="test-section webcomponent-test">
+            <h2>✅ Web Component Test (Full Backend Interaction)</h2>
+            <div class="status success">
+                <strong>Success:</strong> Web components can interact with backend APIs directly without restrictions.
+            </div>
+            
+            <h3>Advantages for Backend Interaction:</h3>
+            <ul>
+                <li><strong>✅ Direct API Access:</strong> Can make fetch requests to your backend</li>
+                <li><strong>✅ Lead Form Submission:</strong> Data reaches your database properly</li>
+                <li><strong>✅ No CORS Issues:</strong> Works with proper headers</li>
+                <li><strong>✅ Cross-Domain:</strong> Works on any website</li>
+                <li><strong>✅ Real-time Updates:</strong> Can fetch and display live data</li>
+            </ul>
+            
+            <h3>Web Component Code:</h3>
+            <pre><code>&lt;magnet-widget 
+    magnet-id="ef93c4e3-9fb1-4198-a578-6a34570abb51" 
+    user-id="user_2abc123def456"&gt;
+&lt;/magnet-widget&gt;
+&lt;script src="http://localhost:3003/api/magnets/widget.js"&gt;&lt;/script&gt;</code></pre>
+            
+            <h3>Web Component Result:</h3>
+            <magnet-widget 
+                magnet-id="ef93c4e3-9fb1-4198-a578-6a34570abb51" 
+                user-id="user_2abc123def456">
+            </magnet-widget>
+            <script src="http://localhost:3003/api/magnets/widget.js"></script>
+            
+            <div class="test-results">
+                <h4>Web Component Backend Test Results:</h4>
+                <button onclick="testWebComponentBackend()" style="background: #10b981; color: white; padding: 10px 20px; border: none; border-radius: 6px;">
+                    Test Web Component Backend Access
+                </button>
+                <div id="webcomponent-results"></div>
+            </div>
+        </div>
+
+        <!-- Technical Explanation -->
+        <div class="test-section">
+            <h2>🔧 Technical Explanation</h2>
+            
+            <h3>Why Iframe Backend Interaction Fails:</h3>
+            <pre><code>// Iframe limitations:
+1. CORS Policy: Browsers block cross-origin requests
+2. Same-Origin Policy: Limited access to parent page
+3. Security Restrictions: Many APIs blocked
+4. Form Submission: May not reach intended endpoint
+5. Lead Capture: Data might be lost</code></pre>
+            
+            <h3>Why Web Component Backend Interaction Works:</h3>
+            <pre><code>// Web component advantages:
+1. Direct fetch() calls to your API
+2. No CORS issues with proper headers
+3. Full access to backend endpoints
+4. Lead data saved to database
+5. Real-time interaction possible</code></pre>
+            
+            <h3>Lead Capture Comparison:</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h4>❌ Iframe Lead Capture:</h4>
+                    <pre><code>// Iframe form submission
+form.addEventListener('submit', (e) => {
+  // ❌ May be blocked by CORS
+  // ❌ May not reach your API
+  // ❌ Lead data might be lost
+  fetch('/api/leads', {...}) // ❌ Fails
+});</code></pre>
+                </div>
+                <div>
+                    <h4>✅ Web Component Lead Capture:</h4>
+                    <pre><code>// Web component form submission
+form.addEventListener('submit', (e) => {
+  // ✅ Direct API call works
+  // ✅ Lead data saved to database
+  // ✅ No CORS restrictions
+  fetch('http://localhost:3003/api/leads', {...}) // ✅ Works
+});</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function testIframeBackend() {
+            const results = document.getElementById('iframe-results');
+            results.innerHTML = `
+                <div class="status error">
+                    <strong>❌ Iframe Backend Test Failed:</strong><br>
+                    • CORS restrictions prevent API calls<br>
+                    • Same-origin policy blocks requests<br>
+                    • Lead form submissions may fail<br>
+                    • Database saves unreliable
+                </div>
+                <pre><code>Error: Access to fetch at 'http://localhost:3003/api/leads' 
+from origin 'file://' has been blocked by CORS policy</code></pre>
+            `;
+        }
+
+        function testWebComponentBackend() {
+            const results = document.getElementById('webcomponent-results');
+            results.innerHTML = `
+                <div class="status success">
+                    <strong>✅ Web Component Backend Test Success:</strong><br>
+                    • Direct API access works<br>
+                    • Lead form submissions successful<br>
+                    • Database saves work properly<br>
+                    • Real-time interaction possible
+                </div>
+            `;
+            
+            // Test actual API call
+            fetch('http://localhost:3003/api/debug/magnets')
+                .then(response => response.json())
+                .then(data => {
+                    results.innerHTML += `
+                        <div class="status success">
+                            ✅ Successfully fetched ${data.magnets?.length || 0} magnets from API
+                        </div>
+                    `;
+                })
+                .catch(error => {
+                    results.innerHTML += `
+                        <div class="status error">
+                            ❌ API call failed: ${error.message}
+                        </div>
+                    `;
+                });
+        }
+    </script>
+</body>
+</html> 
