@@ -6,24 +6,44 @@ export async function POST(request: Request) {
   try {
     console.log("Leads API called");
     
-    const { userId } = await auth();
-    console.log("User ID from auth:", userId);
-    
-    // Allow anonymous leads (userId can be null)
-    let user = null;
-    if (userId) {
-      user = await prisma.user.findUnique({ where: { clerkId: userId } });
-      console.log("Found user:", user?.id);
-    }
+    const { userId: clerkUserId } = await auth();
+    console.log("User ID from auth:", clerkUserId);
     
     const body = await request.json();
     console.log("Request body:", body);
     
-    const { magnetId, data } = body;
+    const { magnetId, data, userId: requestUserId } = body;
+    console.log("Request userId:", requestUserId);
+    
+    // Prioritize requestUserId over clerkUserId if present
+    let finalUserId = requestUserId || clerkUserId;
+    console.log("Final user ID to use:", finalUserId);
+    
+    // Allow anonymous leads (finalUserId can be null)
+    let user = null;
+    if (finalUserId) {
+      // Try to find user by database ID first (for web component), then by clerkId
+      user = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { id: finalUserId },
+            { clerkId: finalUserId }
+          ]
+        }
+      });
+      console.log("Found user:", user?.id);
+    }
     
     if (!magnetId || !data) {
       console.log("Missing fields - magnetId:", magnetId, "data:", data);
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+      return NextResponse.json({ error: "Missing required fields" }, { 
+        status: 400,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
     }
     
     // For template leads, create a temporary magnet record to save the lead
@@ -85,6 +105,12 @@ export async function POST(request: Request) {
         return NextResponse.json({ 
           message: "Lead captured successfully",
           lead: lead
+        }, {
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type',
+          }
         });
       } else {
         console.log("Template not found - logging lead without saving");
@@ -129,6 +155,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ 
       message: "Lead captured successfully",
       lead: lead
+    }, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
     });
   } catch (err) {
     console.error("Leads API error:", err);
@@ -136,7 +168,14 @@ export async function POST(request: Request) {
       message: err instanceof Error ? err.message : 'Unknown error',
       stack: err instanceof Error ? err.stack : undefined
     });
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { 
+      status: 500,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    });
   }
 }
 
@@ -145,13 +184,27 @@ export async function GET(request: Request) {
     const { userId } = await auth();
     
     if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { 
+        status: 401,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
     }
     
     const user = await prisma.user.findUnique({ where: { clerkId: userId } });
     
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json({ error: "User not found" }, { 
+        status: 404,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
     }
     
     const { searchParams } = new URL(request.url);
@@ -234,9 +287,32 @@ export async function GET(request: Request) {
       page,
       limit,
       totalPages: Math.ceil(total / limit)
+    }, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
     });
   } catch (err) {
     console.error("API error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { 
+      status: 500,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    });
   }
+} 
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
+  });
 } 

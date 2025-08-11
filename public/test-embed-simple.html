@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Web Component Embed</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 400px;
+        }
+        .instructions { 
+            background: #e3f2fd; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin-bottom: 20px; 
+        }
+        .error { 
+            background: #ffebee; 
+            color: #c62828; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 10px 0; 
+        }
+        .success { 
+            background: #e8f5e8; 
+            color: #2e7d32; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 10px 0; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Web Component Embed Test</h1>
+        
+        <div class="instructions">
+            <h3>📋 Instructions:</h3>
+            <ol>
+                <li>Create a magnet in your dashboard</li>
+                <li>Publish the magnet to get the embed code</li>
+                <li>Replace the magnet ID and user ID in the code below</li>
+                <li>Refresh this page to see your magnet</li>
+            </ol>
+        </div>
+
+        <h3>🔧 Test Web Component:</h3>
+        <p>Replace <code>YOUR_MAGNET_ID</code> and <code>YOUR_USER_ID</code> with actual values from your dashboard:</p>
+        
+        <div class="magnet-container">
+            <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <h3>📝 Embed Code:</h3>
+        <pre style="background: #f5f5f5; padding: 15px; border-radius: 5px; overflow-x: auto;">
+&lt;magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"&gt;&lt;/magnet-widget&gt;
+&lt;script src="http://localhost:3003/api/magnets/widget.js"&gt;&lt;/script&gt;</pre>
+
+        <div id="status" class="success" style="display: none;">
+            <h4>✅ Status:</h4>
+            <p id="status-text">Web component loaded successfully!</p>
+        </div>
+
+        <div id="error" class="error" style="display: none;">
+            <h4>❌ Error:</h4>
+            <p id="error-text">Something went wrong.</p>
+        </div>
+
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-top: 20px;">
+            <h4>💡 Tips:</h4>
+            <ul>
+                <li>Make sure your magnet is published before testing</li>
+                <li>Check the browser console (F12) for any errors</li>
+                <li>The web component should handle CORS automatically</li>
+                <li>Lead capture should work with proper CORS headers</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Check if web component is loaded
+        setTimeout(() => {
+            const widget = document.querySelector('magnet-widget');
+            const statusDiv = document.getElementById('status');
+            const errorDiv = document.getElementById('error');
+            const statusText = document.getElementById('status-text');
+            const errorText = document.getElementById('error-text');
+            
+            if (widget && widget.shadowRoot) {
+                statusDiv.style.display = 'block';
+                statusText.textContent = 'Web component loaded successfully! Check the magnet above.';
+            } else {
+                errorDiv.style.display = 'block';
+                errorText.textContent = 'Web component failed to load. Check the console for errors.';
+            }
+        }, 2000);
+
+        // Listen for console errors
+        const originalError = console.error;
+        console.error = function(...args) {
+            const errorDiv = document.getElementById('error');
+            const errorText = document.getElementById('error-text');
+            errorDiv.style.display = 'block';
+            errorText.textContent = 'Console error: ' + args.join(' ');
+            originalError.apply(console, args);
+        };
+    </script>
+</body>
+</html> 

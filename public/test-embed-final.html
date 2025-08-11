@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Final Web Component Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .instructions { 
+            background: #e3f2fd; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin-bottom: 20px; 
+        }
+        .success { 
+            background: #e8f5e8; 
+            color: #2e7d32; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 10px 0; 
+        }
+        .error { 
+            background: #ffebee; 
+            color: #c62828; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin: 10px 0; 
+        }
+        .comparison { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+            margin-top: 20px; 
+        }
+        .comparison-item { 
+            background: #f9f9f9; 
+            padding: 15px; 
+            border-radius: 5px; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Final Web Component Test</h1>
+        
+        <div class="instructions">
+            <h3>📋 Test Instructions:</h3>
+            <ol>
+                <li>Create a magnet in your dashboard</li>
+                <li>Publish the magnet to get the embed code</li>
+                <li>Replace the magnet ID and user ID below with actual values</li>
+                <li>Compare the web component with the standalone page</li>
+            </ol>
+        </div>
+
+        <h3>🔧 Web Component Embed:</h3>
+        <p>Replace the placeholder values with actual magnet and user IDs from your dashboard:</p>
+        
+        <div class="magnet-container">
+            <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <div style="background: #e8f5e8; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>📋 How to Get Real Values:</h4>
+            <ol>
+                <li>Go to your dashboard at <code>http://localhost:3003/magnet/[id]</code></li>
+                <li>Create or select a magnet</li>
+                <li>Click "Publish" to get the embed code</li>
+                <li>Copy the magnet ID and user ID from the embed code</li>
+                <li>Replace the values in the HTML above</li>
+            </ol>
+        </div>
+
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>💡 Example Embed Code:</h4>
+            <pre style="background: #f5f5f5; padding: 10px; border-radius: 5px; overflow-x: auto;"><code>&lt;magnet-widget magnet-id="4de78dc4-b612-4e6e-9973-c827a2e87b26" user-id="user_2abc123def456"&gt;&lt;/magnet-widget&gt;</code></pre>
+        </div>
+
+        <div style="background: #f0f8ff; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>🔍 Debug Available Magnets:</h4>
+            <p>To see all available magnets and their IDs, visit: <a href="http://localhost:3003/debug" target="_blank" style="color: #2563eb; text-decoration: underline;">http://localhost:3003/debug</a></p>
+        </div>
+
+        <div class="comparison">
+            <div class="comparison-item">
+                <h4>✅ Expected Features:</h4>
+                <ul>
+                    <li>Same grid layout (2 columns on desktop)</li>
+                    <li>Same styling and colors</li>
+                    <li>Same form fields and validation</li>
+                    <li>Same calculation logic</li>
+                    <li>Same lead capture functionality</li>
+                    <li>Same gating strategies</li>
+                    <li>Same result display</li>
+                </ul>
+            </div>
+            <div class="comparison-item">
+                <h4>🔧 Technical Features:</h4>
+                <ul>
+                    <li>CORS headers properly configured</li>
+                    <li>Lead data saved to database</li>
+                    <li>All field types supported</li>
+                    <li>Responsive design</li>
+                    <li>Error handling</li>
+                    <li>Loading states</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="status" class="success" style="display: none;">
+            <h4>✅ Status:</h4>
+            <p id="status-text">Web component loaded successfully!</p>
+        </div>
+
+        <div id="error" class="error" style="display: none;">
+            <h4>❌ Error:</h4>
+            <p id="error-text">Something went wrong.</p>
+        </div>
+
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-top: 20px;">
+            <h4>🎯 What to Test:</h4>
+            <ul>
+                <li><strong>Styling:</strong> Should look identical to standalone page</li>
+                <li><strong>Functionality:</strong> Form submission and calculation should work</li>
+                <li><strong>Lead Capture:</strong> Email/name submission should save to database</li>
+                <li><strong>Gating:</strong> Gate Before Access and Gate Output should work</li>
+                <li><strong>Responsive:</strong> Should work on mobile and desktop</li>
+                <li><strong>Performance:</strong> Should load quickly and smoothly</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Check if web component is loaded
+        setTimeout(() => {
+            const widget = document.querySelector('magnet-widget');
+            const statusDiv = document.getElementById('status');
+            const errorDiv = document.getElementById('error');
+            const statusText = document.getElementById('status-text');
+            const errorText = document.getElementById('error-text');
+            
+            if (widget && widget.shadowRoot) {
+                statusDiv.style.display = 'block';
+                statusText.textContent = 'Web component loaded successfully! The styling and functionality should now match the standalone page exactly.';
+            } else {
+                errorDiv.style.display = 'block';
+                errorText.textContent = 'Web component failed to load. Check the console for errors.';
+            }
+        }, 2000);
+
+        // Listen for console errors
+        const originalError = console.error;
+        console.error = function(...args) {
+            const errorDiv = document.getElementById('error');
+            const errorText = document.getElementById('error-text');
+            errorDiv.style.display = 'block';
+            errorText.textContent = 'Console error: ' + args.join(' ');
+            originalError.apply(console, args);
+        };
+    </script>
+</body>
+</html> 

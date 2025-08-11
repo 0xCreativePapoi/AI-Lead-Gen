@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cache Clear Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .info-box {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        .warning-box {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+        .success-box {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #28a745;
+        }
+        .debug-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Cache Clear Test</h1>
+        
+        <div class="warning-box">
+            <h3>⚠️ Browser Cache Issue</h3>
+            <p>If you're still seeing <code>lg:grid-cols-2</code> instead of <code>lg-grid-cols-2</code>, your browser is caching the old version.</p>
+        </div>
+
+        <div class="info-box">
+            <h3>🔧 How to Clear Cache:</h3>
+            <ol>
+                <li><strong>Hard Refresh:</strong> Press <code>Ctrl+F5</code> (Windows) or <code>Cmd+Shift+R</code> (Mac)</li>
+                <li><strong>Developer Tools:</strong> Right-click → "Inspect" → Right-click refresh button → "Empty Cache and Hard Reload"</li>
+                <li><strong>Incognito Mode:</strong> Open in incognito/private browsing mode</li>
+                <li><strong>Clear All Data:</strong> Settings → Privacy → Clear browsing data</li>
+            </ol>
+        </div>
+
+        <div class="debug-info">
+            <h4>🔍 Debug Information:</h4>
+            <p><strong>Current CSS Class:</strong> <code>lg-grid-cols-2</code></p>
+            <p><strong>Old CSS Class:</strong> <code>lg:grid-cols-2</code> (should not appear)</p>
+            <p><strong>Media Query:</strong> <code>@media (min-width: 1024px)</code></p>
+            <p><strong>Expected Behavior:</strong> 2-column grid on desktop, 1-column on mobile</p>
+        </div>
+
+        <div class="magnet-container">
+            <h3>🧪 Test the Web Component:</h3>
+            <p>After clearing cache, test with real values:</p>
+            
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                <strong>Test Values:</strong><br>
+                Magnet ID: <code>YOUR_MAGNET_ID</code><br>
+                User ID: <code>YOUR_USER_ID</code>
+            </div>
+            
+            <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <div class="success-box">
+            <h3>✅ What Should Work After Cache Clear:</h3>
+            <ul>
+                <li><strong>Desktop (≥1024px):</strong> 2-column grid layout</li>
+                <li><strong>Mobile (<1024px):</strong> 1-column layout</li>
+                <li><strong>No CSS Errors:</strong> All classes should be valid</li>
+                <li><strong>Same Styling:</strong> Matches standalone page</li>
+            </ul>
+        </div>
+
+        <div style="background: #f8d7da; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>🔍 How to Verify:</h4>
+            <ol>
+                <li>Open Developer Tools (F12)</li>
+                <li>Go to Elements tab</li>
+                <li>Search for "lg-grid-cols-2" (should find it)</li>
+                <li>Search for "lg:grid-cols-2" (should NOT find it)</li>
+                <li>Check if the layout is responsive</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Load the web component script with cache busting -->
+    <script src="http://localhost:3003/api/magnets/widget.js?v=<?php echo time(); ?>"></script>
+    
+    <script>
+        // Add cache busting parameter
+        const script = document.createElement('script');
+        script.src = `http://localhost:3003/api/magnets/widget.js?v=${Date.now()}`;
+        document.head.appendChild(script);
+        
+        // Function to update with real values
+        function updateWithRealValues(magnetId, userId) {
+            const widget = document.querySelector('magnet-widget');
+            if (widget) {
+                widget.setAttribute('magnet-id', magnetId);
+                widget.setAttribute('user-id', userId);
+            }
+        }
+        
+        // Example usage (replace with real values):
+        // updateWithRealValues('4de78dc4-b612-4e6e-9973-c827a2e87b26', 'user_2abc123def456');
+        
+        // Add debugging
+        console.log('Cache Clear Test loaded');
+        console.log('Current timestamp:', Date.now());
+        console.log('Script loaded with cache busting parameter');
+    </script>
+</body>
+</html> 

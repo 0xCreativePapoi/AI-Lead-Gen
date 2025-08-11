@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Standalone vs Web Component Comparison</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .comparison-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+            margin-top: 20px; 
+        }
+        .comparison-item { 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .comparison-header { 
+            background: #f8f9fa; 
+            padding: 15px; 
+            border-bottom: 1px solid #e0e0e0; 
+            font-weight: bold; 
+        }
+        .instructions { 
+            background: #e3f2fd; 
+            padding: 15px; 
+            border-radius: 5px; 
+            margin-bottom: 20px; 
+        }
+        .iframe-container {
+            width: 100%;
+            height: 600px;
+            border: none;
+        }
+        .webcomponent-container {
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Standalone vs Web Component Comparison</h1>
+        
+        <div class="instructions">
+            <h3>📋 Instructions:</h3>
+            <ol>
+                <li>Replace <code>YOUR_MAGNET_ID</code> and <code>YOUR_USER_ID</code> with real values</li>
+                <li>Compare the left side (standalone) with the right side (web component)</li>
+                <li>Look for differences in styling, layout, and functionality</li>
+            </ol>
+        </div>
+
+        <div class="comparison-grid">
+            <div class="comparison-item">
+                <div class="comparison-header">📄 Standalone Page</div>
+                <iframe 
+                    id="standalone-iframe" 
+                    class="iframe-container"
+                    src="http://localhost:3003/p/YOUR_MAGNET_SLUG">
+                </iframe>
+            </div>
+            
+            <div class="comparison-item">
+                <div class="comparison-header">🔧 Web Component</div>
+                <div class="webcomponent-container">
+                    <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+                </div>
+            </div>
+        </div>
+
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-top: 20px;">
+            <h4>🎯 What to Look For:</h4>
+            <ul>
+                <li><strong>Layout:</strong> Same grid structure (2 columns on desktop)</li>
+                <li><strong>Styling:</strong> Same colors, fonts, spacing</li>
+                <li><strong>Form Fields:</strong> Same field types and validation</li>
+                <li><strong>Buttons:</strong> Same button styling and text</li>
+                <li><strong>Results:</strong> Same result display format</li>
+                <li><strong>Responsive:</strong> Same mobile/desktop behavior</li>
+            </ul>
+        </div>
+
+        <div style="background: #e8f5e8; padding: 15px; border-radius: 5px; margin-top: 20px;">
+            <h4>🔧 How to Get Real Values:</h4>
+            <ol>
+                <li>Go to <code>http://localhost:3003/debug</code> to see available magnets</li>
+                <li>Copy a magnet ID and user ID</li>
+                <li>Replace the placeholder values in both sections above</li>
+                <li>For standalone URL, use the slug format: <code>http://localhost:3003/p/magnet-slug-userid</code></li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Function to update both iframe and web component with real values
+        function updateWithRealValues(magnetId, userId, magnetSlug) {
+            // Update iframe
+            const iframe = document.getElementById('standalone-iframe');
+            iframe.src = `http://localhost:3003/p/${magnetSlug}`;
+            
+            // Update web component
+            const widget = document.querySelector('magnet-widget');
+            if (widget) {
+                widget.setAttribute('magnet-id', magnetId);
+                widget.setAttribute('user-id', userId);
+            }
+        }
+        
+        // Example usage (replace with real values):
+        // updateWithRealValues('4de78dc4-b612-4e6e-9973-c827a2e87b26', 'user_2abc123def456', 'marketing-campaign-roi-calculator-d5801d0d');
+    </script>
+</body>
+</html> 

@@ -6,6 +6,12 @@ class MagnetWidget extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
+    
+    // Initialize properties
+    this.isGated = true; // Start gated by default
+    this.isCalculating = false;
+    this.values = {};
+    this.result = null;
   }
 
   connectedCallback() {
@@ -98,89 +104,204 @@ class MagnetWidget extends HTMLElement {
           padding: 24px;
           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
-        .loading {
-          text-align: center;
-          padding: 40px;
-          color: #6b7280;
+        
+        /* Grid Layout */
+        .max-w-6xl { max-width: 72rem; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .grid { display: grid; }
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .gap-8 { gap: 2rem; }
+        .space-y-6 > * + * { margin-top: 1.5rem; }
+        
+        /* Spacing */
+        .p-8 { padding: 2rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .ml-1 { margin-left: 0.25rem; }
+        .ml-2 { margin-left: 0.5rem; }
+        .mr-2 { margin-right: 0.5rem; }
+        
+        /* Typography */
+        .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+        .text-6xl { font-size: 3.75rem; line-height: 1; }
+        .font-bold { font-weight: 700; }
+        .font-semibold { font-weight: 600; }
+        .font-medium { font-weight: 500; }
+        
+        /* Colors */
+        .bg-white { background-color: #ffffff; }
+        .bg-gray-900 { background-color: #111827; }
+        .text-white { color: #ffffff; }
+        .text-red-500 { color: #ef4444; }
+        .text-gray-500 { color: #6b7280; }
+        .text-gray-400 { color: #9ca3af; }
+        .bg-yellow-50 { background-color: #fefce8; }
+        .bg-yellow-900-20 { background-color: rgba(120, 113, 108, 0.2); }
+        .border-yellow-200 { border-color: #fde68a; }
+        .border-yellow-800 { border-color: #92400e; }
+        .text-yellow-800 { color: #92400e; }
+        .text-yellow-200 { color: #fde68a; }
+        .bg-blue-600 { background-color: #2563eb; }
+        .hover-bg-blue-700:hover { background-color: #1d4ed8; }
+        .bg-black { background-color: #000000; }
+        .hover-bg-gray-800:hover { background-color: #1f2937; }
+        
+        /* Dark Mode Support */
+        @media (prefers-color-scheme: dark) {
+          .dark-bg-gray-900 { background-color: #111827; }
+          .dark-text-gray-400 { color: #9ca3af; }
+          .dark-bg-yellow-900-20 { background-color: rgba(120, 113, 108, 0.2); }
+          .dark-border-yellow-800 { border-color: #92400e; }
+          .dark-text-yellow-200 { color: #fde68a; }
+          .dark-bg-gray-950 { background-color: #030712; }
         }
-        .error {
-          text-align: center;
-          padding: 40px;
-          color: #ef4444;
-        }
-        .magnet-content {
-          width: 100%;
-        }
-        .lead-form {
-          background: #f3f4f6;
-          border-radius: 8px;
-          padding: 20px;
-          margin: 20px 0;
-        }
-        .lead-form input, .lead-form textarea {
-          width: 100%;
-          padding: 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 6px;
-          margin: 8px 0;
-          font-size: 14px;
-        }
-        .lead-form button {
-          background: #3b82f6;
-          color: white;
-          padding: 12px 24px;
-          border: none;
-          border-radius: 6px;
+        
+        /* Borders and Shadows */
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .border { border-width: 1px; }
+        .shadow-theme-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        
+        /* Layout */
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .block { display: block; }
+        .w-full { width: 100%; }
+        .max-w-md { max-width: 28rem; }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .space-y-2 > * + * { margin-top: 0.5rem; }
+        .space-y-4 > * + * { margin-top: 1rem; }
+        
+        /* Additional Colors */
+        .bg-gray-200 { background-color: #e5e7eb; }
+        .bg-blue-50 { background-color: #eff6ff; }
+        .bg-blue-100 { background-color: #dbeafe; }
+        .border-blue-200 { border-color: #bfdbfe; }
+        .text-blue-800 { color: #1e40af; }
+        
+        /* Additional Spacing */
+        .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        
+        /* Form Elements */
+        .outline-none { outline: 2px solid transparent; outline-offset: 2px; }
+        .focus-ring-2:focus { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5); }
+        .focus-ring-opacity-50:focus { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5); }
+        .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+        .transition-colors { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; }
+        .duration-200 { transition-duration: 200ms; }
+        
+        /* Opacity */
+        .opacity-70 { opacity: 0.7; }
+        .opacity-90 { opacity: 0.9; }
+        .opacity-75 { opacity: 0.75; }
+        .opacity-60 { opacity: 0.6; }
+        
+        /* Disabled States */
+        .disabled-opacity-50:disabled { opacity: 0.5; }
+        .disabled-cursor-not-allowed:disabled { cursor: not-allowed; }
+        
+        /* Cursor */
+        .cursor-pointer { cursor: pointer; }
+        button { cursor: pointer; }
+        
+        /* Range Input Styling */
+        input[type="range"] {
+          -webkit-appearance: none;
+          appearance: none;
+          height: 0.5rem;
+          border-radius: 0.5rem;
           cursor: pointer;
-          font-size: 14px;
-          font-weight: 500;
         }
-        .lead-form button:hover {
-          background: #2563eb;
+        
+        input[type="range"]::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          height: 1rem;
+          width: 1rem;
+          border-radius: 50%;
+          background: #3b82f6;
+          cursor: pointer;
         }
-        .magnet-result {
-          background: #ecfdf5;
-          border: 1px solid #10b981;
-          border-radius: 8px;
-          padding: 16px;
-          margin: 16px 0;
+        
+        input[type="range"]::-moz-range-thumb {
+          height: 1rem;
+          width: 1rem;
+          border-radius: 50%;
+          background: #3b82f6;
+          cursor: pointer;
+          border: none;
         }
-        .magnet-result h3 {
-          color: #065f46;
-          margin: 0 0 8px 0;
+        
+        /* Responsive */
+        @media (min-width: 1024px) {
+          .lg-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        .magnet-result p {
-          color: #047857;
-          margin: 0;
-        }
-        .debug-info {
-          background: #fef3c7;
-          border: 1px solid #f59e0b;
-          border-radius: 4px;
-          padding: 8px;
-          margin: 8px 0;
-          font-size: 12px;
-          color: #92400e;
+        /* Background and Layout */
+        .bg-gray-50 { background-color: #f9fafb; }
+        .dark-bg-gray-950 { background-color: #030712; }
+        .min-h-screen { min-height: 100vh; }
+        .justify-center { justify-content: center; }
+        .items-center { align-items: center; }
+        .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .max-w-4xl { max-width: 56rem; }
+        .w-full { width: 100%; }
+        
+        /* Grid Layout */
+        // .grid { display: grid; }
+        // .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        // .gap-8 { gap: 2rem; }
+        
+        /* Responsive Grid - Desktop */
+        @media (min-width: 1024px) {
+          .lg-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
       </style>
       <div class="magnet-container">
-        <div class="loading">Loading magnet...</div>
-        <div class="debug-info">
-          Base URL: \${baseUrl}<br>
-          Magnet ID: \${magnetId}<br>
-          User ID: \${userId}
+        <div class="text-center">
+          <div class="text-6xl mb-4">⏳</div>
+          <h3 class="text-xl font-semibold mb-2">Loading...</h3>
+          <p class="text-sm opacity-90">Please wait while we load your magnet.</p>
         </div>
       </div>
     \`;
     
-    this.loadMagnet(magnetId, userId, baseUrl, sampleLeadForms);
+    this.loadMagnet(magnetId, userId, baseUrl);
   }
 
-  async loadMagnet(magnetId, userId, baseUrl, sampleLeadForms) {
+  async loadMagnet(magnetId, userId, baseUrl) {
     try {
-      console.log('MagnetWidget: Attempting to fetch magnet from:', \`\${baseUrl}/api/magnets/embed/\${magnetId}\`);
+      // Check if using placeholder values
+      if (magnetId === 'YOUR_MAGNET_ID' || userId === 'YOUR_USER_ID') {
+        this.showPlaceholderMessage();
+        return;
+      }
       
-      const response = await fetch(\`\${baseUrl}/api/magnets/embed/\${magnetId}\`, {
+      console.log('MagnetWidget: Loading magnet:', magnetId);
+      console.log('MagnetWidget: User ID:', userId);
+      console.log('MagnetWidget: Base URL:', baseUrl);
+      
+      const response = await fetch(baseUrl + '/api/magnets/embed/' + magnetId, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -191,7 +312,12 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Response status:', response.status);
       
       if (!response.ok) {
-        throw new Error(\`HTTP \${response.status}: \${response.statusText}\`);
+        if (response.status === 404) {
+          this.showError('Magnet not found. Please check the magnet ID and try again.');
+        } else {
+          throw new Error('HTTP ' + response.status + ': ' + response.statusText);
+        }
+        return;
       }
       
       const data = await response.json();
@@ -203,6 +329,11 @@ class MagnetWidget extends HTMLElement {
       }
       
       const magnet = data.magnet.content;
+      console.log('MagnetWidget: Magnet data:', magnet);
+      
+      // Initialize field values
+      this.initializeFieldValues(magnet);
+      
       // Add lead forms to magnet if not present
       if (!magnet.leadForms) {
         magnet.leadForms = sampleLeadForms;
@@ -210,35 +341,83 @@ class MagnetWidget extends HTMLElement {
       this.renderMagnet(magnet, magnetId, userId, baseUrl);
     } catch (error) {
       console.error('MagnetWidget: Error loading magnet:', error);
-      this.showError(\`Failed to load magnet: \${error.message}\`);
+      this.showError('Failed to load magnet: ' + error.message);
     }
   }
 
-  renderMagnet(magnet, magnetId, userId, baseUrl) {
-    const container = this.shadowRoot.querySelector('.magnet-container');
-    
-    if (magnet.gatingStrategy && magnet.gatingStrategy.type !== 'no-gate') {
-      // Show lead capture form first
-      container.innerHTML = \`
-        <div class="lead-form">
-          <h3>Get Your Results</h3>
-          <p>Enter your details to access the \${magnet.title}</p>
-          <form id="lead-form">
-            <input type="email" placeholder="Email" required>
-            <input type="text" placeholder="Name" required>
-            <button type="submit">Get Results</button>
-          </form>
-        </div>
-      \`;
-      
-      const form = container.querySelector('#lead-form');
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.handleLeadSubmission(magnet, magnetId, userId, baseUrl, form);
+  initializeFieldValues(magnet) {
+    // Initialize values with defaults or field values
+    this.values = {};
+    if (magnet.fields && Array.isArray(magnet.fields)) {
+      magnet.fields.forEach(field => {
+        if (field.type === 'slider') {
+          // For sliders, use defaultValue if available, otherwise use min value
+          this.values[field.id] = field.defaultValue !== undefined ? field.defaultValue : (field.min || 0);
+        } else if (field.type === 'checkbox') {
+          // For checkboxes, initialize as empty array
+          this.values[field.id] = [];
+        } else if (field.type === 'radio') {
+          // For radio buttons, initialize with first option if available
+          this.values[field.id] = field.options && field.options.length > 0 ? field.options[0] : '';
+        } else if (field.type === 'select') {
+          // For select, initialize with first option if available
+          this.values[field.id] = field.options && field.options.length > 0 ? field.options[0] : '';
+        } else if (field.type === 'number') {
+          // For number inputs, use defaultValue if available, otherwise 0
+          this.values[field.id] = field.defaultValue !== undefined ? field.defaultValue : 0;
+        } else {
+          // For text and other fields, use defaultValue if available
+          this.values[field.id] = field.defaultValue !== undefined ? field.defaultValue : '';
+        }
       });
+      console.log('MagnetWidget: Initialized field values:', this.values);
+    }
+  }
+
+  showPlaceholderMessage() {
+    const container = this.shadowRoot.querySelector('.magnet-container');
+    container.innerHTML = \`
+      <div class="text-center p-8">
+        <div class="text-6xl mb-4">🔧</div>
+        <h3 class="text-xl font-semibold mb-2">Setup Required</h3>
+        <p class="text-sm opacity-90 mb-4">
+          To test this web component, you need to:
+        </p>
+        <div class="text-left max-w-md mx-auto">
+          <ol class="text-sm space-y-2">
+            <li>1. Create a magnet in your dashboard</li>
+            <li>2. Publish the magnet to get the embed code</li>
+            <li>3. Replace <code class="bg-gray-200 px-1 rounded">YOUR_MAGNET_ID</code> with the actual magnet ID</li>
+            <li>4. Replace <code class="bg-gray-200 px-1 rounded">YOUR_USER_ID</code> with the actual user ID</li>
+          </ol>
+        </div>
+        <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <p class="text-sm text-blue-800">
+            <strong>Example:</strong><br>
+            <code class="bg-blue-100 px-2 py-1 rounded">&lt;magnet-widget magnet-id="abc123-def456" user-id="user789"&gt;&lt;/magnet-widget&gt;</code>
+          </p>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderMagnet(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Rendering magnet');
+    console.log('MagnetWidget: Magnet:', magnet);
+    console.log('MagnetWidget: Is gated:', this.isGated);
+    
+    if (this.isMagnetGated(magnet) && magnet.gatingStrategy?.type === "gate-before" && this.isGated) {
+      console.log('MagnetWidget: Rendering Gate Before Access form');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+      this.addEventListeners(magnet, magnetId, userId, baseUrl);
+    } else if (this.isMagnetGated(magnet) && magnet.gatingStrategy?.type === "gate-output" && this.isGated) {
+      console.log('MagnetWidget: Rendering magnet with gated results');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMagnetWithGatedResults(magnet, magnetId, userId, baseUrl);
+      this.addEventListeners(magnet, magnetId, userId, baseUrl);
     } else {
-      // Show magnet directly
-      this.showMagnetContent(magnet, magnetId, userId, baseUrl);
+      console.log('MagnetWidget: Rendering normal magnet');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderNormalMagnet(magnet, magnetId, userId, baseUrl);
+      this.addEventListeners(magnet, magnetId, userId, baseUrl);
     }
   }
 
@@ -251,7 +430,7 @@ class MagnetWidget extends HTMLElement {
     
     try {
       // Submit lead
-      await fetch(\`\${baseUrl}/api/leads\`, {
+      await fetch(baseUrl + '/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -260,112 +439,1357 @@ class MagnetWidget extends HTMLElement {
         })
       });
       
-      // Show magnet content
-      this.showMagnetContent(magnet, magnetId, userId, baseUrl);
+      // Unlock the magnet and re-render
+      this.isGated = false;
+      this.renderMagnet(magnet, magnetId, userId, baseUrl);
     } catch (error) {
       console.error('Error submitting lead:', error);
-      this.showMagnetContent(magnet, magnetId, userId, baseUrl);
+      // Still unlock the magnet even if lead submission fails
+      this.isGated = false;
+      this.renderMagnet(magnet, magnetId, userId, baseUrl);
     }
-  }
-
-  showMagnetContent(magnet, magnetId, userId, baseUrl) {
-    const container = this.shadowRoot.querySelector('.magnet-container');
-    
-    // Render magnet based on type
-    let content = \`<h2>\${magnet.title}</h2>\`;
-    
-    if (magnet.type === 'calculator') {
-      content += this.renderCalculator(magnet);
-    } else if (magnet.type === 'quiz') {
-      content += this.renderQuiz(magnet);
-    } else {
-      content += \`<p>\${magnet.description}</p>\`;
-    }
-    
-    container.innerHTML = content;
-    
-    // Add event listeners for form submission
-    const form = container.querySelector('form');
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.handleMagnetSubmission(magnet, magnetId, userId, baseUrl, form);
-      });
-    }
-  }
-
-  renderCalculator(magnet) {
-    let html = '<form id="calculator-form">';
-    magnet.fields.forEach(field => {
-      html += \`
-        <div style="margin: 16px 0;">
-          <label>\${field.label}</label>
-          <input type="\${field.type}" name="\${field.name}" required>
-        </div>
-      \`;
-    });
-    html += '<button type="submit">Calculate</button></form>';
-    return html;
-  }
-
-  renderQuiz(magnet) {
-    let html = '<form id="quiz-form">';
-    magnet.fields.forEach(field => {
-      html += \`
-        <div style="margin: 16px 0;">
-          <label>\${field.label}</label>
-          <select name="\${field.name}" required>
-            \${field.options.map(opt => \`<option value="\${opt.value}">\${opt.label}</option>\`).join('')}
-          </select>
-        </div>
-      \`;
-    });
-    html += '<button type="submit">Get Results</button></form>';
-    return html;
-  }
-
-  async handleMagnetSubmission(magnet, magnetId, userId, baseUrl, form) {
-    const formData = new FormData(form);
-    const inputs = {};
-    for (let [key, value] of formData.entries()) {
-      inputs[key] = value;
-    }
-    
-    try {
-      // Submit result
-      const response = await fetch(\`\${baseUrl}/api/leads\`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          magnetId: magnetId,
-          data: { inputs }
-        })
-      });
-      
-      // Show result
-      this.showResult(magnet, inputs);
-    } catch (error) {
-      console.error('Error submitting result:', error);
-      this.showResult(magnet, inputs);
-    }
-  }
-
-  showResult(magnet, inputs) {
-    const container = this.shadowRoot.querySelector('.magnet-container');
-    
-    // Simple result calculation (you can enhance this)
-    let result = '<div class="magnet-result">';
-    result += '<h3>Your Results</h3>';
-    result += '<p>Thank you for using our calculator!</p>';
-    result += '<p>Your inputs: ' + Object.values(inputs).join(', ') + '</p>';
-    result += '</div>';
-    
-    container.innerHTML = result;
   }
 
   showError(message) {
     const container = this.shadowRoot.querySelector('.magnet-container');
-    container.innerHTML = \`<div class="error">\${message}</div>\`;
+    container.innerHTML = '<div class="error">' + message + '</div>';
+  }
+
+  renderNormalMagnet(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      primaryColor: "#3B82F6",
+      backgroundColor: "#FFFFFF",
+      textColor: "#1F2937",
+      borderRadius: 8,
+      fontFamily: "Inter, sans-serif"
+    };
+    
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-6xl mx-auto">
+              <div class="grid grid-cols-1 lg-grid-cols-2 gap-8">
+                <!-- Left Panel - Input Fields -->
+                <div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="
+                  background-color: \${styling.backgroundColor};
+                  border-radius: \${styling.borderRadius}px;
+                  font-family: \${styling.fontFamily};
+                ">
+                  <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold mb-2" style="color: \${styling.textColor}">
+                      \${magnet.title}
+                    </h1>
+                    <p class="text-sm opacity-70" style="color: \${styling.textColor}">
+                      \${magnet.description}
+                    </p>
+                  </div>
+
+                  <form class="space-y-6" id="magnet-form">
+                    \${this.renderFields(magnet, styling)}
+                    <button
+                      type="submit"
+                      disabled="\${this.isCalculating}"
+                      class="w-full font-medium py-3 px-6 rounded-lg transition-all duration-200 text-white cursor-pointer"
+                      style="background-color: \${styling.primaryColor}"
+                    >
+                      \${this.isCalculating ? "Processing..." : this.getButtonText(magnet)}
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Right Panel - Results -->
+                <div class="space-y-6">
+                  \${this.renderResults(magnet, magnetId, userId, baseUrl)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderFields(magnet, styling) {
+    return magnet.fields.map(field => \`
+      <div>
+        <label class="block text-sm font-medium mb-2" style="color: \${styling.textColor}">
+          \${field.label}
+          \${field.unit ? \`<span class="opacity-60 ml-1">(\${field.unit})</span>\` : ''}
+          \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
+        </label>
+        \${field.description ? \`<p class="text-xs opacity-60 mb-3" style="color: \${styling.textColor}">\${field.description}</p>\` : ''}
+        \${this.renderFieldInput(field, styling)}
+      </div>
+    \`).join('');
+  }
+
+  renderFieldInput(field, styling) {
+    switch (field.type) {
+      case 'number':
+        return \`
+          <input
+            type="number"
+            id="\${field.id}"
+            placeholder="\${field.placeholder || ''}"
+            \${field.required ? 'required' : ''}
+            \${field.min ? \`min="\${field.min}"\` : ''}
+            \${field.max ? \`max="\${field.max}"\` : ''}
+            \${field.step ? \`step="\${field.step}"\` : ''}
+            class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
+            style="
+              border-color: \${styling.primaryColor};
+              background-color: \${styling.backgroundColor};
+              color: \${styling.textColor}
+            "
+          />
+        \`;
+      case 'text':
+        return \`
+          <input
+            type="text"
+            id="\${field.id}"
+            placeholder="\${field.placeholder || ''}"
+            \${field.required ? 'required' : ''}
+            class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
+            style="
+              border-color: \${styling.primaryColor};
+              background-color: \${styling.backgroundColor};
+              color: \${styling.textColor}
+            "
+          />
+        \`;
+      case 'select':
+        return \`
+          <select
+            id="\${field.id}"
+            \${field.required ? 'required' : ''}
+            class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
+            style="
+              border-color: \${styling.primaryColor};
+              background-color: \${styling.backgroundColor};
+              color: \${styling.textColor}
+            "
+          >
+            <option value="">\${field.placeholder || 'Select an option'}</option>
+            \${field.options?.map(option => \`
+              <option value="\${option}" \${this.values[field.id] === option ? 'selected' : ''}>\${option}</option>
+            \`).join('') || ''}
+          </select>
+        \`;
+      case 'radio':
+        return \`
+          <div class="space-y-2">
+            \${field.options?.map(option => \`
+              <div class="flex items-center">
+                <input
+                  type="radio"
+                  name="\${field.id}"
+                  id="\${field.id}_\${option}"
+                  value="\${option}"
+                  \${field.required ? 'required' : ''}
+                  class="mr-2"
+                  \${this.values[field.id] === option ? 'checked' : ''}
+                />
+                <label for="\${field.id}_\${option}" class="text-sm" style="color: \${styling.textColor}">
+                  \${option}
+                </label>
+              </div>
+            \`).join('') || ''}
+          </div>
+        \`;
+      case 'checkbox':
+        return \`
+          <div class="space-y-2">
+            \${field.options?.map(option => \`
+              <div class="flex items-center">
+                <input
+                  type="checkbox"
+                  name="\${field.id}"
+                  id="\${field.id}_\${option}"
+                  value="\${option}"
+                  class="mr-2"
+                  \${this.values[field.id] && this.values[field.id].includes(option) ? 'checked' : ''}
+                />
+                <label for="\${field.id}_\${option}" class="text-sm" style="color: \${styling.textColor}">
+                  \${option}
+                </label>
+              </div>
+            \`).join('') || ''}
+          </div>
+        \`;
+      case 'slider':
+        const currentValue = field.defaultValue || field.min || 0;
+        const maxValue = field.max || 100;
+        const minValue = field.min || 0;
+        const progressPercent = ((currentValue - minValue) / (maxValue - minValue)) * 100;
+        return \`
+          <div>
+            <div class="flex justify-between text-sm mb-2 opacity-60" style="color: \${styling.textColor}">
+              <span>\${minValue}</span>
+              <span class="font-medium slider-value">\${currentValue}</span>
+              <span>\${maxValue}</span>
+            </div>
+            <input
+              type="range"
+              id="\${field.id}"
+              min="\${minValue}"
+              max="\${maxValue}"
+              step="\${field.step || 1}"
+              value="\${currentValue}"
+              class="w-full h-2 rounded-lg appearance-none cursor-pointer"
+              style="
+                background: linear-gradient(to right, \${styling.primaryColor} 0%, \${styling.primaryColor} \${progressPercent}%, \${styling.secondaryColor || '#E5E7EB'} \${progressPercent}%, \${styling.secondaryColor || '#E5E7EB'} 100%)
+              "
+            />
+          </div>
+        \`;
+      default:
+        return \`
+          <input
+            type="text"
+            id="\${field.id}"
+            placeholder="\${field.placeholder || ''}"
+            \${field.required ? 'required' : ''}
+            class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
+            style="
+              border-color: \${styling.primaryColor};
+              background-color: \${styling.backgroundColor};
+              color: \${styling.textColor}
+            "
+          />
+        \`;
+    }
+  }
+
+  isMagnetGated(magnet) {
+    return magnet.gatingStrategy && (magnet.gatingStrategy.type === "gate-before" || magnet.gatingStrategy.type === "gate-output");
+  }
+
+  renderGateBeforeForm(magnet, magnetId, userId, baseUrl) {
+    const selectedForm = this.getSelectedLeadForm(magnet);
+    const styling = magnet.styling || {
+      backgroundColor: "#FFFFFF",
+      textColor: "#1F2937",
+      borderRadius: 8,
+      primaryColor: "#3B82F6"
+    };
+    
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-4xl mx-auto">
+              <div class="rounded-2xl p-8 shadow-theme-xs" style="
+                background-color: \${styling.backgroundColor};
+                border-radius: \${styling.borderRadius}px;
+                font-family: \${styling.fontFamily};
+              ">
+                <div class="text-center">
+                  <div class="text-4xl mb-4">🔒</div>
+                  <h2 class="text-xl font-semibold mb-2" style="color: \${styling.textColor}">
+                    Get Access to This \${magnet.type === "calculator" ? "Calculator" : magnet.type}
+                  </h2>
+                  <p class="text-sm mb-6" style="color: \${styling.textColor}">
+                    Enter your information to access this valuable tool.
+                  </p>
+                  
+                  \${selectedForm ? this.renderLeadForm(selectedForm, magnet, styling) : this.renderNoFormMessage()}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  getSelectedLeadForm(magnet) {
+    if (!magnet.gatingStrategy || !magnet.gatingStrategy.leadFormId || !magnet.leadForms) return null;
+    return magnet.leadForms.find(form => form.id === magnet.gatingStrategy.leadFormId);
+  }
+
+  renderLeadForm(selectedForm, magnet, styling) {
+    return \`
+      <form class="space-y-4 max-w-md mx-auto" id="lead-form">
+        \${selectedForm.fields.map(field => \`
+          <div>
+            <label class="block text-sm font-medium mb-1" style="color: \${styling.textColor}">
+              \${field.label}
+              \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
+            </label>
+            <input
+              type="\${field.type}"
+              id="\${field.id}"
+              placeholder="\${field.placeholder}"
+              \${field.required ? 'required' : ''}
+              class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
+              style="
+                border-color: \${styling.primaryColor};
+                background-color: \${styling.backgroundColor};
+                color: \${styling.textColor}
+              "
+            />
+          </div>
+        \`).join('')}
+        <button
+          type="submit"
+          class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium cursor-pointer"
+          style="background-color: \${styling.textColor}"
+        >
+          🔓 Unlock Results
+        </button>
+        
+      </form>
+    \`;
+  }
+
+  renderNoFormMessage() {
+    return \`
+      <div class="bg-yellow-50 dark-bg-yellow-900-20 border border-yellow-200 dark-border-yellow-800 rounded-lg p-4">
+        <p class="text-sm text-yellow-800 dark-text-yellow-200">
+          Lead capture form not configured. Please contact the administrator.
+        </p>
+      </div>
+    \`;
+  }
+
+  renderMagnetWithGatedResults(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      primaryColor: "#3B82F6",
+      backgroundColor: "#FFFFFF",
+      textColor: "#1F2937",
+      borderRadius: 8,
+      fontFamily: "Inter, sans-serif"
+    };
+    
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-6xl mx-auto">
+              <div class="grid grid-cols-1 lg-grid-cols-2 gap-8">
+                <!-- Left Panel - Input Fields -->
+                <div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="
+                  background-color: \${styling.backgroundColor};
+                  border-radius: \${styling.borderRadius}px;
+                  font-family: \${styling.fontFamily};
+                ">
+                  <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold mb-2" style="color: \${styling.textColor}">
+                      \${magnet.title}
+                    </h1>
+                    <p class="text-sm opacity-70" style="color: \${styling.textColor}">
+                      \${magnet.description}
+                    </p>
+                  </div>
+
+                  <form class="space-y-6" id="magnet-form">
+                    \${this.renderFields(magnet, styling)}
+                    <button
+                      type="submit"
+                      disabled="\${this.isCalculating}"
+                      class="w-full font-medium py-3 px-6 rounded-lg transition-all duration-200 text-white cursor-pointer"
+                      style="background-color: \${styling.primaryColor}"
+                    >
+                      \${this.isCalculating ? "Processing..." : this.getButtonText(magnet)}
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Right Panel - Gated Results -->
+                <div class="space-y-6">
+                  \${this.renderGatedResults(magnet, magnetId, userId, baseUrl)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderGatedResults(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      resultBackgroundColor: "#F3F4F6",
+      textColor: "#1F2937",
+      borderRadius: 8
+    };
+    
+    const selectedForm = this.getSelectedLeadForm(magnet);
+    
+    return \`
+      <div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="
+        background-color: \${styling.resultBackgroundColor};
+        border-radius: \${styling.borderRadius}px;
+        color: \${styling.textColor};
+      ">
+        <div class="text-center mb-6">
+          <div class="text-4xl mb-4">🔒</div>
+          <h3 class="text-xl font-semibold mb-2">Results Are Locked</h3>
+          <p class="text-sm opacity-90 mb-4">
+            Enter your information below to unlock your personalized results.
+          </p>
+          
+          \${selectedForm ? this.renderLeadForm(selectedForm, magnet, styling) : this.renderNoFormMessage()}
+        </div>
+      </div>
+    \`;
+  }
+
+  showGatingMessage(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      resultBackgroundColor: "#F3F4F6",
+      textColor: "#1F2937",
+      borderRadius: 8
+    };
+    
+    const selectedForm = this.getSelectedLeadForm(magnet);
+    
+    // Find the right panel and show the gating message
+    const rightPanel = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2 > div:last-child');
+    if (rightPanel) {
+      rightPanel.innerHTML = \`
+        <div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="
+          background-color: \${styling.resultBackgroundColor};
+          border-radius: \${styling.borderRadius}px;
+          color: \${styling.textColor};
+        ">
+          <div class="text-center mb-6">
+            <div class="text-4xl mb-4">🔒</div>
+            <h3 class="text-xl font-semibold mb-2">Unlock Your Results</h3>
+            <p class="text-sm opacity-90 mb-4">
+              Enter your information to see your personalized results.
+            </p>
+            
+            \${selectedForm ? this.renderLeadForm(selectedForm, magnet, styling) : this.renderNoFormMessage()}
+          </div>
+        </div>
+      \`;
+      
+      // Add event listeners for the lead form
+      const leadForm = this.shadowRoot.querySelector('#lead-form');
+      if (leadForm) {
+        leadForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.handleLeadFormSubmit(magnet, magnetId, userId, baseUrl);
+        });
+      }
+    }
+  }
+
+  updateGatedResultsPanel(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Updating gated results panel');
+    console.log('MagnetWidget: Current result:', this.result);
+    console.log('MagnetWidget: Current values:', this.values);
+    
+    // First, preserve the current form values from the DOM
+    this.refreshFormValues(magnet);
+    console.log('MagnetWidget: Values after refresh:', this.values);
+    
+    // Calculate the result with the current values
+    this.calculateResult(magnet);
+    console.log('MagnetWidget: Result after calculation:', this.result);
+    
+    // Store the current form values before updating the panel
+    const preservedValues = { ...this.values };
+    console.log('MagnetWidget: Preserved values:', preservedValues);
+    
+    // Find the right panel (second div in the grid)
+    const rightPanel = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2 > div:last-child');
+    if (rightPanel) {
+      console.log('MagnetWidget: Found right panel, updating with unlocked results');
+      rightPanel.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+      
+      // Restore the preserved values after updating the panel
+      this.values = preservedValues;
+      console.log('MagnetWidget: Restored values after panel update:', this.values);
+      
+      // Also restore the form values in the DOM to ensure they're visible
+      this.restoreFormValuesInDOM(magnet, preservedValues);
+    } else {
+      console.log('MagnetWidget: Right panel not found, trying alternative selector');
+      // Alternative selector - look for the grid container first
+      const gridContainer = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2');
+      if (gridContainer) {
+        const panels = gridContainer.querySelectorAll('div');
+        if (panels.length >= 2) {
+          const rightPanelAlt = panels[1]; // Second div should be the right panel
+          console.log('MagnetWidget: Found right panel with alternative selector');
+          rightPanelAlt.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+          
+          // Restore the preserved values after updating the panel
+          this.values = preservedValues;
+          console.log('MagnetWidget: Restored values after panel update:', this.values);
+          
+          // Also restore the form values in the DOM to ensure they're visible
+          this.restoreFormValuesInDOM(magnet, preservedValues);
+        } else {
+          console.log('MagnetWidget: Grid container not found, trying broader search');
+          // Broader search - look for any grid with two columns
+          const allGrids = this.shadowRoot.querySelectorAll('.grid');
+          allGrids.forEach((grid, index) => {
+            console.log('MagnetWidget: Grid', index, 'with classes:', grid.className);
+            const panels = grid.querySelectorAll('div');
+            if (panels.length >= 2) {
+              console.log('MagnetWidget: Grid', index, 'has', panels.length, 'panels');
+              const rightPanel = panels[1];
+              console.log('MagnetWidget: Updating right panel in grid', index);
+              rightPanel.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+              
+              // Restore the preserved values after updating the panel
+              this.values = preservedValues;
+              console.log('MagnetWidget: Restored values after panel update:', this.values);
+              
+              // Also restore the form values in the DOM to ensure they're visible
+              this.restoreFormValuesInDOM(magnet, preservedValues);
+            }
+          });
+        }
+      }
+    }
+  }
+
+  restoreFormValuesInDOM(magnet, values) {
+    console.log('MagnetWidget: Restoring form values in DOM:', values);
+    
+    const form = this.shadowRoot.querySelector('#magnet-form');
+    if (!form) {
+      console.log('MagnetWidget: No form found for restoring values');
+      return;
+    }
+    
+    // Restore values for each input field
+    Object.entries(values).forEach(([fieldId, value]) => {
+      const field = magnet.fields.find(f => f.id === fieldId);
+      if (!field) return;
+      
+      if (field.type === 'checkbox') {
+        // For checkboxes, we need to handle multiple values
+        if (Array.isArray(value)) {
+          value.forEach(optionValue => {
+            const checkbox = form.querySelector('input[name="' + fieldId + '"][value="' + optionValue + '"]');
+            if (checkbox) {
+              checkbox.checked = true;
+              console.log('MagnetWidget: Restored checkbox:', fieldId, optionValue);
+            }
+          });
+        }
+      } else if (field.type === 'radio') {
+        // For radio buttons, check the selected value
+        const radio = form.querySelector('input[name="' + fieldId + '"][value="' + value + '"]');
+        if (radio) {
+          radio.checked = true;
+          console.log('MagnetWidget: Restored radio:', fieldId, value);
+        }
+      } else if (field.type === 'select-one') {
+        // For select dropdowns
+        const select = form.querySelector('select[id="' + fieldId + '"]');
+        if (select) {
+          select.value = value;
+          console.log('MagnetWidget: Restored select:', fieldId, value);
+        }
+      } else {
+        // For text, number, range inputs
+        const input = form.querySelector('input[id="' + fieldId + '"]');
+        if (input) {
+          input.value = value;
+          console.log('MagnetWidget: Restored input:', fieldId, value);
+        }
+      }
+    });
+    
+    console.log('MagnetWidget: Form values restored in DOM');
+  }
+
+  addEventListeners(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Adding event listeners');
+    
+    // Lead form submission
+    const leadForm = this.shadowRoot.querySelector('#lead-form');
+    if (leadForm) {
+      console.log('MagnetWidget: Found lead form, adding submit listener');
+      leadForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        console.log('MagnetWidget: Lead form submitted');
+        this.handleLeadFormSubmit(magnet, magnetId, userId, baseUrl);
+      });
+    } else {
+      console.log('MagnetWidget: No lead form found');
+    }
+
+    // Magnet form submission
+    const magnetForm = this.shadowRoot.querySelector('#magnet-form');
+    if (magnetForm) {
+      console.log('MagnetWidget: Found magnet form, adding submit listener');
+      magnetForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        console.log('MagnetWidget: Magnet form submitted');
+        this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
+      });
+      
+      // Also add click listener to the submit button as backup
+      const submitButton = magnetForm.querySelector('button[type="submit"]');
+      if (submitButton) {
+        console.log('MagnetWidget: Adding click listener to submit button');
+        submitButton.addEventListener('click', (e) => {
+          e.preventDefault();
+          console.log('MagnetWidget: Submit button clicked');
+          this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
+        });
+      }
+    } else {
+      console.log('MagnetWidget: No magnet form found');
+      // Try again after a longer delay in case DOM is not ready
+      setTimeout(() => {
+        const retryForm = this.shadowRoot.querySelector('#magnet-form');
+        if (retryForm) {
+          console.log('MagnetWidget: Found magnet form on retry, adding submit listener');
+          retryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            console.log('MagnetWidget: Magnet form submitted (retry)');
+            this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
+          });
+          
+          // Also add click listener to the submit button as backup
+          const submitButton = retryForm.querySelector('button[type="submit"]');
+          if (submitButton) {
+            console.log('MagnetWidget: Adding click listener to submit button (retry)');
+            submitButton.addEventListener('click', (e) => {
+              e.preventDefault();
+              console.log('MagnetWidget: Submit button clicked (retry)');
+              this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
+            });
+          }
+        } else {
+          console.log('MagnetWidget: Still no magnet form found on retry');
+          // Try one more time with even longer delay
+          setTimeout(() => {
+            const finalRetryForm = this.shadowRoot.querySelector('#magnet-form');
+            if (finalRetryForm) {
+              console.log('MagnetWidget: Found magnet form on final retry, adding submit listener');
+              finalRetryForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                console.log('MagnetWidget: Magnet form submitted (final retry)');
+                this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
+              });
+              
+              // Also add click listener to the submit button as backup
+              const submitButton = finalRetryForm.querySelector('button[type="submit"]');
+              if (submitButton) {
+                console.log('MagnetWidget: Adding click listener to submit button (final retry)');
+                submitButton.addEventListener('click', (e) => {
+                  e.preventDefault();
+                  console.log('MagnetWidget: Submit button clicked (final retry)');
+                  this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
+                });
+              }
+            } else {
+              console.log('MagnetWidget: Could not find magnet form after all retries');
+            }
+          }, 300);
+        }
+      }, 200);
+    }
+
+    // Add event listeners for ALL form inputs to update values in real-time
+    this.addInputEventListeners(magnet, magnetId, userId, baseUrl);
+
+    // Slider event listeners
+    const sliders = this.shadowRoot.querySelectorAll('input[type="range"]');
+    console.log('MagnetWidget: Found', sliders.length, 'sliders');
+    
+    sliders.forEach((slider, index) => {
+      console.log('MagnetWidget: Setting up slider', index, 'with ID:', slider.id);
+      
+      const valueDisplay = slider.parentElement.querySelector('.slider-value');
+      if (valueDisplay) {
+        console.log('MagnetWidget: Found value display for slider', slider.id);
+        
+        // Set initial value
+        const initialValue = parseFloat(slider.value) || 0;
+        this.values[slider.id] = initialValue;
+        valueDisplay.textContent = initialValue;
+        console.log('MagnetWidget: Set initial value for', slider.id, ':', initialValue);
+        
+        slider.addEventListener('input', (e) => {
+          const value = parseFloat(e.target.value);
+          valueDisplay.textContent = value;
+          
+          // Store the value in this.values
+          this.values[slider.id] = value;
+          console.log('MagnetWidget: Slider value updated:', slider.id, '=', value);
+          console.log('MagnetWidget: All current values:', this.values);
+          
+          // Update slider background
+          const percent = ((value - slider.min) / (slider.max - slider.min)) * 100;
+          slider.style.background = 'linear-gradient(to right, #3B82F6 0%, #3B82F6 ' + percent + '%, #E5E7EB ' + percent + '%, #E5E7EB 100%)';
+          
+          // Update the result panel in real-time
+          this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+        });
+        
+        // Also listen for change event
+        slider.addEventListener('change', (e) => {
+          const value = parseFloat(e.target.value);
+          this.values[slider.id] = value;
+          console.log('MagnetWidget: Slider change event:', slider.id, '=', value);
+        });
+      } else {
+        console.log('MagnetWidget: No value display found for slider', slider.id);
+      }
+    });
+
+    // Auto-calculate result if this is after Gate Before Access unlock
+    if (!this.isGated && magnet.gatingStrategy?.type === "gate-before") {
+      console.log('MagnetWidget: Auto-calculating result after Gate Before Access unlock');
+      setTimeout(() => {
+        this.calculateResult(magnet);
+        this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+      }, 500); // Increased delay to ensure DOM is fully ready
+    }
+    
+    // Always update result panel after adding event listeners to show initial state
+    setTimeout(() => {
+      console.log('MagnetWidget: Updating result panel with initial values');
+      
+      // For gate-output magnets, show the gating message initially
+      if (magnet.gatingStrategy?.type === "gate-output" && this.isGated) {
+        this.showGatingMessage(magnet, magnetId, userId, baseUrl);
+      } else {
+        this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+      }
+    }, 100);
+  }
+
+  addInputEventListeners(magnet, magnetId, userId, baseUrl) {
+    // Add event listeners for all input types to update values in real-time
+    const allInputs = this.shadowRoot.querySelectorAll('#magnet-form input, #magnet-form select, #magnet-form textarea');
+    console.log('MagnetWidget: Adding event listeners for', allInputs.length, 'inputs');
+    
+    allInputs.forEach((input) => {
+      if (!input.id) return;
+      
+      console.log('MagnetWidget: Setting up listener for input:', input.id, 'type:', input.type);
+      
+      // Set initial value
+      if (input.type === 'range') {
+        this.values[input.id] = parseFloat(input.value) || 0;
+      } else if (input.type === 'checkbox') {
+        // For checkboxes, use the name attribute to group them, or fall back to ID
+        const fieldKey = input.name || input.id;
+        if (!this.values[fieldKey]) {
+          this.values[fieldKey] = [];
+        }
+        if (input.checked) {
+          if (!this.values[fieldKey].includes(input.value)) {
+            this.values[fieldKey].push(input.value);
+          }
+        }
+      } else if (input.type === 'radio') {
+        if (input.checked) {
+          this.values[input.id] = input.value;
+        }
+      } else if (input.type === 'number') {
+        this.values[input.id] = parseFloat(input.value) || 0;
+      } else if (input.type === 'select-one') {
+        this.values[input.id] = input.value;
+      } else {
+        this.values[input.id] = input.value;
+      }
+      
+      // Add appropriate event listener based on input type
+      if (input.type === 'checkbox') {
+        input.addEventListener('change', (e) => {
+          // For checkboxes, use the name attribute to group them, or fall back to ID
+          const fieldKey = e.target.name || e.target.id;
+          if (!this.values[fieldKey]) this.values[fieldKey] = [];
+          if (e.target.checked) {
+            if (!this.values[fieldKey].includes(e.target.value)) {
+              this.values[fieldKey].push(e.target.value);
+            }
+          } else {
+            this.values[fieldKey] = this.values[fieldKey].filter(val => val !== e.target.value);
+          }
+          console.log('MagnetWidget: Checkbox updated:', fieldKey, '=', this.values[fieldKey]);
+          this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+        });
+      } else if (input.type === 'radio') {
+        input.addEventListener('change', (e) => {
+          this.values[input.id] = e.target.value;
+          // Also update by name for radio groups
+          if (e.target.name) {
+            this.values[e.target.name] = e.target.value;
+          }
+          console.log('MagnetWidget: Radio updated:', input.id, '=', this.values[input.id]);
+          this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+        });
+      } else if (input.type === 'select-one') {
+        // For select dropdowns, listen to change event
+        input.addEventListener('change', (e) => {
+          this.values[input.id] = e.target.value;
+          console.log('MagnetWidget: Select changed:', input.id, '=', this.values[input.id]);
+          this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+        });
+      } else {
+        // For text, number inputs
+        input.addEventListener('input', (e) => {
+          if (input.type === 'number') {
+            this.values[input.id] = parseFloat(e.target.value) || 0;
+          } else {
+            this.values[input.id] = e.target.value;
+          }
+          console.log('MagnetWidget: Input updated:', input.id, '=', this.values[input.id]);
+          this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+        });
+      }
+    });
+    
+    console.log('MagnetWidget: Initial values after setup:', this.values);
+  }
+
+  async handleLeadFormSubmit(magnet, magnetId, userId, baseUrl) {
+    const form = this.shadowRoot.querySelector('#lead-form');
+    if (!form) return;
+
+    const formData = new FormData(form);
+    const leadData = {};
+    
+    // Collect form data
+    const inputs = form.querySelectorAll('input, select, textarea');
+    inputs.forEach(input => {
+      if (input.id) {
+        leadData[input.id] = input.value;
+      }
+    });
+
+    try {
+      // Submit lead data
+      console.log('MagnetWidget: Submitting lead with userId:', userId);
+      console.log('MagnetWidget: Lead data:', leadData);
+      
+      const response = await fetch(baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: magnetId,
+          userId: userId,
+          data: { inputs: leadData }
+        })
+      });
+
+      console.log('MagnetWidget: Lead submission response status:', response.status);
+      
+      if (!response.ok) {
+        console.error('MagnetWidget: Failed to submit lead data');
+        const errorText = await response.text();
+        console.error('MagnetWidget: Error response:', errorText);
+      } else {
+        const responseData = await response.json();
+        console.log('MagnetWidget: Lead submission successful:', responseData);
+      }
+
+      // Unlock the magnet
+      this.isGated = false;
+      
+      // For Gate Before Access, re-render the entire magnet to show the calculator
+      if (magnet.gatingStrategy?.type === "gate-before") {
+        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      } else if (magnet.gatingStrategy?.type === "gate-output") {
+        // For Gate Output, calculate the result and update only the right panel
+        this.calculateResult(magnet);
+        this.updateGatedResultsPanel(magnet, magnetId, userId, baseUrl);
+      }
+      
+    } catch (error) {
+      console.error('Error submitting lead:', error);
+      // Still unlock the magnet even if lead submission fails
+      this.isGated = false;
+      
+      // For Gate Before Access, re-render the entire magnet to show the calculator
+      if (magnet.gatingStrategy?.type === "gate-before") {
+        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      } else if (magnet.gatingStrategy?.type === "gate-output") {
+        // For Gate Output, calculate the result and update only the right panel
+        this.calculateResult(magnet);
+        this.updateGatedResultsPanel(magnet, magnetId, userId, baseUrl);
+      }
+    }
+  }
+
+  async handleMagnetSubmit(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: handleMagnetSubmit called');
+    console.log('MagnetWidget: Magnet:', magnet);
+    console.log('MagnetWidget: Values before calculation:', this.values);
+    
+    // Check if this is a gated magnet and user hasn't submitted lead form yet
+    if (this.isMagnetGated(magnet) && this.isGated) {
+      console.log('MagnetWidget: Magnet is gated, showing lead form instead of results');
+      
+      if (magnet.gatingStrategy?.type === "gate-output") {
+        // For gate-output, show the lead form in the right panel
+        this.showGatingMessage(magnet, magnetId, userId, baseUrl);
+      }
+      return;
+    }
+    
+    // Ensure we have the latest values from the form
+    this.refreshFormValues(magnet);
+    console.log('MagnetWidget: Values after refresh:', this.values);
+    
+    // Calculate result
+    this.calculateResult(magnet);
+    console.log('MagnetWidget: Result after calculation:', this.result);
+    
+    // Update the result panel
+    this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+    console.log('MagnetWidget: Result panel updated');
+    
+    // Force a re-render if the update failed
+    setTimeout(() => {
+      const rightPanel = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2 > div:last-child');
+      if (rightPanel && rightPanel.innerHTML.indexOf('Your Result') === -1) {
+        console.log('MagnetWidget: Force re-rendering result panel');
+        rightPanel.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+      }
+    }, 100);
+  }
+
+  // Method to refresh form values from the DOM
+  refreshFormValues(magnet) {
+    const form = this.shadowRoot.querySelector('#magnet-form');
+    if (!form) {
+      console.log('MagnetWidget: No form found for refreshFormValues');
+      return;
+    }
+    
+    console.log('MagnetWidget: Refreshing form values from DOM');
+    
+    // Reset values object
+    this.values = {};
+    
+    const inputs = form.querySelectorAll('input, select, textarea');
+    inputs.forEach(input => {
+      if (!input.id) return;
+      
+      console.log('MagnetWidget: Processing input:', input.id, 'type:', input.type, 'value:', input.value, 'checked:', input.checked);
+      
+      if (input.type === 'range') {
+        this.values[input.id] = parseFloat(input.value) || 0;
+      } else if (input.type === 'checkbox') {
+        // For checkboxes, we need to collect all checked values
+        if (!this.values[input.id]) {
+          this.values[input.id] = [];
+        }
+        // Don't add here - we'll handle checkboxes separately below
+      } else if (input.type === 'radio') {
+        if (input.checked) {
+          this.values[input.id] = input.value;
+        }
+      } else if (input.type === 'number') {
+        this.values[input.id] = parseFloat(input.value) || 0;
+      } else if (input.type === 'select-one') {
+        this.values[input.id] = input.value;
+      } else {
+        this.values[input.id] = input.value;
+      }
+    });
+    
+    // Handle checkboxes separately to collect all checked values
+    const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+    checkboxes.forEach(checkbox => {
+      if (!checkbox.name && !checkbox.id) return;
+      
+      // Use name attribute to group checkboxes, or fall back to ID
+      const fieldKey = checkbox.name || checkbox.id;
+      if (!this.values[fieldKey]) {
+        this.values[fieldKey] = [];
+      }
+      
+      if (checkbox.checked) {
+        if (!this.values[fieldKey].includes(checkbox.value)) {
+          this.values[fieldKey].push(checkbox.value);
+        }
+      }
+    });
+    
+    // Handle radio buttons to ensure we have a value for each radio group
+    const radioGroups = {};
+    const radioButtons = form.querySelectorAll('input[type="radio"]');
+    radioButtons.forEach(radio => {
+      if (!radio.name) return;
+      
+      if (!radioGroups[radio.name]) {
+        radioGroups[radio.name] = null;
+      }
+      
+      if (radio.checked) {
+        radioGroups[radio.name] = radio.value;
+        // Also set by ID if available
+        if (radio.id) {
+          this.values[radio.id] = radio.value;
+        }
+      }
+    });
+    
+    // Set radio group values by name (for cases where ID might not match name)
+    Object.keys(radioGroups).forEach(groupName => {
+      if (radioGroups[groupName] !== null) {
+        this.values[groupName] = radioGroups[groupName];
+      }
+    });
+    
+    console.log('MagnetWidget: Refreshed form values:', this.values);
+  }
+
+  // Method to refresh the result panel with current values
+  refreshResultPanel(magnet, magnetId, userId, baseUrl) {
+    // Recalculate result with current values
+    this.calculateResult(magnet);
+    
+    // Update the result panel
+    this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+  }
+
+  calculateResult(magnet) {
+    this.isCalculating = true;
+    
+    try {
+      // Collect form values - use the already collected values from this.values
+      // which are updated in real-time by the event listeners
+      console.log('MagnetWidget: Using collected values for calculation:', this.values);
+      
+      // Execute logic based on conditions
+      let calculatedResult = 0;
+      
+      if (magnet.logic && magnet.logic.length > 0) {
+        magnet.logic.forEach((logic) => {
+          try {
+            console.log('MagnetWidget: Processing logic rule:', logic);
+            
+            // Create a safe evaluation context with the current values
+            const context = { ...this.values };
+            console.log('MagnetWidget: Evaluation context:', context);
+            
+            // Replace field references in condition
+            let condition = logic.condition;
+            Object.keys(context).forEach(fieldId => {
+              const regex = new RegExp('\\\\b' + fieldId + '\\\\b', 'g');
+              condition = condition.replace(regex, JSON.stringify(context[fieldId]));
+            });
+            
+            console.log('MagnetWidget: Processed condition:', condition);
+            
+            // Evaluate condition safely
+            let conditionResult = false;
+            try {
+              conditionResult = eval(condition);
+              console.log('MagnetWidget: Condition result:', conditionResult);
+            } catch (e) {
+              console.warn("MagnetWidget: Error evaluating condition:", condition, e);
+            }
+            
+            if (conditionResult) {
+              // Execute the action
+              if (logic.action === "calculate") {
+                let calculation = logic.value;
+                
+                // Replace field references in calculation
+                Object.keys(context).forEach(fieldId => {
+                  const regex = new RegExp('\\\\b' + fieldId + '\\\\b', 'g');
+                  calculation = calculation.replace(regex, JSON.stringify(context[fieldId]));
+                });
+                
+                console.log('MagnetWidget: Processed calculation:', calculation);
+                
+                try {
+                  calculatedResult = eval(calculation);
+                  console.log('MagnetWidget: Calculation result:', calculatedResult);
+                } catch (e) {
+                  console.warn("MagnetWidget: Error evaluating calculation:", calculation, e);
+                }
+              }
+            }
+          } catch (logicError) {
+            console.warn("MagnetWidget: Error processing logic rule:", logic, logicError);
+          }
+        });
+      } else {
+        console.log('MagnetWidget: No logic rules found, using default calculation');
+        // If no logic rules, just sum all numeric values
+        calculatedResult = Object.values(this.values).reduce((sum, value) => {
+          if (Array.isArray(value)) {
+            // For checkboxes, count selected items
+            return sum + value.length;
+          }
+          const numValue = parseFloat(value) || 0;
+          return sum + numValue;
+        }, 0);
+      }
+      
+      this.result = calculatedResult;
+      console.log('MagnetWidget: Final result:', this.result);
+      
+    } catch (error) {
+      console.error("MagnetWidget: Error calculating result:", error);
+      this.result = 0;
+    } finally {
+      this.isCalculating = false;
+    }
+  }
+
+  updateResultPanel(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Updating result panel');
+    console.log('MagnetWidget: Current result:', this.result);
+    console.log('MagnetWidget: Current values:', this.values);
+    
+    // FIX: Check if gating should still apply before showing results
+    if (magnet.gatingStrategy?.type === "gate-output" && this.isGated) {
+      console.log('MagnetWidget: Still gated, showing gating message instead of results');
+      this.showGatingMessage(magnet, magnetId, userId, baseUrl);
+      return; // Don't proceed to show results
+    }
+    
+    // Debug: Log checkbox values specifically
+    Object.entries(this.values).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        console.log('MagnetWidget: Checkbox field:', key, 'values:', value);
+      }
+    });
+    
+    // Recalculate result with current values
+    this.calculateResult(magnet);
+    
+    // Find the right panel (second div in the grid)
+    const rightPanel = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2 > div:last-child');
+    if (rightPanel) {
+      console.log('MagnetWidget: Found right panel, updating with results');
+      rightPanel.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+    } else {
+      console.log('MagnetWidget: Right panel not found, trying alternative selector');
+      // Alternative selector - look for the grid container first
+      const gridContainer = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2');
+      if (gridContainer) {
+        const panels = gridContainer.querySelectorAll('div');
+        if (panels.length >= 2) {
+          const rightPanelAlt = panels[1]; // Second div should be the right panel
+          console.log('MagnetWidget: Found right panel with alternative selector');
+          rightPanelAlt.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+        } else {
+          console.log('MagnetWidget: Not enough panels found:', panels.length);
+        }
+      } else {
+        console.log('MagnetWidget: Grid container not found, trying broader search');
+        // Broader search - look for any grid with two columns
+        const allGrids = this.shadowRoot.querySelectorAll('.grid');
+        allGrids.forEach((grid, index) => {
+          console.log('MagnetWidget: Grid', index, 'with classes:', grid.className);
+          const panels = grid.querySelectorAll('div');
+          if (panels.length >= 2) {
+            console.log('MagnetWidget: Grid', index, 'has', panels.length, 'panels');
+            const rightPanel = panels[1];
+            console.log('MagnetWidget: Updating right panel in grid', index);
+            rightPanel.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
+          }
+        });
+      }
+    }
+  }
+
+  renderResults(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      resultBackgroundColor: "#F3F4F6",
+      textColor: "#1F2937",
+      borderRadius: 8
+    };
+    
+    // Check if results should be gated for "gate-output" strategy
+    if (magnet.gatingStrategy?.type === "gate-output" && this.isGated) {
+      const selectedForm = this.getSelectedLeadForm(magnet);
+      return \`
+        <div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="
+          background-color: \${styling.resultBackgroundColor};
+          border-radius: \${styling.borderRadius}px;
+          color: \${styling.textColor};
+        ">
+          <div class="text-center mb-6">
+            <div class="text-4xl mb-4">🔒</div>
+            <h3 class="text-xl font-semibold mb-2">Results Are Locked</h3>
+            <p class="text-sm opacity-90 mb-4">
+              Enter your information below to unlock your personalized results.
+            </p>
+            
+            \${selectedForm ? this.renderLeadForm(selectedForm, magnet, styling) : this.renderNoFormMessage()}
+          </div>
+        </div>
+      \`;
+    }
+    
+    // If we have values but no result, calculate the result first
+    if (this.result === null && this.values && Object.keys(this.values).length > 0) {
+      console.log('MagnetWidget: Result is null but we have values, calculating result');
+      this.calculateResult(magnet);
+    }
+    
+    if (this.result !== null) {
+      const resultTitle = magnet.type === "calculator" ? "Total Result" : 
+                         magnet.type === "quiz" ? "Your Score" :
+                         magnet.type === "checklist" ? "Progress Summary" :
+                         magnet.type === "assessment" ? "Assessment Result" :
+                         magnet.type === "document" ? "Document Generated" :
+                         "Your Result";
+      
+      const resultIcon = magnet.type === "calculator" ? "🧮" :
+                        magnet.type === "quiz" ? "❓" :
+                        magnet.type === "checklist" ? "✅" :
+                        magnet.type === "assessment" ? "📊" :
+                        magnet.type === "document" ? "📄" :
+                        "⚡";
+      
+      const resultUnit = magnet.logic && magnet.logic[0] && magnet.logic[0].resultUnit && magnet.type === "calculator" ? 
+                        '<span class="text-2xl font-normal ml-2 opacity-90">' + magnet.logic[0].resultUnit + '</span>' : '';
+      
+      const resultDescription = magnet.logic && magnet.logic[0] && magnet.logic[0].resultDescription ? 
+                              '<p class="text-sm opacity-90">' + magnet.logic[0].resultDescription + '</p>' : '';
+      
+      return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
+             'background-color: ' + styling.resultBackgroundColor + ';' +
+             'border-radius: ' + styling.borderRadius + 'px;' +
+             'color: ' + styling.textColor + ';">' +
+             '<div class="text-center mb-6">' +
+             '<h3 class="text-2xl font-bold mb-2">' + resultTitle + '</h3>' +
+             '<div class="text-4xl font-bold mb-2">' +
+             this.result + resultUnit +
+             '</div>' +
+             resultDescription +
+             '</div>' +
+             '<!-- Input Summary -->' +
+             this.renderInputSummary(magnet) +
+             '<!-- Call to Action -->' +
+             this.renderCallToAction(magnet) +
+             '</div>';
+    } else {
+      const resultIcon = magnet.type === "calculator" ? "🧮" :
+                        magnet.type === "quiz" ? "❓" :
+                        magnet.type === "checklist" ? "✅" :
+                        magnet.type === "assessment" ? "📊" :
+                        magnet.type === "document" ? "📄" :
+                        "⚡";
+      return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
+             'background-color: ' + styling.resultBackgroundColor + ';' +
+             'border-radius: ' + styling.borderRadius + 'px;' +
+             'color: ' + styling.textColor + ';">' +
+             '<div class="text-center">' +
+             '<div class="text-6xl mb-4">' + resultIcon + '</div>' +
+             '<h3 class="text-xl font-semibold mb-2">' +
+             'Enter your information to see results' +
+             '</h3>' +
+             '<p class="text-sm opacity-90">' +
+             'Fill out the form and click "' + this.getButtonText(magnet) + '" to see your personalized results.' +
+             '</p>' +
+             '</div>' +
+             '</div>';
+    }
+  }
+
+  renderInputSummary(magnet) {
+    if (!this.values || Object.keys(this.values).length === 0) return '';
+    
+    let summaryHtml = '<div class="space-y-3 mb-6">' +
+                      '<h4 class="text-lg font-semibold mb-3">Your Inputs</h4>';
+    
+    Object.entries(this.values).forEach(([key, value]) => {
+      const field = magnet.fields.find(f => f.id === key);
+      if (!field) return;
+      
+      // Handle different value types
+      if (Array.isArray(value) && value.length > 0) {
+        summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90">' +
+                      value.length + ' selected: ' + value.join(', ') +
+                      '</span>' +
+                      '</div>';
+      } else if (Array.isArray(value) && value.length === 0) {
+        summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90 text-gray-400">None selected</span>' +
+                      '</div>';
+      } else if (typeof value === 'number') {
+        const unitText = field.unit ? ' ' + field.unit : '';
+        summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90">' +
+                      value + unitText +
+                      '</span>' +
+                      '</div>';
+      } else if (typeof value === 'string' && value.trim() !== '') {
+        summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90">' + value + '</span>' +
+                      '</div>';
+      } else if (typeof value === 'string' && value.trim() === '') {
+        summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90 text-gray-400">Not provided</span>' +
+                      '</div>';
+      }
+    });
+    
+    summaryHtml += '</div>';
+    return summaryHtml;
+  }
+
+  renderCallToAction(magnet) {
+    const ctaTitle = magnet.type === "calculator" ? "Ready to Proceed?" :
+                     magnet.type === "quiz" ? "Want to Learn More?" :
+                     magnet.type === "checklist" ? "Continue Your Progress?" :
+                     magnet.type === "assessment" ? "Get Detailed Analysis?" :
+                     magnet.type === "document" ? "Download Your Document?" :
+                     "Ready to Continue?";
+    
+    const ctaDescription = magnet.type === "calculator" ? "Your calculation is complete! Use this information to make informed decisions." :
+                          magnet.type === "quiz" ? "Your results are ready! Discover more insights and recommendations." :
+                          magnet.type === "checklist" ? "Great progress! Continue with the remaining items to complete your checklist." :
+                          magnet.type === "assessment" ? "Your assessment is complete! Get detailed recommendations and next steps." :
+                          magnet.type === "document" ? "Your document has been generated! Download it to get started." :
+                          "Your results are ready! Take the next step to continue.";
+    
+    const ctaButtonText = magnet.type === "calculator" ? "Get Started Now" :
+                          magnet.type === "quiz" ? "Learn More" :
+                          magnet.type === "checklist" ? "Continue" :
+                          magnet.type === "assessment" ? "View Details" :
+                          magnet.type === "document" ? "Download" :
+                          "Continue";
+    
+    return '<div class="text-center">' +
+           '<h4 class="text-lg font-semibold mb-2">' + ctaTitle + '</h4>' +
+           '<p class="text-sm opacity-90 mb-4">' + ctaDescription + '</p>' +
+           '<button class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">' +
+           ctaButtonText +
+           '</button>' +
+           '</div>';
+  }
+
+  getButtonText(magnet) {
+    switch (magnet.type) {
+      case "calculator":
+        return "Calculate";
+      case "quiz":
+        return "Get Results";
+      case "checklist":
+        return "Check Progress";
+      case "assessment":
+        return "View Assessment";
+      case "document":
+        return "Generate Document";
+      case "interactive":
+        return "Get Recommendation";
+      default:
+        return "Calculate";
+    }
   }
 }
 

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layout Fix Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .info-box {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        .success-box {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #28a745;
+        }
+        .warning-box {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .comparison-item {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            min-height: 500px;
+        }
+        .comparison-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Layout Fix Test</h1>
+        
+        <div class="info-box">
+            <h3>📋 What Was Fixed:</h3>
+            <ul>
+                <li><strong>Layout Structure:</strong> Results should be on the right, inputs on the left</li>
+                <li><strong>After Gating:</strong> Layout should maintain correct structure</li>
+                <li><strong>Result Panel:</strong> Should update the correct right panel</li>
+                <li><strong>Input Panel:</strong> Should remain on the left side</li>
+            </ul>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ Test Instructions:</h3>
+            <ol>
+                <li>Replace placeholder values with real magnet ID and user ID</li>
+                <li>Test with a magnet that has "Gate Before Access" gating</li>
+                <li>Submit the lead form with an email</li>
+                <li>Check if layout is correct: inputs on left, results on right</li>
+                <li>Compare with standalone page layout</li>
+            </ol>
+        </div>
+
+        <div class="comparison-grid">
+            <div class="comparison-item">
+                <div class="comparison-header">📄 Standalone Page</div>
+                <iframe 
+                    id="standalone-iframe" 
+                    style="width: 100%; height: 500px; border: none;"
+                    src="http://localhost:3003/p/YOUR_MAGNET_SLUG">
+                </iframe>
+            </div>
+            
+            <div class="comparison-item">
+                <div class="comparison-header">🔧 Web Component</div>
+                <div style="padding: 20px;">
+                    <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+                </div>
+            </div>
+        </div>
+
+        <div class="success-box">
+            <h3>✅ Expected Layout After Fix:</h3>
+            <ul>
+                <li><strong>Left Panel:</strong> Input form with title, fields, and calculate button</li>
+                <li><strong>Right Panel:</strong> Results display (calculated or placeholder)</li>
+                <li><strong>After Gating:</strong> Same layout structure maintained</li>
+                <li><strong>Responsive:</strong> Single column on mobile, two columns on desktop</li>
+            </ul>
+        </div>
+
+        <div style="background: #f8d7da; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>🔍 How to Verify Layout:</h4>
+            <ol>
+                <li>Check that input form is on the left side</li>
+                <li>Check that results are on the right side</li>
+                <li>Submit lead form and verify layout doesn't change</li>
+                <li>Compare side-by-side with standalone page</li>
+                <li>Test on both desktop and mobile</li>
+            </ol>
+        </div>
+
+        <div style="background: #d1ecf1; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>💡 Technical Changes:</h4>
+            <ul>
+                <li><code>updateResultPanel</code> - Fixed selector to target correct right panel</li>
+                <li><code>addEventListeners</code> - Increased delay for auto-calculation</li>
+                <li><code>renderNormalMagnet</code> - Ensures correct grid structure</li>
+                <li><code>renderResults</code> - Properly displays results in right panel</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Function to update with real values
+        function updateWithRealValues(magnetId, userId, magnetSlug) {
+            // Update iframe
+            const iframe = document.getElementById('standalone-iframe');
+            iframe.src = `http://localhost:3003/p/${magnetSlug}`;
+            
+            // Update web component
+            const widget = document.querySelector('magnet-widget');
+            if (widget) {
+                widget.setAttribute('magnet-id', magnetId);
+                widget.setAttribute('user-id', userId);
+            }
+        }
+        
+        // Example usage (replace with real values):
+        // updateWithRealValues('4de78dc4-b612-4e6e-9973-c827a2e87b26', 'user_2abc123def456', 'marketing-campaign-roi-calculator-d5801d0d');
+        
+        // Add debugging
+        console.log('Layout Fix Test loaded');
+        console.log('Testing layout structure after gating');
+    </script>
+</body>
+</html> 
