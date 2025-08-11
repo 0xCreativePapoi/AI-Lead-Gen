@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculation Fix Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .info-box {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        .success-box {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #28a745;
+        }
+        .warning-box {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+        .debug-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            border: 1px solid #dee2e6;
+        }
+        .console-output {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧮 Calculation Fix Test</h1>
+        
+        <div class="info-box">
+            <h3>📋 What Was Fixed:</h3>
+            <ul>
+                <li><strong>Form Value Collection:</strong> Fixed slider value collection</li>
+                <li><strong>Calculation Logic:</strong> Added detailed logging for debugging</li>
+                <li><strong>Result Panel Update:</strong> Improved right panel detection</li>
+                <li><strong>Slider Background:</strong> Fixed progress bar updates</li>
+                <li><strong>Value Storage:</strong> Values are now properly stored</li>
+            </ul>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ Test Instructions:</h3>
+            <ol>
+                <li>Replace placeholder values with real magnet ID and user ID</li>
+                <li>Test with a magnet that has slider fields</li>
+                <li>Move sliders to different values</li>
+                <li>Click the calculate button</li>
+                <li>Check browser console for detailed logging</li>
+                <li>Verify right panel updates with calculated result</li>
+            </ol>
+        </div>
+
+        <div class="magnet-container">
+            <h3>🧪 Test the Calculation:</h3>
+            <p>After clicking calculate, the right panel should show the result:</p>
+            
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                <strong>Test Values:</strong><br>
+                Magnet ID: <code>YOUR_MAGNET_ID</code><br>
+                User ID: <code>YOUR_USER_ID</code>
+            </div>
+            
+            <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <div class="success-box">
+            <h3>✅ Expected Behavior After Fix:</h3>
+            <ul>
+                <li><strong>Slider Values:</strong> Should be collected correctly</li>
+                <li><strong>Form Submission:</strong> Should trigger calculation</li>
+                <li><strong>Result Calculation:</strong> Should use actual slider values</li>
+                <li><strong>Right Panel Update:</strong> Should show calculated result</li>
+                <li><strong>Console Logging:</strong> Should show detailed calculation steps</li>
+            </ul>
+        </div>
+
+        <div class="console-output" id="console-output">
+            <div>Console output will appear here...</div>
+        </div>
+
+        <div class="debug-info">
+            <h4>🔧 Technical Changes Made:</h4>
+            <ul>
+                <li><code>calculateResult()</code> - Fixed slider value collection and added logging</li>
+                <li><code>Slider Event Listeners</code> - Now properly store values and update background</li>
+                <li><code>updateResultPanel()</code> - Improved right panel detection</li>
+                <li><code>Form Value Collection</code> - Better handling of different input types</li>
+                <li><code>Logic Processing</code> - Added detailed logging for debugging</li>
+            </ul>
+        </div>
+
+        <div style="background: #ffe6e6; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>🚨 Debugging Steps:</h4>
+            <ol>
+                <li><strong>Open Browser Console</strong> (F12 → Console tab)</li>
+                <li><strong>Move Sliders</strong> and check console for value updates</li>
+                <li><strong>Click Calculate</strong> and watch console for calculation steps</li>
+                <li><strong>Check for Errors</strong> in console output</li>
+                <li><strong>Verify Right Panel</strong> updates with result</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Function to update with real values
+        function updateWithRealValues(magnetId, userId) {
+            const widget = document.querySelector('magnet-widget');
+            if (widget) {
+                widget.setAttribute('magnet-id', magnetId);
+                widget.setAttribute('user-id', userId);
+            }
+        }
+        
+        // Example usage (replace with real values):
+        // updateWithRealValues('4de78dc4-b612-4e6e-9973-c827a2e87b26', 'user_2abc123def456');
+        
+        // Add debugging
+        console.log('Calculation Fix Test loaded');
+        console.log('Testing calculation functionality and right panel updates');
+        
+        // Monitor for any errors
+        window.addEventListener('error', function(e) {
+            console.error('Global error:', e.error);
+            addToConsoleOutput('❌ Global Error: ' + e.error.message);
+        });
+        
+        // Function to add console output to the page
+        function addToConsoleOutput(message) {
+            const consoleOutput = document.getElementById('console-output');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            consoleOutput.appendChild(logEntry);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+        
+        // Override console.log to also show in the page
+        const originalLog = console.log;
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            if (args[0] && typeof args[0] === 'string' && args[0].includes('MagnetWidget:')) {
+                addToConsoleOutput('🔍 ' + args.join(' '));
+            }
+        };
+        
+        // Override console.error to also show in the page
+        const originalError = console.error;
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addToConsoleOutput('❌ ' + args.join(' '));
+        };
+        
+        // Override console.warn to also show in the page
+        const originalWarn = console.warn;
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            addToConsoleOutput('⚠️ ' + args.join(' '));
+        };
+    </script>
+</body>
+</html> 

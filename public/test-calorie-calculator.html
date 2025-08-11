@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calorie Calculator Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .debug-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border: 1px solid #dee2e6;
+        }
+        .console-output {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .test-instructions {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        .issue-description {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧮 Calorie Calculator Test</h1>
+        
+        <div class="issue-description">
+            <h3>🐛 Current Issues:</h3>
+            <ul>
+                <li><strong>Slider Values Not Updating:</strong> Sliders show current values but don't update the stored values</li>
+                <li><strong>Calculate Button Not Working:</strong> Result stays at 0 calories/day</li>
+                <li><strong>Value Mismatch:</strong> Left panel shows current slider values, right panel shows old values</li>
+            </ul>
+        </div>
+
+        <div class="test-instructions">
+            <h3>📋 Test Steps:</h3>
+            <ol>
+                <li><strong>Move Sliders:</strong> Change age, weight, and height sliders</li>
+                <li><strong>Check Console:</strong> Look for "Slider value updated" messages</li>
+                <li><strong>Click Calculate:</strong> Click the calculate button</li>
+                <li><strong>Check Console:</strong> Look for calculation logs and "Current values before calculation"</li>
+                <li><strong>Verify Result:</strong> Right panel should update with calculated calories</li>
+            </ol>
+        </div>
+
+        <div class="magnet-container">
+            <h3>🧪 Test the Calorie Calculator:</h3>
+            <p>This should show a calorie calculator with working sliders and calculation:</p>
+            
+            <magnet-widget magnet-id="YOUR_CALORIE_CALCULATOR_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <div class="debug-panel">
+            <h3>🔧 Debug Information:</h3>
+            <p><strong>Expected Behavior:</strong></p>
+            <ul>
+                <li>Moving sliders should log: "Slider value updated: [field_id] = [value]"</li>
+                <li>Clicking calculate should log: "Current values before calculation: {age: X, weight: Y, height: Z}"</li>
+                <li>Right panel should update from "0 calories/day" to actual calculated value</li>
+                <li>Input summary should match current slider values</li>
+            </ul>
+        </div>
+
+        <div class="console-output" id="console-output">
+            <div>Console output will appear here...</div>
+        </div>
+
+        <div class="debug-panel">
+            <h4>🔍 What to Look For:</h4>
+            <ul>
+                <li><strong>Slider Event Listeners:</strong> "Found X sliders" and "Setting up slider X with ID: [id]"</li>
+                <li><strong>Value Updates:</strong> "Slider value updated: [id] = [value]" when moving sliders</li>
+                <li><strong>Calculate Button:</strong> "Calculate button clicked directly" when clicking calculate</li>
+                <li><strong>Form Values:</strong> "Collected form values: {age: X, weight: Y, height: Z}"</li>
+                <li><strong>Calculation:</strong> "Final result: [calories]"</li>
+                <li><strong>Panel Update:</strong> "Found right panel, updating with results"</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Function to update with real values
+        function updateWithRealValues(magnetId, userId) {
+            const widget = document.querySelector('magnet-widget');
+            if (widget) {
+                widget.setAttribute('magnet-id', magnetId);
+                widget.setAttribute('user-id', userId);
+            }
+        }
+        
+        // Example usage (replace with real values):
+        // updateWithRealValues('4de78dc4-b612-4e6e-9973-c827a2e87b26', 'user_2abc123def456');
+        
+        // Add debugging
+        console.log('Calorie Calculator Test loaded');
+        console.log('Testing slider values and calculation functionality');
+        
+        // Monitor for any errors
+        window.addEventListener('error', function(e) {
+            console.error('Global error:', e.error);
+            addToConsoleOutput('❌ Global Error: ' + e.error.message);
+        });
+        
+        // Function to add console output to the page
+        function addToConsoleOutput(message) {
+            const consoleOutput = document.getElementById('console-output');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            consoleOutput.appendChild(logEntry);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+        
+        // Override console.log to also show in the page
+        const originalLog = console.log;
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            if (args[0] && typeof args[0] === 'string' && args[0].includes('MagnetWidget:')) {
+                addToConsoleOutput('🔍 ' + args.join(' '));
+            }
+        };
+        
+        // Override console.error to also show in the page
+        const originalError = console.error;
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addToConsoleOutput('❌ ' + args.join(' '));
+        };
+        
+        // Override console.warn to also show in the page
+        const originalWarn = console.warn;
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            addToConsoleOutput('⚠️ ' + args.join(' '));
+        };
+        
+        // Add specific debugging for slider interactions
+        document.addEventListener('DOMContentLoaded', function() {
+            // Monitor for slider interactions
+            document.addEventListener('input', function(e) {
+                if (e.target.type === 'range') {
+                    addToConsoleOutput('🎚️ Slider moved: ' + e.target.id + ' = ' + e.target.value);
+                }
+            });
+            
+            // Monitor for button clicks
+            document.addEventListener('click', function(e) {
+                if (e.target.type === 'submit' || e.target.textContent.includes('Calculate')) {
+                    addToConsoleOutput('🔘 Calculate button clicked');
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

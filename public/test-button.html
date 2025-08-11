@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Button Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 400px;
+        }
+        .debug-info {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .log {
+            background: #f0f0f0;
+            padding: 5px;
+            margin: 2px 0;
+            font-size: 11px;
+            border-left: 3px solid #007acc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Button Test</h1>
+        
+        <div class="debug-info">
+            <h3>📋 Test Instructions:</h3>
+            <ol>
+                <li>Replace <code>YOUR_MAGNET_ID</code> and <code>YOUR_USER_ID</code> with real values</li>
+                <li>Fill out the form fields</li>
+                <li>Click the "Calculate" button</li>
+                <li>Check if cursor changes to pointer on hover</li>
+                <li>Check console logs for button click events</li>
+            </ol>
+        </div>
+
+        <h3>🔧 Web Component Test:</h3>
+        <div class="magnet-container">
+            <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <div id="status" class="success" style="display: none;">
+            <h4>✅ Status:</h4>
+            <p id="status-text">Test completed successfully!</p>
+        </div>
+
+        <div id="error" class="error" style="display: none;">
+            <h4>❌ Error:</h4>
+            <p id="error-text">Something went wrong.</p>
+        </div>
+
+        <div class="debug-info">
+            <h4>🔍 What to Check:</h4>
+            <ul>
+                <li><strong>Cursor:</strong> Should change to pointer when hovering over buttons</li>
+                <li><strong>Button Click:</strong> Should trigger form submission</li>
+                <li><strong>Console Logs:</strong> Look for "Magnet form submitted" and "handleMagnetSubmit called"</li>
+                <li><strong>Result Panel:</strong> Should update with calculation results</li>
+                <li><strong>Form Values:</strong> Should be collected and used in calculation</li>
+            </ul>
+        </div>
+
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-top: 20px;">
+            <h4>🎯 Expected Behavior:</h4>
+            <ul>
+                <li>✅ Button should have pointer cursor on hover</li>
+                <li>✅ Button click should trigger form submission</li>
+                <li>✅ Console should show "Magnet form submitted"</li>
+                <li>✅ Console should show "handleMagnetSubmit called"</li>
+                <li>✅ Result panel should update with calculation</li>
+                <li>✅ Form values should be collected and used</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Listen for console logs to help debug
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        console.log = function(...args) {
+            if (args[0] && typeof args[0] === 'string' && args[0].includes('MagnetWidget:')) {
+                const logDiv = document.createElement('div');
+                logDiv.className = 'log';
+                logDiv.textContent = args.join(' ');
+                document.body.appendChild(logDiv);
+                
+                // Show success for specific events
+                if (args[0].includes('Magnet form submitted')) {
+                    const statusDiv = document.getElementById('status');
+                    const statusText = document.getElementById('status-text');
+                    statusDiv.style.display = 'block';
+                    statusText.textContent = 'Button clicked successfully! Form submitted.';
+                }
+                
+                if (args[0].includes('handleMagnetSubmit called')) {
+                    const statusDiv = document.getElementById('status');
+                    const statusText = document.getElementById('status-text');
+                    statusDiv.style.display = 'block';
+                    statusText.textContent = 'Calculation method called successfully!';
+                }
+            }
+            originalLog.apply(console, args);
+        };
+        
+        console.error = function(...args) {
+            if (args[0] && typeof args[0] === 'string' && args[0].includes('MagnetWidget:')) {
+                const errorDiv = document.getElementById('error');
+                const errorText = document.getElementById('error-text');
+                errorDiv.style.display = 'block';
+                errorText.textContent = args.join(' ');
+            }
+            originalError.apply(console, args);
+        };
+    </script>
+</body>
+</html> 

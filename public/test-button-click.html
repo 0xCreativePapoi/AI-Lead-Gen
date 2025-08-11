@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Button Click Test</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        .magnet-container { 
+            margin: 20px 0; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            min-height: 600px;
+        }
+        .info-box {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        .success-box {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #28a745;
+        }
+        .warning-box {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+        .debug-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 12px;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔘 Button Click Test</h1>
+        
+        <div class="info-box">
+            <h3>📋 What Was Fixed:</h3>
+            <ul>
+                <li><strong>Event Listeners:</strong> Re-attached after every render</li>
+                <li><strong>Calculate Button:</strong> Should be clickable after lead form submission</li>
+                <li><strong>Form Submission:</strong> Both form submit and button click should work</li>
+                <li><strong>Retry Mechanism:</strong> Multiple attempts to attach event listeners</li>
+            </ul>
+        </div>
+
+        <div class="warning-box">
+            <h3>⚠️ Test Instructions:</h3>
+            <ol>
+                <li>Replace placeholder values with real magnet ID and user ID</li>
+                <li>Test with a magnet that has "Gate Before Access" gating</li>
+                <li>Submit the lead form with an email</li>
+                <li>Try clicking the calculate button</li>
+                <li>Check if results are calculated and displayed</li>
+            </ol>
+        </div>
+
+        <div class="magnet-container">
+            <h3>🧪 Test the Calculate Button:</h3>
+            <p>After lead form submission, the calculate button should be clickable:</p>
+            
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                <strong>Test Values:</strong><br>
+                Magnet ID: <code>YOUR_MAGNET_ID</code><br>
+                User ID: <code>YOUR_USER_ID</code>
+            </div>
+            
+            <magnet-widget magnet-id="YOUR_MAGNET_ID" user-id="YOUR_USER_ID"></magnet-widget>
+        </div>
+
+        <div class="success-box">
+            <h3>✅ Expected Behavior After Fix:</h3>
+            <ul>
+                <li><strong>After Lead Form:</strong> Calculate button should be clickable</li>
+                <li><strong>Button Click:</strong> Should calculate and display results</li>
+                <li><strong>Form Submit:</strong> Should also work (both methods)</li>
+                <li><strong>Event Listeners:</strong> Should be properly attached</li>
+            </ul>
+        </div>
+
+        <div style="background: #f8d7da; padding: 15px; border-radius: 5px; margin: 20px 0;">
+            <h4>🔍 How to Verify:</h4>
+            <ol>
+                <li>Submit the lead form with an email</li>
+                <li>Check if calculate button appears and is clickable</li>
+                <li>Click the calculate button</li>
+                <li>Check if results are calculated and displayed on the right</li>
+                <li>Try submitting the form by pressing Enter</li>
+                <li>Check browser console for any error messages</li>
+            </ol>
+        </div>
+
+        <div class="debug-info">
+            <h4>🔧 Technical Changes:</h4>
+            <ul>
+                <li><code>renderMagnet</code> - Now calls addEventListeners after every render</li>
+                <li><code>addEventListeners</code> - Multiple retry attempts with longer delays</li>
+                <li><code>Direct Click Handler</code> - Backup click handler for calculate button</li>
+                <li><code>Event Listener Timing</code> - Increased delays to ensure DOM is ready</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Load the web component script -->
+    <script src="http://localhost:3003/api/magnets/widget.js"></script>
+    
+    <script>
+        // Function to update with real values
+        function updateWithRealValues(magnetId, userId) {
+            const widget = document.querySelector('magnet-widget');
+            if (widget) {
+                widget.setAttribute('magnet-id', magnetId);
+                widget.setAttribute('user-id', userId);
+            }
+        }
+        
+        // Example usage (replace with real values):
+        // updateWithRealValues('4de78dc4-b612-4e6e-9973-c827a2e87b26', 'user_2abc123def456');
+        
+        // Add debugging
+        console.log('Button Click Test loaded');
+        console.log('Testing calculate button functionality after lead form submission');
+        
+        // Monitor for any errors
+        window.addEventListener('error', function(e) {
+            console.error('Global error:', e.error);
+        });
+    </script>
+</body>
+</html> 
