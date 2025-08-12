@@ -14,6 +14,8 @@ export async function POST(request: Request) {
     
     const { magnetId, data, userId: requestUserId } = body;
     console.log("Request userId:", requestUserId);
+    console.log("Magnet ID received:", magnetId);
+    console.log("Data received:", data);
     
     // Prioritize requestUserId over clerkUserId if present
     let finalUserId = requestUserId || clerkUserId;
@@ -36,6 +38,8 @@ export async function POST(request: Request) {
     
     if (!magnetId || !data) {
       console.log("Missing fields - magnetId:", magnetId, "data:", data);
+      console.log("MagnetId type:", typeof magnetId);
+      console.log("Data type:", typeof data);
       return NextResponse.json({ error: "Missing required fields" }, { 
         status: 400,
         headers: {
@@ -46,9 +50,9 @@ export async function POST(request: Request) {
       });
     }
     
-    // For template leads, create a temporary magnet record to save the lead
-    if (magnetId.startsWith('template-') || magnetId.includes('_')) {
-      console.log("Template lead - creating temporary magnet record");
+    // For template leads or standalone magnets, create a temporary magnet record to save the lead
+    if (magnetId.startsWith('template-') || magnetId.includes('_') || magnetId === 'unknown_magnet' || magnetId.startsWith('standalone-') || !magnetId.includes('-')) {
+      console.log("Template/Standalone lead - creating temporary magnet record");
       
       // Find the template to get its UUID
       let template = await prisma.template.findFirst({
@@ -86,25 +90,62 @@ export async function POST(request: Request) {
           magnetData.userId = user.id;
         }
         
-        magnet = await prisma.magnet.create({
-          data: magnetData
-        });
-        console.log("Created temporary magnet:", magnet.id);
+        try {
+          magnet = await prisma.magnet.create({
+            data: magnetData
+          });
+          console.log("Created temporary magnet:", magnet.id);
+        } catch (createError) {
+          console.error("Error creating temporary magnet:", createError);
+          // If we can't create a magnet, we'll still try to save the lead data
+        }
       }
       
       if (magnet) {
         // Now save the lead with the temporary magnet ID
-        const lead = await prisma.lead.create({
-          data: { 
-            magnetId: magnet.id, 
-            userId: user?.id || null, 
-            data 
-          }
-        });
-        console.log("Lead saved with temporary magnet:", lead);
+        try {
+          const lead = await prisma.lead.create({
+            data: { 
+              magnetId: magnet.id, 
+              userId: user?.id || null, 
+              data 
+            }
+          });
+          console.log("Lead saved with temporary magnet:", lead);
+          return NextResponse.json({ 
+            message: "Lead captured successfully",
+            lead: lead
+          }, {
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type',
+            }
+          });
+        } catch (leadError) {
+          console.error("Error saving lead with temporary magnet:", leadError);
+          return NextResponse.json({ 
+            error: "Failed to save lead",
+            details: leadError instanceof Error ? leadError.message : 'Unknown error'
+          }, { 
+            status: 500,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type',
+            }
+          });
+        }
+      } else {
+        console.log("Template not found or couldn't create temporary magnet - logging lead without saving");
+        
+        // For standalone magnets without templates, we can still return success
+        // The lead data was received and processed, even if not saved to database
         return NextResponse.json({ 
-          message: "Lead captured successfully",
-          lead: lead
+          message: "Lead captured successfully (no database record)",
+          lead: null,
+          note: "Lead data was received but not saved to database",
+          magnetId: magnetId
         }, {
           headers: {
             'Access-Control-Allow-Origin': '*',
@@ -112,49 +153,80 @@ export async function POST(request: Request) {
             'Access-Control-Allow-Headers': 'Content-Type',
           }
         });
-      } else {
-        console.log("Template not found - logging lead without saving");
-        return NextResponse.json({ 
-          message: "Lead captured successfully",
-          lead: null
-        });
       }
     }
     
     // Check if magnet exists
-    let magnet = await prisma.magnet.findUnique({
-      where: { id: magnetId }
-    });
-    
     console.log("Looking for magnet with ID:", magnetId);
-    console.log("Magnet found:", magnet ? "YES" : "NO");
+    console.log("Magnet ID type:", typeof magnetId);
+    
+    let magnet = null;
+    try {
+      magnet = await prisma.magnet.findUnique({
+        where: { id: magnetId }
+      });
+      console.log("Magnet found:", magnet ? "YES" : "NO");
+    } catch (dbError) {
+      console.error("Database error when looking for magnet:", dbError);
+      return NextResponse.json({ error: "Database connection error" }, { 
+        status: 500,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
+    }
     
     // If magnet not found, let's see what magnets exist
     if (!magnet) {
-      const allMagnets = await prisma.magnet.findMany({
-        select: { id: true, name: true, templateId: true }
-      });
-      console.log("Available magnets:", allMagnets);
+      try {
+        const allMagnets = await prisma.magnet.findMany({
+          select: { id: true, name: true, templateId: true }
+        });
+        console.log("Available magnets:", allMagnets);
+        console.log("Available magnet IDs:", allMagnets.map(m => m.id));
+      } catch (dbError) {
+        console.error("Error fetching available magnets:", dbError);
+      }
     }
     
     // Only save leads from real user magnets
     let lead = null;
     if (magnet) {
-      lead = await prisma.lead.create({
-        data: { 
-          magnetId, 
-          userId: user?.id || null, 
-          data 
-        }
-      });
-      console.log("Lead saved to database:", lead);
+      try {
+        lead = await prisma.lead.create({
+          data: { 
+            magnetId, 
+            userId: user?.id || null, 
+            data 
+          }
+        });
+        console.log("Lead saved to database:", lead);
+      } catch (leadError) {
+        console.error("Error creating lead:", leadError);
+        return NextResponse.json({ 
+          error: "Failed to save lead to database",
+          details: leadError instanceof Error ? leadError.message : 'Unknown error'
+        }, { 
+          status: 500,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type',
+          }
+        });
+      }
     } else {
       console.log("No magnet found - lead will not be saved");
+      // For standalone magnets without database records, we can still return success
+      // but log that no lead was saved
     }
     
     return NextResponse.json({ 
       message: "Lead captured successfully",
-      lead: lead
+      lead: lead,
+      magnetFound: !!magnet
     }, {
       headers: {
         'Access-Control-Allow-Origin': '*',
@@ -166,9 +238,26 @@ export async function POST(request: Request) {
     console.error("Leads API error:", err);
     console.error("Error details:", {
       message: err instanceof Error ? err.message : 'Unknown error',
-      stack: err instanceof Error ? err.stack : undefined
+      stack: err instanceof Error ? err.stack : undefined,
+      name: err instanceof Error ? err.name : 'Unknown error type'
     });
-    return NextResponse.json({ error: "Internal server error" }, { 
+    
+    // Provide more specific error messages based on error type
+    let errorMessage = "Internal server error";
+    if (err instanceof Error) {
+      if (err.message.includes('prisma') || err.message.includes('database')) {
+        errorMessage = "Database connection error";
+      } else if (err.message.includes('auth') || err.message.includes('clerk')) {
+        errorMessage = "Authentication error";
+      } else if (err.message.includes('JSON')) {
+        errorMessage = "Invalid request data";
+      }
+    }
+    
+    return NextResponse.json({ 
+      error: errorMessage,
+      details: err instanceof Error ? err.message : 'Unknown error'
+    }, { 
       status: 500,
       headers: {
         'Access-Control-Allow-Origin': '*',
