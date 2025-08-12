@@ -1073,7 +1073,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                       type="submit"
                       className="w-full px-6 py-3 font-semibold rounded-lg transition-all duration-200 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95 mb-4 mt-2"
                       style={{ 
-                        backgroundColor: styling.textColor,
+                        backgroundColor: "rgb(31, 41, 55)",
                         border: 'none',
                         cursor: 'pointer'
                       }}
