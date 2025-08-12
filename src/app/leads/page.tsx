@@ -44,14 +44,12 @@ const statusBadge = (status: string) => {
   return <Badge color="light" size="sm">{status}</Badge>;
 };
 
-const getTabs = (totalLeads: number) => {
-  // For now, we'll use the total leads count for all tabs
-  // In a real implementation, you'd want separate API calls for each time period
+const getTabs = (leadCounts: { all: number; today: number; week: number; month: number }) => {
   return [
-    { label: "All Leads", count: totalLeads },
-    { label: "Today", count: totalLeads }, // TODO: Implement separate API call
-    { label: "This Week", count: totalLeads }, // TODO: Implement separate API call
-    { label: "This Month", count: totalLeads }, // TODO: Implement separate API call
+    { label: "All Leads", count: leadCounts.all },
+    { label: "Today", count: leadCounts.today },
+    { label: "This Week", count: leadCounts.week },
+    { label: "This Month", count: leadCounts.month },
   ];
 };
 
@@ -64,10 +62,89 @@ export default function LeadsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalLeads, setTotalLeads] = useState(0);
+  const [leadCounts, setLeadCounts] = useState({
+    all: 0,
+    today: 0,
+    week: 0,
+    month: 0
+  });
   const [pageSize] = useState(10);
   const { isLoaded, isSignedIn } = useUser();
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
+
+  // CSV Export function
+  const exportToCSV = async () => {
+    try {
+      // Determine the period based on active tab
+      let period = "all";
+      if (activeTab === 1) period = "today";
+      else if (activeTab === 2) period = "week";
+      else if (activeTab === 3) period = "month";
+      
+      // Fetch all leads for the selected period (no pagination)
+      const response = await axios.get(`/api/leads?page=1&limit=10000&search=${debouncedSearch}&period=${period}`);
+      const allLeads = response.data.leads || [];
+      
+      if (allLeads.length === 0) {
+        alert("No leads to export for the selected period.");
+        return;
+      }
+      
+      // Prepare CSV data
+      const csvHeaders = [
+        "Name",
+        "Email", 
+        "Phone",
+        "Lead Magnet",
+        "Form Type",
+        "Captured Date",
+        "Status"
+      ];
+      
+      const csvData = allLeads.map((lead: Lead) => [
+        lead.data.inputs.name || "Anonymous",
+        lead.data.inputs.email || "",
+        lead.data.inputs.phone || "",
+        lead.magnet?.name || `Magnet ${lead.magnetId.substring(0, 8)}...`,
+        lead.data.formType || "lead_capture",
+        new Date(lead.createdAt).toLocaleDateString(),
+        "New" // Default status
+      ]);
+      
+      // Create CSV content
+      const csvContent = [
+        csvHeaders.join(","),
+        ...csvData.map((row: string[]) => row.map((field: string) => `"${field}"`).join(","))
+      ].join("\n");
+      
+      // Create and download CSV file
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      
+      // Generate filename based on period
+      let filename = "leads";
+      if (period === "today") filename += "_today";
+      else if (period === "week") filename += "_this_week";
+      else if (period === "month") filename += "_this_month";
+      filename += `_${new Date().toISOString().split('T')[0]}.csv`;
+      
+      link.setAttribute("href", url);
+      link.setAttribute("download", filename);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up
+      URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      console.error("Error exporting CSV:", error);
+      alert("Failed to export CSV. Please try again.");
+    }
+  };
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -107,7 +184,14 @@ export default function LeadsPage() {
     const fetchLeads = async () => {
       try {
         setLoading(true);
-        const response = await axios.get(`/api/leads?page=${currentPage}&limit=${pageSize}&search=${debouncedSearch}`);
+        
+        // Determine the period based on active tab
+        let period = "all";
+        if (activeTab === 1) period = "today";
+        else if (activeTab === 2) period = "week";
+        else if (activeTab === 3) period = "month";
+        
+        const response = await axios.get(`/api/leads?page=${currentPage}&limit=${pageSize}&search=${debouncedSearch}&period=${period}`);
         setLeads(response.data.leads || []);
         setTotalLeads(response.data.total || 0);
         setTotalPages(Math.ceil((response.data.total || 0) / pageSize));
@@ -118,10 +202,20 @@ export default function LeadsPage() {
       }
     };
 
+    const fetchLeadCounts = async () => {
+      try {
+        const response = await axios.put('/api/leads');
+        setLeadCounts(response.data);
+      } catch (error) {
+        console.error("Error fetching lead counts:", error);
+      }
+    };
+
     if (isSignedIn && role === "user") {
       fetchLeads();
+      fetchLeadCounts();
     }
-  }, [isSignedIn, role, currentPage, pageSize, debouncedSearch]);
+  }, [isSignedIn, role, currentPage, pageSize, debouncedSearch, activeTab]);
 
   return (
     <div>
@@ -136,17 +230,20 @@ export default function LeadsPage() {
           onChange={e => setSearch(e.target.value)}
         />
         <div className="flex gap-2 ml-auto">
-          <Button variant="outline" startIcon={<MailIcon className="w-6 h-5" />}>Email All</Button>
-          <Button variant="primary" startIcon={<DownloadIcon className="w-6 h-5" />}>Export CSV</Button>
+          {/* <Button variant="outline" startIcon={<MailIcon className="w-6 h-5" />}>Email All</Button> */}
+          <Button variant="primary" startIcon={<DownloadIcon className="w-6 h-5" />} onClick={exportToCSV}>Export CSV</Button>
         </div>
       </div>
       <div className="flex gap-2 mb-4">
-        {getTabs(totalLeads).map((tab, idx) => (
+        {getTabs(leadCounts).map((tab, idx) => (
           <Button
             key={tab.label}
             variant={activeTab === idx ? "primary" : "outline"}
             size="sm"
-            onClick={() => setActiveTab(idx)}
+            onClick={() => {
+              setActiveTab(idx);
+              setCurrentPage(1); // Reset to first page when switching tabs
+            }}
           >
             {tab.label} <span className="ml-1 text-xs font-normal">({tab.count})</span>
           </Button>

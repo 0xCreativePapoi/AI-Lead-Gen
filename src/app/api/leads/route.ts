@@ -301,6 +301,7 @@ export async function GET(request: Request) {
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "10");
     const search = searchParams.get("search") || "";
+    const period = searchParams.get("period") || "all"; // all, today, week, month
     
     const whereClause: any = {};
     
@@ -312,6 +313,32 @@ export async function GET(request: Request) {
     // Filter by magnet if specified
     if (magnetId) {
       whereClause.magnetId = magnetId;
+    }
+    
+    // Add date filtering based on period
+    if (period !== "all") {
+      const now = new Date();
+      let startDate: Date;
+      
+      switch (period) {
+        case "today":
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          break;
+        case "week":
+          const dayOfWeek = now.getDay();
+          const daysToSubtract = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Monday = 1, Sunday = 0
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysToSubtract);
+          break;
+        case "month":
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          break;
+        default:
+          startDate = new Date(0); // Beginning of time
+      }
+      
+      whereClause.createdAt = {
+        gte: startDate
+      };
     }
     
     // Add search functionality
@@ -394,13 +421,112 @@ export async function GET(request: Request) {
       }
     });
   }
-} 
+}
+
+// New endpoint for getting lead counts by period
+export async function PUT(request: Request) {
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { 
+        status: 401,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
+    }
+    
+    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { 
+        status: 404,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
+    }
+    
+    const whereClause: any = {};
+    
+    // If user is admin, they can see all leads
+    if (user.role !== "admin") {
+      whereClause.userId = user.id;
+    }
+    
+    const now = new Date();
+    
+    // Get counts for different periods
+    const [allCount, todayCount, weekCount, monthCount] = await Promise.all([
+      // All time count
+      prisma.lead.count({ where: whereClause }),
+      
+      // Today count (from start of today)
+      prisma.lead.count({
+        where: {
+          ...whereClause,
+          createdAt: {
+            gte: new Date(now.getFullYear(), now.getMonth(), now.getDate())
+          }
+        }
+      }),
+      
+      // This week count (from Monday)
+      prisma.lead.count({
+        where: {
+          ...whereClause,
+          createdAt: {
+            gte: new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() === 0 ? 6 : now.getDay() - 1))
+          }
+        }
+      }),
+      
+      // This month count (from start of month)
+      prisma.lead.count({
+        where: {
+          ...whereClause,
+          createdAt: {
+            gte: new Date(now.getFullYear(), now.getMonth(), 1)
+          }
+        }
+      })
+    ]);
+    
+    return NextResponse.json({ 
+      all: allCount,
+      today: todayCount,
+      week: weekCount,
+      month: monthCount
+    }, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    });
+  } catch (err) {
+    console.error("API error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { 
+      status: 500,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    });
+  }
+}
 
 export async function OPTIONS() {
   return new NextResponse(null, {
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT',
       'Access-Control-Allow-Headers': 'Content-Type',
     },
   });
