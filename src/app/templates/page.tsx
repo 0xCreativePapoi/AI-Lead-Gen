@@ -106,7 +106,7 @@ export default function TemplatesLibraryPage() {
               </span>
             </div>
             {/* Type Select */}
-            <div className="relative w-full md:w-auto">
+            {/* <div className="relative w-full md:w-auto">
               <select
                 className="appearance-none h-11 w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 pr-10 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-gray-400"
                 value={type}
@@ -121,7 +121,7 @@ export default function TemplatesLibraryPage() {
                   <path d="M4.5 7.5L9 12L13.5 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </span>
-            </div>
+            </div> */}
           </div>
         </div>
 

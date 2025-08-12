@@ -13,36 +13,445 @@ import axios from "axios";
 const StatisticsChart = dynamic(() => import("@/components/ecommerce/StatisticsChart"), { ssr: false });
 const MonthlySalesChart = dynamic(() => import("@/components/ecommerce/MonthlySalesChart"), { ssr: false });
 
-const statCards = [
-  {
-    label: "Total Views",
-    value: "12,847",
-    change: "+18.2%",
-    changeType: "up",
-    sub: "vs last month",
-  },
-  {
-    label: "Total Leads",
-    value: "2,847",
-    change: "+21.5%",
-    changeType: "up",
-    sub: "vs last month",
-  },
-  {
-    label: "Conversion Rate",
-    value: "22.1%",
-    change: "-2.3%",
-    changeType: "down",
-    sub: "vs last month",
-  },
-  {
-    label: "Active Lead Magnets",
-    value: "8",
-    change: "+2",
-    changeType: "up",
-    sub: "vs last month",
-  },
-];
+// Leads per Day Chart Component
+const LeadsPerDayChart = ({ leadStats, timeRange }: { leadStats: any; timeRange: number }) => {
+  const [chartData, setChartData] = useState({
+    series: [{
+      name: 'Leads',
+      data: Array(timeRange).fill(0)
+    }],
+    options: {
+      chart: {
+        type: 'line' as const,
+        fontFamily: "Outfit, sans-serif",
+        toolbar: {
+          show: false,
+        },
+        zoom: {
+          enabled: false,
+        },
+      },
+      colors: ['#2979FF'],
+      dataLabels: {
+        enabled: false,
+      },
+      stroke: {
+        curve: 'smooth' as const,
+        width: 3,
+      },
+      grid: {
+        borderColor: '#E2E8F0',
+        strokeDashArray: 5,
+        xaxis: {
+          lines: {
+            show: true,
+          },
+        },
+        yaxis: {
+          lines: {
+            show: true,
+          },
+        },
+      },
+      xaxis: {
+        categories: Array.from({ length: timeRange }, (_, i) => {
+          const date = new Date();
+          date.setDate(date.getDate() - (timeRange - 1 - i));
+          return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }),
+        labels: {
+          style: {
+            colors: '#64748B',
+            fontSize: '12px',
+          },
+        },
+        axisBorder: {
+          show: false,
+        },
+        axisTicks: {
+          show: false,
+        },
+      },
+      yaxis: {
+        labels: {
+          style: {
+            colors: '#64748B',
+            fontSize: '12px',
+          },
+        },
+        min: 0,
+      },
+      tooltip: {
+        theme: 'light',
+        style: {
+          fontSize: '12px',
+        },
+        y: {
+          formatter: (val: number) => `${val} leads`,
+          title: {
+            formatter: () => 'Leads: '
+          }
+        },
+      },
+      legend: {
+        show: false,
+      },
+    },
+  });
+
+  // Fetch daily lead data
+  useEffect(() => {
+    const fetchDailyLeads = async () => {
+      try {
+        const response = await axios.patch(`/api/leads?period=${timeRange}`);
+        const dailyData = response.data.dailyCounts || [];
+        
+        if (dailyData.length > 0) {
+          // Extract the count values and format dates for display
+          const chartData = dailyData.map((item: any) => item.count);
+          const dateLabels = dailyData.map((item: any) => {
+            const date = new Date(item.date);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          });
+          
+          setChartData(prev => ({
+            ...prev,
+            series: [{
+              name: 'Leads',
+              data: chartData
+            }],
+            options: {
+              ...prev.options,
+              xaxis: {
+                ...prev.options.xaxis,
+                categories: dateLabels
+              }
+            }
+          }));
+        }
+      } catch (error) {
+        console.error("Error fetching daily leads:", error);
+        // Fallback to sample data if API fails
+        const dailyData = Array.from({ length: timeRange }, (_, i) => {
+          const baseLeads = leadStats.total > 0 ? Math.floor(leadStats.total / timeRange) : 0;
+          const randomVariation = Math.floor(Math.random() * 5) - 2;
+          return Math.max(0, baseLeads + randomVariation);
+        });
+
+        setChartData(prev => ({
+          ...prev,
+          series: [{
+            name: 'Leads',
+            data: dailyData
+          }]
+        }));
+      }
+    };
+
+    if (leadStats.total > 0) {
+      fetchDailyLeads();
+    }
+  }, [leadStats.total, timeRange]);
+
+  return (
+    <ReactApexChart
+      options={chartData.options}
+      series={chartData.series}
+      type="line"
+      height={300}
+    />
+  );
+};
+
+// Leads per Magnet Chart Component
+const LeadsPerMagnetChart = () => {
+  const [chartData, setChartData] = useState<{
+    series: Array<{ name: string; data: number[] }>;
+    options: any;
+  }>({
+    series: [{
+      name: 'Leads',
+      data: [12, 8, 15] // Initial sample data for active magnets
+    }],
+    options: {
+      chart: {
+        type: 'bar' as const,
+        fontFamily: "Outfit, sans-serif",
+        toolbar: {
+          show: false,
+        },
+        zoom: {
+          enabled: false,
+        },
+      },
+      colors: ['#10B981'],
+      plotOptions: {
+        bar: {
+          horizontal: false,
+          columnWidth: '70%',
+          endingShape: 'rounded',
+          borderRadius: 4,
+        },
+      },
+      grid: {
+        borderColor: '#E5E7EB',
+        strokeDashArray: 5,
+        xaxis: {
+          lines: {
+            show: true,
+          },
+        },
+        yaxis: {
+          lines: {
+            show: true,
+          },
+        },
+      },
+      xaxis: {
+        categories: ['Active Calculator', 'Published Quiz', 'Live Ebook'], // Initial sample categories for active magnets
+        labels: {
+          style: {
+            colors: '#6B7280',
+            fontSize: '12px',
+          },
+          rotate: -45,
+          rotateAlways: false,
+        },
+        axisBorder: {
+          show: false,
+        },
+        axisTicks: {
+          show: false,
+        },
+      },
+      yaxis: {
+        labels: {
+          style: {
+            colors: '#6B7280',
+            fontSize: '12px',
+          },
+        },
+        axisBorder: {
+          show: false,
+        },
+        axisTicks: {
+          show: false,
+        },
+      },
+      tooltip: {
+        theme: 'light',
+        style: {
+          fontSize: '12px',
+        },
+        y: {
+          formatter: (val: number) => `${val} leads`,
+          title: {
+            formatter: () => 'Leads: '
+          }
+        },
+      },
+      legend: {
+        show: false,
+      },
+    },
+  });
+
+  // Fetch leads per magnet data
+  useEffect(() => {
+    const fetchLeadsPerMagnet = async () => {
+      try {
+        // Get leads with magnet information (same as leads page)
+        const leadsResponse = await axios.get('/api/leads?page=1&limit=1000');
+        const leads = leadsResponse.data.leads || [];
+        
+        // Group leads by magnet and count them
+        const leadsByMagnet: { [key: string]: { name: string; count: number } } = {};
+        
+        leads.forEach((lead: any) => {
+          if (lead.magnetId) {
+            const magnetName = lead.magnet?.name || `Magnet ${lead.magnetId.substring(0, 8)}...`;
+            
+            if (!leadsByMagnet[lead.magnetId]) {
+              leadsByMagnet[lead.magnetId] = { name: magnetName, count: 0 };
+            }
+            leadsByMagnet[lead.magnetId].count += 1;
+          }
+        });
+        
+        // Convert to arrays for the chart
+        const magnetNames: string[] = [];
+        const leadCounts: number[] = [];
+        
+        Object.values(leadsByMagnet).forEach((magnetData) => {
+          magnetNames.push(magnetData.name);
+          leadCounts.push(magnetData.count);
+        });
+        
+        console.log('Magnet names from leads:', magnetNames);
+        console.log('Lead counts from leads:', leadCounts);
+        
+        // Only update if we have valid data
+        if (magnetNames.length > 0 && leadCounts.length > 0) {
+          setChartData(prev => ({
+            ...prev,
+            series: [{
+              name: 'Leads',
+              data: leadCounts
+            }],
+            options: {
+              ...prev.options,
+              xaxis: {
+                ...prev.options.xaxis,
+                categories: magnetNames
+              }
+            }
+          }));
+        } else {
+          console.log('No leads data found, keeping sample data');
+        }
+      } catch (error) {
+        console.error("Error fetching leads per magnet:", error);
+        console.log('Error details:', error);
+        // Don't update chart data on error, keep the current sample data
+        console.log('Keeping current chart data due to error');
+      }
+    };
+
+    fetchLeadsPerMagnet();
+  }, []);
+
+  return (
+    <div className="w-full">
+      <ReactApexChart
+        options={chartData.options}
+        series={chartData.series}
+        type="bar"
+        height={220}
+        width="100%"
+      />
+    </div>
+  );
+};
+
+// Lead Magnets Donut Chart Component
+const LeadMagnetsDonutChart = () => {
+  const [chartData, setChartData] = useState({
+    series: [12, 8, 15], // Sample data initially
+    options: {
+      chart: {
+        type: 'donut' as const,
+        fontFamily: "Outfit, sans-serif",
+      },
+      labels: ['Calculator', 'Quiz', 'Ebook'], // Sample labels initially
+      colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'],
+      legend: {
+        show: false,
+      },
+      dataLabels: {
+        enabled: false,
+      },
+      stroke: {
+        show: true,
+        width: 2,
+        colors: ["#fff"],
+      },
+      plotOptions: {
+        pie: {
+          donut: {
+            size: "70%",
+          },
+        },
+      },
+      tooltip: {
+        y: {
+          formatter: (val: number) => `${val} leads`,
+        },
+      },
+    },
+  });
+
+  // Fetch real lead magnet data
+  useEffect(() => {
+    const fetchLeadMagnetsData = async () => {
+      try {
+        // Get leads with magnet information (same as leads page)
+        const leadsResponse = await axios.get('/api/leads?page=1&limit=1000');
+        const leads = leadsResponse.data.leads || [];
+        
+        // Group leads by magnet and count them
+        const leadsByMagnet: { [key: string]: { name: string; count: number } } = {};
+        
+        leads.forEach((lead: any) => {
+          if (lead.magnetId) {
+            const magnetName = lead.magnet?.name || `Magnet ${lead.magnetId.substring(0, 8)}...`;
+            
+            if (!leadsByMagnet[lead.magnetId]) {
+              leadsByMagnet[lead.magnetId] = { name: magnetName, count: 0 };
+            }
+            leadsByMagnet[lead.magnetId].count += 1;
+          }
+        });
+        
+        // Convert to arrays for the chart
+        const magnetNames: string[] = [];
+        const leadCounts: number[] = [];
+        
+        Object.values(leadsByMagnet).forEach((magnetData) => {
+          magnetNames.push(magnetData.name);
+          leadCounts.push(magnetData.count);
+        });
+        
+        console.log('Donut chart - Magnet names:', magnetNames);
+        console.log('Donut chart - Lead counts:', leadCounts);
+        
+        // Only update if we have valid data
+        if (magnetNames.length > 0 && leadCounts.length > 0) {
+          setChartData(prev => ({
+            series: leadCounts,
+            options: {
+              ...prev.options,
+              labels: magnetNames,
+              colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'].slice(0, magnetNames.length)
+            }
+          }));
+        } else {
+          console.log('No leads data found for donut chart, keeping sample data');
+        }
+      } catch (error) {
+        console.error("Error fetching lead magnets data:", error);
+        console.log('Keeping sample data for donut chart due to error');
+      }
+    };
+
+    fetchLeadMagnetsData();
+  }, []);
+
+  return (
+    <div className="w-full flex flex-col items-center">
+      <div className="w-full flex justify-center">
+        <div className="max-w-[320px] w-full">
+          <ReactApexChart
+            options={chartData.options}
+            series={chartData.series}
+            type="donut"
+            height={220}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-4 mt-4">
+        {chartData.options.labels.map((label, index) => (
+          <div key={`${label}-${index}`} className="flex items-center gap-2 text-sm">
+            <span 
+              className="inline-block w-3 h-3 rounded-full" 
+              style={{ background: chartData.options.colors[index] || '#6B7280' }}
+            ></span>
+            <span className="text-gray-700 dark:text-gray-300">{label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const trafficSourceData = {
   series: [44, 26, 15, 10, 5],
@@ -103,6 +512,31 @@ export default function DashboardPage() {
   const { isLoaded, isSignedIn } = useUser();
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [leadStats, setLeadStats] = useState({
+    today: 0,
+    total: 0,
+    week: 0,
+    activeMagnets: 0,
+    yesterday: 0
+  });
+  const [selectedTimeRange, setSelectedTimeRange] = useState(30); // Default to 30 days
+
+  // Helper function to calculate percentage change
+  const calculatePercentageChange = (current: number, previous: number) => {
+    if (previous === 0) return current > 0 ? 100 : 0;
+    return Math.round(((current - previous) / previous) * 100);
+  };
+
+  // Helper function to format change text
+  const formatChangeText = (current: number, previous: number) => {
+    const change = current - previous;
+    const percentage = calculatePercentageChange(current, previous);
+    
+    if (change === 0) return "No change from yesterday";
+    if (change > 0) return `+${change} lead${change === 1 ? '' : 's'} vs yesterday (+${percentage}%)`;
+    return `${change} lead${change === -1 ? '' : 's'} vs yesterday (${percentage}%)`;
+  };
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -127,6 +561,52 @@ export default function DashboardPage() {
     fetchRole();
   }, [isLoaded, isSignedIn, router]);
 
+  // Fetch real lead statistics
+  useEffect(() => {
+    const fetchLeadStats = async () => {
+      if (!isSignedIn || role !== "user") return;
+      
+      try {
+        setLoading(true);
+        
+        // Fetch lead counts for different periods
+        const [leadCountsResponse, magnetsResponse] = await Promise.all([
+          axios.put('/api/leads'), // Get lead counts by period
+          axios.get('/api/user-magnets') // Get user's magnets
+        ]);
+        
+        const leadCounts = leadCountsResponse.data;
+        
+        // Get leads data to count unique magnets (same as LeadsPerMagnetChart)
+        const leadsResponse = await axios.get('/api/leads?page=1&limit=1000');
+        const leads = leadsResponse.data.leads || [];
+        
+        // Group leads by magnet to count unique magnets
+        const uniqueMagnets = new Set();
+        leads.forEach((lead: any) => {
+          if (lead.magnetId) {
+            uniqueMagnets.add(lead.magnetId);
+          }
+        });
+        
+        setLeadStats({
+          today: leadCounts.today || 0,
+          total: leadCounts.all || 0,
+          week: leadCounts.week || 0,
+          activeMagnets: uniqueMagnets.size,
+          yesterday: leadCounts.yesterday || 0
+        });
+        
+      } catch (error) {
+        console.error("Error fetching lead stats:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLeadStats();
+  }, [isSignedIn, role]);
+
   return (
     <div className="space-y-8">
       {/* Top Bar */}
@@ -135,71 +615,120 @@ export default function DashboardPage() {
           <h1 className="text-3xl font-bold mb-1 text-gray-800 dark:text-white">Analytics</h1>
           <div className="text-gray-500 text-base">Track performance and optimize your lead magnets</div>
         </div>
-        <div className="flex gap-2 mt-2 md:mt-0">
+        {/* <div className="flex gap-2 mt-2 md:mt-0">
           <Button variant="outline" startIcon={<CalenderIcon className="w-6 h-6" />}>Last 30 days</Button>
           <Button variant="primary" startIcon={<DownloadIcon className="w-6 h-6" />}>Export Report</Button>
-        </div>
+        </div> */}
       </div>
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card) => (
-          <div key={card.label} className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
-            <div className="text-sm text-gray-500 font-medium flex items-center gap-2">{card.label}</div>
-            <div className="text-3xl font-bold text-gray-900 dark:text-white">{card.value}</div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className={card.changeType === "up" ? "text-green-600" : "text-red-500"}>{card.change}</span>
-              <span className="text-gray-400">{card.sub}</span>
+        {loading ? (
+          // Loading state for stat cards
+          Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
+              <div className="text-sm text-gray-500 font-medium flex items-center gap-2">
+                <div className="w-20 h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+              </div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-white">
+                <div className="w-16 h-10 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <div className="w-12 h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+              </div>
+            </div>
+          ))
+        ) : (
+          // Real data stat cards
+          <>
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
+              <div className="text-sm text-gray-500 font-medium flex items-center gap-2">Today's Leads</div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-white">{leadStats.today}</div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className={`font-medium ${leadStats.today > leadStats.yesterday ? 'text-green-600' : leadStats.today < leadStats.yesterday ? 'text-red-500' : 'text-gray-500'}`}>
+                  {formatChangeText(leadStats.today, leadStats.yesterday)}
+                </span>
+              </div>
+            </div>
+            
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
+              <div className="text-sm text-gray-500 font-medium flex items-center gap-2">Total Leads</div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-white">{leadStats.total}</div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-gray-400">All time lead count</span>
+              </div>
+            </div>
+            
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
+              <div className="text-sm text-gray-500 font-medium flex items-center gap-2">This Week's Leads</div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-white">{leadStats.week}</div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-gray-400">Leads this week</span>
+              </div>
+            </div>
+            
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03] flex flex-col gap-2 min-h-[120px]">
+              <div className="text-sm text-gray-500 font-medium flex items-center gap-2">Active Lead Magnets</div>
+              <div className="text-3xl font-bold text-gray-900 dark:text-white">{leadStats.activeMagnets}</div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-gray-400">Published magnets</span>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+      {/* Leads per Day Chart */}
+      <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="text-lg font-semibold text-gray-900 dark:text-white">Leads per Day</div>
+            <div className="text-gray-500 text-sm">Daily lead generation over time</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="timeRange" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Time Range:
+            </label>
+            <div className="relative">
+              <select
+                id="timeRange"
+                value={selectedTimeRange}
+                onChange={(e) => setSelectedTimeRange(parseInt(e.target.value))}
+                className="px-3 py-2 pr-16 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+              >
+                <option value={7}>Last 7 days</option>
+                <option value={14}>Last 14 days</option>
+                <option value={30}>Last 30 days</option>
+                <option value={90}>Last 90 days</option>
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
             </div>
           </div>
-        ))}
-      </div>
-      {/* Conversion Trends Chart */}
-      <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6">
-        <div className="mb-2">
-          <div className="text-lg font-semibold text-gray-900 dark:text-white">Conversion Trends</div>
-          <div className="text-gray-500 text-sm">Views, leads, and conversion rates over time</div>
         </div>
         <div className="mt-4">
-          <StatisticsChart />
+          <LeadsPerDayChart leadStats={leadStats} timeRange={selectedTimeRange} />
         </div>
       </div>
       {/* Bottom Grid: Lead Magnet Performance & Traffic Sources */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6 flex flex-col">
           <div className="mb-2">
-            <div className="text-lg font-semibold text-gray-900 dark:text-white">Lead Magnet Performance</div>
-            <div className="text-gray-500 text-sm">Conversion rates by lead magnet type</div>
+            <div className="text-lg font-semibold text-gray-900 dark:text-white">Leads per Active Magnet</div>
+            <div className="text-gray-500 text-sm">Lead generation by published magnets only</div>
           </div>
           <div className="flex-1 flex items-center justify-center min-h-[220px]">
-            <MonthlySalesChart />
+            <LeadsPerMagnetChart />
           </div>
         </div>
         <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-6 flex flex-col">
           <div className="mb-2">
-            <div className="text-lg font-semibold text-gray-900 dark:text-white">Traffic Sources</div>
-            <div className="text-gray-500 text-sm">Where your leads are coming from</div>
+            <div className="text-lg font-semibold text-gray-900 dark:text-white">Lead Magnets</div>
+            <div className="text-gray-500 text-sm">Lead generation by individual magnets</div>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center min-h-[220px]">
-            <div className="w-full flex flex-col items-center">
-              <div className="w-full flex justify-center">
-                <div className="max-w-[320px] w-full">
-                  <ReactApexChart
-                    options={trafficSourceData.options}
-                    series={trafficSourceData.series}
-                    type="donut"
-                    height={220}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap justify-center gap-4 mt-4">
-                {trafficSourceLegend.map((item) => (
-                  <div key={item.label} className="flex items-center gap-2 text-sm">
-                    <span className="inline-block w-3 h-3 rounded-full" style={{ background: item.color }}></span>
-                    <span style={{ color: item.color }}>{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <LeadMagnetsDonutChart />
           </div>
         </div>
       </div>

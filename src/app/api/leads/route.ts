@@ -462,7 +462,7 @@ export async function PUT(request: Request) {
     const now = new Date();
     
     // Get counts for different periods
-    const [allCount, todayCount, weekCount, monthCount] = await Promise.all([
+    const [allCount, todayCount, yesterdayCount, weekCount, monthCount] = await Promise.all([
       // All time count
       prisma.lead.count({ where: whereClause }),
       
@@ -472,6 +472,17 @@ export async function PUT(request: Request) {
           ...whereClause,
           createdAt: {
             gte: new Date(now.getFullYear(), now.getMonth(), now.getDate())
+          }
+        }
+      }),
+      
+      // Yesterday count (from start of yesterday to end of yesterday)
+      prisma.lead.count({
+        where: {
+          ...whereClause,
+          createdAt: {
+            gte: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1),
+            lt: new Date(now.getFullYear(), now.getMonth(), now.getDate())
           }
         }
       }),
@@ -500,6 +511,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ 
       all: allCount,
       today: todayCount,
+      yesterday: yesterdayCount,
       week: weekCount,
       month: monthCount
     }, {
@@ -522,11 +534,102 @@ export async function PUT(request: Request) {
   }
 }
 
+// New endpoint for getting daily lead counts
+export async function PATCH(request: Request) {
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { 
+        status: 401,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
+    }
+    
+    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { 
+        status: 404,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      });
+    }
+    
+    const { searchParams } = new URL(request.url);
+    const period = searchParams.get("period") || "30"; // Default to 30 days
+    const days = parseInt(period);
+    
+    const whereClause: any = {};
+    
+    // If user is admin, they can see all leads
+    if (user.role !== "admin") {
+      whereClause.userId = user.id;
+    }
+    
+    const now = new Date();
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
+    
+    // Get daily lead counts for the specified period
+    const dailyCounts = [];
+    
+    for (let i = 0; i < days; i++) {
+      const date = new Date(startDate);
+      date.setDate(startDate.getDate() + i);
+      const nextDate = new Date(date);
+      nextDate.setDate(nextDate.getDate() + 1);
+      
+      const count = await prisma.lead.count({
+        where: {
+          ...whereClause,
+          createdAt: {
+            gte: date,
+            lt: nextDate
+          }
+        }
+      });
+      
+      dailyCounts.push({
+        date: date.toISOString().split('T')[0],
+        count: count
+      });
+    }
+    
+    return NextResponse.json({ 
+      dailyCounts,
+      period: days
+    }, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    });
+  } catch (err) {
+    console.error("API error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { 
+      status: 500,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    });
+  }
+}
+
 export async function OPTIONS() {
   return new NextResponse(null, {
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
       'Access-Control-Allow-Headers': 'Content-Type',
     },
   });
