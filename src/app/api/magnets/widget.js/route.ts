@@ -650,7 +650,7 @@ class MagnetWidget extends HTMLElement {
             \${field.step ? \`step="\${field.step}"\` : ''}
             class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
             style="
-              border-color: \${styling.primaryColor};
+              border: 1px solid \${styling.primaryColor};
               background-color: \${styling.backgroundColor};
               color: \${styling.textColor}
             "
@@ -678,7 +678,7 @@ class MagnetWidget extends HTMLElement {
             \${field.required ? 'required' : ''}
             class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
             style="
-              border-color: \${styling.primaryColor};
+              border: 1px solid \${styling.primaryColor};
               background-color: \${styling.backgroundColor};
               color: \${styling.textColor}
             "
@@ -775,7 +775,7 @@ class MagnetWidget extends HTMLElement {
             \${field.required ? 'required' : ''}
             class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
             style="
-              border-color: \${styling.primaryColor};
+              border: 1px solid \${styling.primaryColor};
               background-color: \${styling.backgroundColor};
               color: \${styling.textColor}
             "
@@ -854,7 +854,7 @@ class MagnetWidget extends HTMLElement {
               \${field.required ? 'required' : ''}
               class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
               style="
-                border-color: \${styling.primaryColor};
+                border: 1px solid \${styling.primaryColor};
                 background-color: \${styling.backgroundColor};
                 color: \${styling.textColor}
               "
