@@ -149,8 +149,8 @@ class MagnetWidget extends HTMLElement {
         .bg-gray-900 { background-color: #111827; }
         .text-white { color: #ffffff; }
         .text-red-500 { color: #ef4444; }
-        .text-gray-500 { color: #6b7280; }
-        .text-gray-400 { color: #9ca3af; }
+        .text-gray-500 { color: #ffffff; /* Force white for right panel */ }
+        .text-gray-400 { color: #ffffff; /* Force white for right panel */ }
         .bg-yellow-50 { background-color: #fefce8; }
         .bg-yellow-900-20 { background-color: rgba(120, 113, 108, 0.2); }
         .border-yellow-200 { border-color: #fde68a; }
@@ -165,7 +165,7 @@ class MagnetWidget extends HTMLElement {
         /* Dark Mode Support */
         @media (prefers-color-scheme: dark) {
           .dark-bg-gray-900 { background-color: #111827; }
-          .dark-text-gray-400 { color: #9ca3af; }
+          .dark-text-gray-400 { color: #ffffff; /* Force white for right panel */ }
           .dark-bg-yellow-900-20 { background-color: rgba(120, 113, 108, 0.2); }
           .dark-border-yellow-800 { border-color: #92400e; }
           .dark-text-yellow-200 { color: #fde68a; }
@@ -202,6 +202,16 @@ class MagnetWidget extends HTMLElement {
         .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
         .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
         
+        /* Margin Classes */
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mt-8 { margin-top: 2rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        
         /* Form Elements */
         .outline-none { outline: 2px solid transparent; outline-offset: 2px; }
         .focus-ring-2:focus { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5); }
@@ -209,6 +219,46 @@ class MagnetWidget extends HTMLElement {
         .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
         .transition-colors { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; }
         .duration-200 { transition-duration: 200ms; }
+        
+        .w-full {
+          width: 100% !important;       
+          box-sizing: border-box !important;
+        }
+        
+        /* Force ONLY the results display (not gating forms) in right panel to be white */
+        /* Target the second div in the grid (right panel) specifically */
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 * {
+          color: #ffffff !important;
+        }
+        
+        /* Ensure specific text elements in right panel are white */
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 h1,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 h2,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 h3,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 h4,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 p,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 span,
+        .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 div {
+          color: #ffffff !important;
+        }
+        
+                 /* EXCEPTION: Lead capture form labels should be white, but input text dark */
+         .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form label {
+           color: #ffffff !important; /* White labels (Full Name, Email, Phone) */
+         }
+         
+         /* Keep input text dark for readability */
+         .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form input,
+         .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form select,
+         .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form textarea {
+           color: #1F2937 !important; /* Dark text in form inputs for readability */
+         }
+         
+         /* Button text should be white for consistency */
+         .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form button {
+           color: #ffffff !important; /* White text in buttons */
+         }
         
         /* Opacity */
         .opacity-70 { opacity: 0.7; }
@@ -224,6 +274,29 @@ class MagnetWidget extends HTMLElement {
         .cursor-pointer { cursor: pointer; }
         button { cursor: pointer; }
         
+        /* Button Hover Effects */
+        .hover-scale:hover {
+          transform: scale(1.05);
+          transition: transform 0.1s ease-in-out;
+        }
+        
+        /* Ensure smooth transitions for all buttons */
+        button {
+          transition: all 0.2s ease-in-out;
+        }
+        
+        button:hover {
+          opacity: 0.9;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* CSS Variables for Dynamic Colors */
+        :host {
+          --magnet-primary-color: #3B82F6;
+          --magnet-secondary-color: #E5E7EB;
+        }
+        
         /* Range Input Styling */
         input[type="range"] {
           -webkit-appearance: none;
@@ -231,6 +304,30 @@ class MagnetWidget extends HTMLElement {
           height: 0.5rem;
           border-radius: 0.5rem;
           cursor: pointer;
+          background: var(--magnet-secondary-color, #E5E7EB);
+        }
+        
+        /* Slider Track Styling */
+        input[type="range"]::-webkit-slider-track {
+          -webkit-appearance: none;
+          appearance: none;
+          height: 0.5rem;
+          border-radius: 0.5rem;
+          background: var(--magnet-secondary-color, #E5E7EB);
+        }
+        
+        input[type="range"]::-moz-range-track {
+          height: 0.5rem;
+          border-radius: 0.5rem;
+          background: var(--magnet-secondary-color, #E5E7EB);
+          border: none;
+        }
+        
+        /* Radio and Checkbox Styling */
+        input[type="radio"],
+        input[type="checkbox"] {
+          accent-color: var(--magnet-primary-color, #3B82F6);
+          transform: scale(1.2);
         }
         
         input[type="range"]::-webkit-slider-thumb {
@@ -239,17 +336,40 @@ class MagnetWidget extends HTMLElement {
           height: 1rem;
           width: 1rem;
           border-radius: 50%;
-          background: #3b82f6;
+          background: var(--magnet-primary-color, #3B82F6);
           cursor: pointer;
+          border: 2px solid var(--magnet-primary-color, #3B82F6);
+          transition: all 0.2s ease-in-out;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+          transform: scale(1.1);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:active {
+          transform: scale(1.05);
         }
         
         input[type="range"]::-moz-range-thumb {
           height: 1rem;
           width: 1rem;
           border-radius: 50%;
-          background: #3b82f6;
+          background: var(--magnet-primary-color, #3B82F6);
           cursor: pointer;
-          border: none;
+          border: 2px solid var(--magnet-primary-color, #3B82F6);
+          transition: all 0.2s ease-in-out;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        input[type="range"]::-moz-range-thumb:hover {
+          transform: scale(1.1);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        input[type="range"]::-moz-range-thumb:active {
+          transform: scale(1.05);
         }
         
         /* Responsive */
@@ -485,17 +605,9 @@ class MagnetWidget extends HTMLElement {
                     </p>
                   </div>
 
-                  <form class="space-y-6" id="magnet-form">
+                  <div class="space-y-6" id="magnet-form">
                     \${this.renderFields(magnet, styling)}
-                    <button
-                      type="submit"
-                      disabled="\${this.isCalculating}"
-                      class="w-full font-medium py-3 px-6 rounded-lg transition-all duration-200 text-white cursor-pointer"
-                      style="background-color: \${styling.primaryColor}"
-                    >
-                      \${this.isCalculating ? "Processing..." : this.getButtonText(magnet)}
-                    </button>
-                  </form>
+                  </div>
                 </div>
 
                 <!-- Right Panel - Results -->
@@ -590,6 +702,10 @@ class MagnetWidget extends HTMLElement {
                   \${field.required ? 'required' : ''}
                   class="mr-2"
                   \${this.values[field.id] === option ? 'checked' : ''}
+                  style="
+                    accent-color: \${styling.primaryColor};
+                    transform: scale(1.2);
+                  "
                 />
                 <label for="\${field.id}_\${option}" class="text-sm" style="color: \${styling.textColor}">
                   \${option}
@@ -610,6 +726,10 @@ class MagnetWidget extends HTMLElement {
                   value="\${option}"
                   class="mr-2"
                   \${this.values[field.id] && this.values[field.id].includes(option) ? 'checked' : ''}
+                  style="
+                    accent-color: \${styling.primaryColor};
+                    transform: scale(1.2);
+                  "
                 />
                 <label for="\${field.id}_\${option}" class="text-sm" style="color: \${styling.textColor}">
                   \${option}
@@ -619,15 +739,15 @@ class MagnetWidget extends HTMLElement {
           </div>
         \`;
       case 'slider':
-        const currentValue = field.defaultValue || field.min || 0;
-        const maxValue = field.max || 100;
-        const minValue = field.min || 0;
+        const currentValue = parseFloat(field.defaultValue) || parseFloat(field.min) || 0;
+        const maxValue = parseFloat(field.max) || 100;
+        const minValue = parseFloat(field.min) || 0;
         const progressPercent = ((currentValue - minValue) / (maxValue - minValue)) * 100;
         return \`
           <div>
             <div class="flex justify-between text-sm mb-2 opacity-60" style="color: \${styling.textColor}">
               <span>\${minValue}</span>
-              <span class="font-medium slider-value">\${currentValue}</span>
+              <span class="font-medium slider-value">\${currentValue.toFixed(2)}</span>
               <span>\${maxValue}</span>
             </div>
             <input
@@ -639,7 +759,9 @@ class MagnetWidget extends HTMLElement {
               value="\${currentValue}"
               class="w-full h-2 rounded-lg appearance-none cursor-pointer"
               style="
-                background: linear-gradient(to right, \${styling.primaryColor} 0%, \${styling.primaryColor} \${progressPercent}%, \${styling.secondaryColor || '#E5E7EB'} \${progressPercent}%, \${styling.secondaryColor || '#E5E7EB'} 100%)
+                background: linear-gradient(to right, \${styling.primaryColor} 0%, \${styling.primaryColor} \${progressPercent}%, \${styling.secondaryColor || '#E5E7EB'} \${progressPercent}%, \${styling.secondaryColor || '#E5E7EB'} 100%);
+                --magnet-primary-color: \${styling.primaryColor};
+                --magnet-secondary-color: \${styling.secondaryColor || '#E5E7EB'};
               "
             />
           </div>
@@ -690,11 +812,13 @@ class MagnetWidget extends HTMLElement {
                   <h2 class="text-xl font-semibold mb-2" style="color: \${styling.textColor}">
                     Get Access to This \${magnet.type === "calculator" ? "Calculator" : magnet.type}
                   </h2>
-                  <p class="text-sm mb-6" style="color: \${styling.textColor}">
+                  <p class="text-sm mb-8" style="color: \${styling.textColor}">
                     Enter your information to access this valuable tool.
                   </p>
                   
-                  \${selectedForm ? this.renderLeadForm(selectedForm, magnet, styling) : this.renderNoFormMessage()}
+                  <div class="mt-4">
+                    \${selectedForm ? this.renderLeadForm(selectedForm, magnet, styling) : this.renderNoFormMessage()}
+                  </div>
                 </div>
               </div>
             </div>
@@ -710,6 +834,11 @@ class MagnetWidget extends HTMLElement {
   }
 
   renderLeadForm(selectedForm, magnet, styling) {
+    // Determine button text and behavior based on gating strategy
+    const isGateBefore = magnet.gatingStrategy?.type === "gate-before";
+    const buttonText = isGateBefore ? "Access Calculator" : "🔓 Unlock Results";
+    const buttonColor = isGateBefore ? (magnet.styling?.primaryColor || "#3B82F6") : (styling.textColor || "#FFFFFF");
+    
     return \`
       <form class="space-y-4 max-w-md mx-auto" id="lead-form">
         \${selectedForm.fields.map(field => \`
@@ -732,14 +861,24 @@ class MagnetWidget extends HTMLElement {
             />
           </div>
         \`).join('')}
+        
         <button
           type="submit"
-          class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium cursor-pointer"
-          style="background-color: \${styling.textColor}"
+          class="w-full px-4 py-3 text-white rounded-lg font-medium cursor-pointer mt-6 hover-scale"
+          style="
+            background-color: \${buttonColor}; 
+            border: 1px solid \${buttonColor};
+            transition: all 0.2s ease-in-out;
+          "
         >
-          🔓 Unlock Results
+          \${buttonText}
         </button>
         
+        \${isGateBefore ? \`
+          <p class="text-xs text-center opacity-70 mt-3" style="color: \${styling.textColor}">
+            We respect your privacy. Unsubscribe at any time.
+          </p>
+        \` : ''}
       </form>
     \`;
   }
@@ -784,17 +923,9 @@ class MagnetWidget extends HTMLElement {
                     </p>
                   </div>
 
-                  <form class="space-y-6" id="magnet-form">
+                  <div class="space-y-6" id="magnet-form">
                     \${this.renderFields(magnet, styling)}
-                    <button
-                      type="submit"
-                      disabled="\${this.isCalculating}"
-                      class="w-full font-medium py-3 px-6 rounded-lg transition-all duration-200 text-white cursor-pointer"
-                      style="background-color: \${styling.primaryColor}"
-                    >
-                      \${this.isCalculating ? "Processing..." : this.getButtonText(magnet)}
-                    </button>
-                  </form>
+                  </div>
                 </div>
 
                 <!-- Right Panel - Gated Results -->
@@ -812,8 +943,9 @@ class MagnetWidget extends HTMLElement {
   renderGatedResults(magnet, magnetId, userId, baseUrl) {
     const styling = magnet.styling || {
       resultBackgroundColor: "#F3F4F6",
-      textColor: "#1F2937",
-      borderRadius: 8
+      textColor: "#FFFFFF",
+      borderRadius: 8,
+      primaryColor: "#3B82F6"
     };
     
     const selectedForm = this.getSelectedLeadForm(magnet);
@@ -840,8 +972,9 @@ class MagnetWidget extends HTMLElement {
   showGatingMessage(magnet, magnetId, userId, baseUrl) {
     const styling = magnet.styling || {
       resultBackgroundColor: "#F3F4F6",
-      textColor: "#1F2937",
-      borderRadius: 8
+      textColor: "#FFFFFF",
+      borderRadius: 8,
+      primaryColor: "#3B82F6"
     };
     
     const selectedForm = this.getSelectedLeadForm(magnet);
@@ -856,8 +989,8 @@ class MagnetWidget extends HTMLElement {
           color: \${styling.textColor};
         ">
           <div class="text-center mb-6">
-            <div class="text-4xl mb-4">🔒</div>
-            <h3 class="text-xl font-semibold mb-2">Unlock Your Results</h3>
+            <div class="text-6xl mb-2">🔒</div>
+            <h3 class="text-3xl font-bold mb-2">Unlock Your Results</h3>
             <p class="text-sm opacity-90 mb-4">
               Enter your information to see your personalized results.
             </p>
@@ -953,9 +1086,9 @@ class MagnetWidget extends HTMLElement {
   restoreFormValuesInDOM(magnet, values) {
     console.log('MagnetWidget: Restoring form values in DOM:', values);
     
-    const form = this.shadowRoot.querySelector('#magnet-form');
-    if (!form) {
-      console.log('MagnetWidget: No form found for restoring values');
+    const formContainer = this.shadowRoot.querySelector('#magnet-form');
+    if (!formContainer) {
+      console.log('MagnetWidget: No form container found for restoring values');
       return;
     }
     
@@ -968,7 +1101,7 @@ class MagnetWidget extends HTMLElement {
         // For checkboxes, we need to handle multiple values
         if (Array.isArray(value)) {
           value.forEach(optionValue => {
-            const checkbox = form.querySelector('input[name="' + fieldId + '"][value="' + optionValue + '"]');
+            const checkbox = formContainer.querySelector('input[name="' + fieldId + '"][value="' + optionValue + '"]');
             if (checkbox) {
               checkbox.checked = true;
               console.log('MagnetWidget: Restored checkbox:', fieldId, optionValue);
@@ -977,21 +1110,21 @@ class MagnetWidget extends HTMLElement {
         }
       } else if (field.type === 'radio') {
         // For radio buttons, check the selected value
-        const radio = form.querySelector('input[name="' + fieldId + '"][value="' + value + '"]');
+        const radio = formContainer.querySelector('input[name="' + fieldId + '"][value="' + value + '"]');
         if (radio) {
           radio.checked = true;
           console.log('MagnetWidget: Restored radio:', fieldId, value);
         }
       } else if (field.type === 'select-one') {
         // For select dropdowns
-        const select = form.querySelector('select[id="' + fieldId + '"]');
+        const select = formContainer.querySelector('select[id="' + fieldId + '"]');
         if (select) {
           select.value = value;
           console.log('MagnetWidget: Restored select:', fieldId, value);
         }
       } else {
         // For text, number, range inputs
-        const input = form.querySelector('input[id="' + fieldId + '"]');
+        const input = formContainer.querySelector('input[id="' + fieldId + '"]');
         if (input) {
           input.value = value;
           console.log('MagnetWidget: Restored input:', fieldId, value);
@@ -1018,79 +1151,8 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: No lead form found');
     }
 
-    // Magnet form submission
-    const magnetForm = this.shadowRoot.querySelector('#magnet-form');
-    if (magnetForm) {
-      console.log('MagnetWidget: Found magnet form, adding submit listener');
-      magnetForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        console.log('MagnetWidget: Magnet form submitted');
-        this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
-      });
-      
-      // Also add click listener to the submit button as backup
-      const submitButton = magnetForm.querySelector('button[type="submit"]');
-      if (submitButton) {
-        console.log('MagnetWidget: Adding click listener to submit button');
-        submitButton.addEventListener('click', (e) => {
-          e.preventDefault();
-          console.log('MagnetWidget: Submit button clicked');
-          this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
-        });
-      }
-    } else {
-      console.log('MagnetWidget: No magnet form found');
-      // Try again after a longer delay in case DOM is not ready
-      setTimeout(() => {
-        const retryForm = this.shadowRoot.querySelector('#magnet-form');
-        if (retryForm) {
-          console.log('MagnetWidget: Found magnet form on retry, adding submit listener');
-          retryForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            console.log('MagnetWidget: Magnet form submitted (retry)');
-            this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
-          });
-          
-          // Also add click listener to the submit button as backup
-          const submitButton = retryForm.querySelector('button[type="submit"]');
-          if (submitButton) {
-            console.log('MagnetWidget: Adding click listener to submit button (retry)');
-            submitButton.addEventListener('click', (e) => {
-              e.preventDefault();
-              console.log('MagnetWidget: Submit button clicked (retry)');
-              this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
-            });
-          }
-        } else {
-          console.log('MagnetWidget: Still no magnet form found on retry');
-          // Try one more time with even longer delay
-          setTimeout(() => {
-            const finalRetryForm = this.shadowRoot.querySelector('#magnet-form');
-            if (finalRetryForm) {
-              console.log('MagnetWidget: Found magnet form on final retry, adding submit listener');
-              finalRetryForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                console.log('MagnetWidget: Magnet form submitted (final retry)');
-                this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
-              });
-              
-              // Also add click listener to the submit button as backup
-              const submitButton = finalRetryForm.querySelector('button[type="submit"]');
-              if (submitButton) {
-                console.log('MagnetWidget: Adding click listener to submit button (final retry)');
-                submitButton.addEventListener('click', (e) => {
-                  e.preventDefault();
-                  console.log('MagnetWidget: Submit button clicked (final retry)');
-                  this.handleMagnetSubmit(magnet, magnetId, userId, baseUrl);
-                });
-              }
-            } else {
-              console.log('MagnetWidget: Could not find magnet form after all retries');
-            }
-          }, 300);
-        }
-      }, 200);
-    }
+    // Magnet form submission - removed since no submit button
+    console.log('MagnetWidget: No submit button, skipping form submission listener');
 
     // Add event listeners for ALL form inputs to update values in real-time
     this.addInputEventListeners(magnet, magnetId, userId, baseUrl);
@@ -1102,6 +1164,12 @@ class MagnetWidget extends HTMLElement {
     sliders.forEach((slider, index) => {
       console.log('MagnetWidget: Setting up slider', index, 'with ID:', slider.id);
       
+      // Set CSS variables for this slider
+      const primaryColor = magnet.styling?.primaryColor || '#3B82F6';
+      const secondaryColor = magnet.styling?.secondaryColor || '#E5E7EB';
+      slider.style.setProperty('--magnet-primary-color', primaryColor);
+      slider.style.setProperty('--magnet-secondary-color', secondaryColor);
+      
       const valueDisplay = slider.parentElement.querySelector('.slider-value');
       if (valueDisplay) {
         console.log('MagnetWidget: Found value display for slider', slider.id);
@@ -1109,21 +1177,25 @@ class MagnetWidget extends HTMLElement {
         // Set initial value
         const initialValue = parseFloat(slider.value) || 0;
         this.values[slider.id] = initialValue;
-        valueDisplay.textContent = initialValue;
+        valueDisplay.textContent = (typeof initialValue === 'number' && !isNaN(initialValue) ? initialValue.toFixed(2) : initialValue);
         console.log('MagnetWidget: Set initial value for', slider.id, ':', initialValue);
+        
+        // Set initial slider background
+        const initialPercent = ((initialValue - slider.min) / (slider.max - slider.min)) * 100;
+        slider.style.background = 'linear-gradient(to right, ' + primaryColor + ' 0%, ' + primaryColor + ' ' + initialPercent + '%, ' + secondaryColor + ' ' + initialPercent + '%, ' + secondaryColor + ' 100%)';
         
         slider.addEventListener('input', (e) => {
           const value = parseFloat(e.target.value);
-          valueDisplay.textContent = value;
+          valueDisplay.textContent = (typeof value === 'number' && !isNaN(value) ? value.toFixed(2) : value);
           
           // Store the value in this.values
           this.values[slider.id] = value;
           console.log('MagnetWidget: Slider value updated:', slider.id, '=', value);
           console.log('MagnetWidget: All current values:', this.values);
           
-          // Update slider background
+          // Update slider background with magnet's primary color
           const percent = ((value - slider.min) / (slider.max - slider.min)) * 100;
-          slider.style.background = 'linear-gradient(to right, #3B82F6 0%, #3B82F6 ' + percent + '%, #E5E7EB ' + percent + '%, #E5E7EB 100%)';
+          slider.style.background = 'linear-gradient(to right, ' + primaryColor + ' 0%, ' + primaryColor + ' ' + percent + '%, ' + secondaryColor + ' ' + percent + '%, ' + secondaryColor + ' 100%)';
           
           // Update the result panel in real-time
           this.updateResultPanel(magnet, magnetId, userId, baseUrl);
@@ -1319,49 +1391,13 @@ class MagnetWidget extends HTMLElement {
     }
   }
 
-  async handleMagnetSubmit(magnet, magnetId, userId, baseUrl) {
-    console.log('MagnetWidget: handleMagnetSubmit called');
-    console.log('MagnetWidget: Magnet:', magnet);
-    console.log('MagnetWidget: Values before calculation:', this.values);
-    
-    // Check if this is a gated magnet and user hasn't submitted lead form yet
-    if (this.isMagnetGated(magnet) && this.isGated) {
-      console.log('MagnetWidget: Magnet is gated, showing lead form instead of results');
-      
-      if (magnet.gatingStrategy?.type === "gate-output") {
-        // For gate-output, show the lead form in the right panel
-        this.showGatingMessage(magnet, magnetId, userId, baseUrl);
-      }
-      return;
-    }
-    
-    // Ensure we have the latest values from the form
-    this.refreshFormValues(magnet);
-    console.log('MagnetWidget: Values after refresh:', this.values);
-    
-    // Calculate result
-    this.calculateResult(magnet);
-    console.log('MagnetWidget: Result after calculation:', this.result);
-    
-    // Update the result panel
-    this.updateResultPanel(magnet, magnetId, userId, baseUrl);
-    console.log('MagnetWidget: Result panel updated');
-    
-    // Force a re-render if the update failed
-    setTimeout(() => {
-      const rightPanel = this.shadowRoot.querySelector('.grid.grid-cols-1.lg-grid-cols-2 > div:last-child');
-      if (rightPanel && rightPanel.innerHTML.indexOf('Your Result') === -1) {
-        console.log('MagnetWidget: Force re-rendering result panel');
-        rightPanel.innerHTML = this.renderResults(magnet, magnetId, userId, baseUrl);
-      }
-    }, 100);
-  }
+
 
   // Method to refresh form values from the DOM
   refreshFormValues(magnet) {
-    const form = this.shadowRoot.querySelector('#magnet-form');
-    if (!form) {
-      console.log('MagnetWidget: No form found for refreshFormValues');
+    const formContainer = this.shadowRoot.querySelector('#magnet-form');
+    if (!formContainer) {
+      console.log('MagnetWidget: No form container found for refreshFormValues');
       return;
     }
     
@@ -1370,7 +1406,7 @@ class MagnetWidget extends HTMLElement {
     // Reset values object
     this.values = {};
     
-    const inputs = form.querySelectorAll('input, select, textarea');
+    const inputs = formContainer.querySelectorAll('input, select, textarea');
     inputs.forEach(input => {
       if (!input.id) return;
       
@@ -1398,7 +1434,7 @@ class MagnetWidget extends HTMLElement {
     });
     
     // Handle checkboxes separately to collect all checked values
-    const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+    const checkboxes = formContainer.querySelectorAll('input[type="checkbox"]');
     checkboxes.forEach(checkbox => {
       if (!checkbox.name && !checkbox.id) return;
       
@@ -1417,7 +1453,7 @@ class MagnetWidget extends HTMLElement {
     
     // Handle radio buttons to ensure we have a value for each radio group
     const radioGroups = {};
-    const radioButtons = form.querySelectorAll('input[type="radio"]');
+    const radioButtons = formContainer.querySelectorAll('input[type="radio"]');
     radioButtons.forEach(radio => {
       if (!radio.name) return;
       
@@ -1601,7 +1637,7 @@ class MagnetWidget extends HTMLElement {
   renderResults(magnet, magnetId, userId, baseUrl) {
     const styling = magnet.styling || {
       resultBackgroundColor: "#F3F4F6",
-      textColor: "#1F2937",
+      textColor: "#FFFFFF", // Force white text for right panel
       borderRadius: 8
     };
     
@@ -1661,7 +1697,7 @@ class MagnetWidget extends HTMLElement {
              '<div class="text-center mb-6">' +
              '<h3 class="text-2xl font-bold mb-2">' + resultTitle + '</h3>' +
              '<div class="text-4xl font-bold mb-2">' +
-             this.result + resultUnit +
+             (typeof this.result === 'number' && !isNaN(this.result) ? this.result.toFixed(2) : this.result) + resultUnit +
              '</div>' +
              resultDescription +
              '</div>' +
@@ -1687,7 +1723,7 @@ class MagnetWidget extends HTMLElement {
              'Enter your information to see results' +
              '</h3>' +
              '<p class="text-sm opacity-90">' +
-             'Fill out the form and click "' + this.getButtonText(magnet) + '" to see your personalized results.' +
+             'Fill out the form to see your personalized results.' +
              '</p>' +
              '</div>' +
              '</div>';
@@ -1698,7 +1734,7 @@ class MagnetWidget extends HTMLElement {
     if (!this.values || Object.keys(this.values).length === 0) return '';
     
     let summaryHtml = '<div class="space-y-3 mb-6">' +
-                      '<h4 class="text-lg font-semibold mb-3">Your Inputs</h4>';
+                      '<h4 class="text-lg font-semibold mb-3" style="color: #FFFFFF;">Your Inputs</h4>';
     
     Object.entries(this.values).forEach(([key, value]) => {
       const field = magnet.fields.find(f => f.id === key);
@@ -1707,33 +1743,33 @@ class MagnetWidget extends HTMLElement {
       // Handle different value types
       if (Array.isArray(value) && value.length > 0) {
         summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
-                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
-                      '<span class="text-sm opacity-90">' +
+                      '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90" style="color: #FFFFFF;">' +
                       value.length + ' selected: ' + value.join(', ') +
                       '</span>' +
                       '</div>';
       } else if (Array.isArray(value) && value.length === 0) {
         summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
-                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
-                      '<span class="text-sm opacity-90 text-gray-400">None selected</span>' +
+                      '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90" style="color: #FFFFFF;">None selected</span>' +
                       '</div>';
       } else if (typeof value === 'number') {
         const unitText = field.unit ? ' ' + field.unit : '';
         summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
-                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
-                      '<span class="text-sm opacity-90">' +
-                      value + unitText +
+                      '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90" style="color: #FFFFFF;">' +
+                      (typeof value === 'number' ? value.toFixed(2) : value) + unitText +
                       '</span>' +
                       '</div>';
       } else if (typeof value === 'string' && value.trim() !== '') {
         summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
-                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
-                      '<span class="text-sm opacity-90">' + value + '</span>' +
+                      '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90" style="color: #FFFFFF;">' + value + '</span>' +
                       '</div>';
       } else if (typeof value === 'string' && value.trim() === '') {
         summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
-                      '<span class="text-sm opacity-75">' + field.label + '</span>' +
-                      '<span class="text-sm opacity-90 text-gray-400">Not provided</span>' +
+                      '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                      '<span class="text-sm opacity-90" style="color: #FFFFFF;">Not provided</span>' +
                       '</div>';
       }
     });
@@ -1765,32 +1801,15 @@ class MagnetWidget extends HTMLElement {
                           "Continue";
     
     return '<div class="text-center">' +
-           '<h4 class="text-lg font-semibold mb-2">' + ctaTitle + '</h4>' +
-           '<p class="text-sm opacity-90 mb-4">' + ctaDescription + '</p>' +
-           '<button class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">' +
-           ctaButtonText +
-           '</button>' +
+           '<h4 class="text-lg font-semibold mb-2" style="color: #FFFFFF;">' + ctaTitle + '</h4>' +
+           '<p class="text-sm opacity-90 mb-4" style="color: #FFFFFF;">' + ctaDescription + '</p>' +
+                       '<button  style="border: 1px solid black;" class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer hover-scale">' +
+            ctaButtonText +
+            '</button>' +
            '</div>';
   }
 
-  getButtonText(magnet) {
-    switch (magnet.type) {
-      case "calculator":
-        return "Calculate";
-      case "quiz":
-        return "Get Results";
-      case "checklist":
-        return "Check Progress";
-      case "assessment":
-        return "View Assessment";
-      case "document":
-        return "Generate Document";
-      case "interactive":
-        return "Get Recommendation";
-      default:
-        return "Calculate";
-    }
-  }
+
 }
 
 customElements.define('magnet-widget', MagnetWidget);

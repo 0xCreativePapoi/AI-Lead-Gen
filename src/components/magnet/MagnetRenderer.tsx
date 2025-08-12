@@ -452,12 +452,23 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       console.log('Magnet object:', magnet);
       console.log('Magnet ID exists:', !!magnetId);
       console.log('Magnet keys:', Object.keys(magnet));
+      console.log('Magnet ID type:', typeof magnetId);
       
       // Allow leads for any magnet ID (customized or template)
       // The backend will handle creating temporary magnet records if needed
       
+      let finalMagnetId = magnetId;
+      
+      // For standalone magnets, we'll use a generated ID that the backend can handle
+      if (magnetId === 'unknown_magnet') {
+        // Generate a unique identifier for this standalone magnet
+        const standaloneId = `standalone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        console.log('Generated standalone magnet ID:', standaloneId);
+        finalMagnetId = standaloneId;
+      }
+      
       const requestData = {
-        magnetId: magnetId,
+        magnetId: finalMagnetId,
         data: {
           inputs: leadFormData,
           formId: selectedForm.id,
@@ -473,6 +484,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       
       // Use absolute URL to ensure it works with ngrok
       const baseUrl = window.location.origin;
+      console.log('Base URL for API call:', baseUrl);
       const response = await fetch(`${baseUrl}/api/leads`, {
         method: 'POST',
         headers: {
@@ -482,9 +494,19 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch (parseError) {
+          console.error('Failed to parse error response:', parseError);
+          errorData = { error: 'Failed to parse error response' };
+        }
+        
         console.error('API Error Response:', errorData);
-        throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || 'Unknown error'}`);
+        console.error('Response status:', response.status);
+        console.error('Response status text:', response.statusText);
+        
+        throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
       }
 
       // Submit lead data to parent component
