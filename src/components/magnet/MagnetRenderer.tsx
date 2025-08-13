@@ -31,6 +31,7 @@ interface MagnetConfig {
   styling: MagnetStyling;
   gatingStrategy?: GatingStrategy;
   leadForms?: LeadForm[];
+  userId?: string; // Add userId property for standalone magnets
 }
 
 interface MagnetField {
@@ -464,6 +465,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       
       const requestData = {
         magnetId: finalMagnetId,
+        userId: magnet.userId || null, // Pass the magnet's userId if available
         data: {
           inputs: leadFormData,
           formId: selectedForm.id,
@@ -540,8 +542,26 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       
       magnet.logic.forEach((logic) => {
         try {
-          // Create a safe evaluation context
+          // Create a safe evaluation context with field ID mapping
           const context = { ...values };
+          
+          // Map field labels to field IDs for better logic evaluation
+          magnet.fields.forEach(field => {
+            if (values[field.id] !== undefined) {
+              // Add both the field ID and a sanitized version for logic evaluation
+              const sanitizedId = field.id.replace(/[^a-zA-Z0-9_]/g, '_');
+              context[sanitizedId] = values[field.id];
+              
+              // Also add common field name variations
+              if (field.label) {
+                const sanitizedLabel = field.label.toLowerCase().replace(/[^a-zA-Z0-9_]/g, '_');
+                context[sanitizedLabel] = values[field.id];
+              }
+            }
+          });
+          
+          console.log('Evaluation context:', context);
+          console.log('Logic condition:', logic.condition);
           
           // Replace field references in condition
           let condition = logic.condition;
@@ -550,10 +570,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             condition = condition.replace(regex, JSON.stringify(context[fieldId]));
           });
           
+          console.log('Processed condition:', condition);
+          
           // Evaluate condition safely
           let conditionResult = false;
           try {
             conditionResult = eval(condition);
+            console.log('Condition result:', conditionResult);
           } catch (e) {
             console.warn("Error evaluating condition:", condition, e);
           }
@@ -569,8 +592,11 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 calculation = calculation.replace(regex, JSON.stringify(context[fieldId]));
               });
               
+              console.log('Processed calculation:', calculation);
+              
               try {
                 calculatedResult = eval(calculation);
+                console.log('Calculation result:', calculatedResult);
               } catch (e) {
                 console.warn("Error evaluating calculation:", calculation, e);
               }

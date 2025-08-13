@@ -252,7 +252,7 @@ class MagnetWidget extends HTMLElement {
          .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form input,
          .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form select,
          .grid.grid-cols-1.lg-grid-cols-2 > div:last-child .bg-white.dark-bg-gray-900.rounded-2xl.shadow-theme-xs.p-8 #lead-form textarea {
-           color: #1F2937 !important; /* Dark text in form inputs for readability */
+           color:#727272 !important; /* Dark text in form inputs for readability */
          }
          
          /* Button text should be white for consistency */
@@ -837,7 +837,7 @@ class MagnetWidget extends HTMLElement {
     // Determine button text and behavior based on gating strategy
     const isGateBefore = magnet.gatingStrategy?.type === "gate-before";
     const buttonText = isGateBefore ? "Access Calculator" : "🔓 Unlock Results";
-    const buttonColor = isGateBefore ? (magnet.styling?.primaryColor || "#3B82F6") : (styling.textColor || "#FFFFFF");
+    const buttonColor = isGateBefore ? (magnet.styling?.primaryColor || "#3B82F6") : ("#1F2937");
     
     return \`
       <form class="space-y-4 max-w-md mx-auto" id="lead-form">
@@ -856,7 +856,7 @@ class MagnetWidget extends HTMLElement {
               style="
                 border: 1px solid \${styling.primaryColor};
                 background-color: \${styling.backgroundColor};
-                color: \${styling.textColor}
+                color: #ffffff
               "
             />
           </div>
