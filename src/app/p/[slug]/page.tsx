@@ -20,6 +20,7 @@ interface MagnetConfig {
 export default function StandaloneMagnetPage() {
   const params = useParams();
   const [magnet, setMagnet] = useState<MagnetConfig | null>(null);
+  const [magnetData, setMagnetData] = useState<any>(null); // Store the full magnet data
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,6 +93,9 @@ export default function StandaloneMagnetPage() {
           console.log("API response:", response.data);
           const magnetData = response.data.magnet;
           
+          // Store the full magnet data for userId access
+          setMagnetData(magnetData);
+          
           // Use the customized config if available, otherwise use the original content
           const magnetConfig = magnetData.content || magnetData.config;
           console.log("Magnet config loaded:", magnetConfig);
@@ -153,6 +157,8 @@ export default function StandaloneMagnetPage() {
           <MagnetRenderer
             magnet={{
               ...magnet,
+              id: magnetData?.id, // Include the original magnet ID
+              userId: magnetData?.userId, // Include the userId from the magnet data
               gatingStrategy: magnet.gatingStrategy,
               leadForms: magnet.leadForms || sampleLeadForms
             }}

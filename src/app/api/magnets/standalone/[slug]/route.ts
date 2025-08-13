@@ -110,6 +110,7 @@ export async function GET(
         },
         published: magnet.published,
         createdAt: magnet.createdAt,
+        userId: magnet.userId, // Include the userId
         user: (magnet as any).user
       }
     });
