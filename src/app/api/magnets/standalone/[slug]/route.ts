@@ -5,9 +5,11 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const { slug } = await params;
   try {
+
     const { slug } = await params;
-    console.log("Fetching standalone magnet with slug:", slug);
+
     
     // First, try to find by exact slug match (for backward compatibility)
     let magnet = await prisma.magnet.findFirst({
