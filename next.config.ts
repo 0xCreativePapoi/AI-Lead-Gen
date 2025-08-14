@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
 
+  // Better handling of route groups and client components
+  experimental: {
+    optimizePackageImports: ['@clerk/nextjs'],
+  },
+
   webpack(config) {
     config.module.rules.push({
       test: /\.svg$/,
