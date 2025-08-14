@@ -16,6 +16,12 @@ interface UserMagnet {
   content: any;
   originalTemplateId: string;
   createdAt: string;
+  magnetInfo?: {
+    id: string;
+    published: boolean;
+    publishedAt: string | null;
+    publishData: any;
+  } | null;
 }
 
 export default function MyMagnetsPage() {
@@ -23,6 +29,8 @@ export default function MyMagnetsPage() {
   const router = useRouter();
   const [userMagnets, setUserMagnets] = useState<UserMagnet[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showPublishedLinks, setShowPublishedLinks] = useState(false);
+  const [selectedMagnet, setSelectedMagnet] = useState<UserMagnet | null>(null);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -45,6 +53,14 @@ export default function MyMagnetsPage() {
 
     fetchUserMagnets();
   }, [isLoaded, isSignedIn, router]);
+
+  const handleShowPublishedLinks = (magnet: UserMagnet) => {
+    console.log("Magnet data for published links:", magnet);
+    console.log("Magnet info:", magnet.magnetInfo);
+    console.log("Publish data:", magnet.magnetInfo?.publishData);
+    setSelectedMagnet(magnet);
+    setShowPublishedLinks(true);
+  };
 
   if (!isLoaded) {
     return (
@@ -79,9 +95,11 @@ export default function MyMagnetsPage() {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">My Magnets</h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Your customized magnets and templates. Each magnet is unique to you and won't affect the original templates.
+            Your customized magnets and templates. Click "Published Links" to get standalone page and embed code for published magnets.
           </p>
         </div>
+
+        
 
         {/* Magnets Grid */}
         {userMagnets.length > 0 ? (
@@ -109,7 +127,13 @@ export default function MyMagnetsPage() {
                 <div className="flex flex-col flex-1 p-6 gap-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{magnet.name}</h3>
-                    <span className="px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">Customized</span>
+                    <div className="flex gap-2">
+                      {magnet.magnetInfo?.published ? (
+                        <span className="px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">✅&nbsp;Published</span>
+                      ) : (
+                        <span className="px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">⏳ Draft</span>
+                      )}
+                    </div>
                   </div>
                   
                   <p className="text-gray-600 dark:text-gray-300 text-sm flex-1">{magnet.description}</p>
@@ -139,12 +163,15 @@ export default function MyMagnetsPage() {
                         Edit
                       </Button>
                     </Link>
-                    <Link href={`/template/${magnet.originalTemplateId}`} className="flex-1">
-                      <Button variant="primary" className="w-full flex items-center justify-center gap-2">
-                        <DownloadIcon className="w-6 h-5" />
-                        View Original
-                      </Button>
-                    </Link>
+                    <Button 
+                      variant="primary" 
+                      className="flex-1 w-full flex items-center justify-center gap-2"
+                      onClick={() => handleShowPublishedLinks(magnet)}
+                      disabled={!magnet.magnetInfo?.published}
+                    >
+                      🔗
+                      {magnet.magnetInfo?.published ? 'Published Links' : 'Not Published'}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -161,6 +188,154 @@ export default function MyMagnetsPage() {
             <Link href="/templates">
               <Button variant="primary" size="md">Browse Templates</Button>
             </Link>
+          </div>
+        )}
+
+        {/* Published Links Modal */}
+        {showPublishedLinks && selectedMagnet && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-800">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    Published Links
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    {selectedMagnet.name}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowPublishedLinks(false)}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="p-6">
+                {/* Debug Info - Remove this after testing */}
+                {/* <div className="mb-6 p-4 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-300 dark:border-gray-600">
+                  <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Debug Info:</h4>
+                  <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                    <div>Published: {String(selectedMagnet.magnetInfo?.published)}</div>
+                    <div>Published At: {selectedMagnet.magnetInfo?.publishedAt || 'null'}</div>
+                    <div>Publish Data: {JSON.stringify(selectedMagnet.magnetInfo?.publishData, null, 2)}</div>
+                  </div>
+                </div> */}
+
+                {selectedMagnet.magnetInfo?.published ? (
+                  <div className="space-y-6">
+                    {/* Standalone Page Link */}
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        🌐 Standalone Page
+                      </h3>
+                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-sm text-gray-600 dark:text-gray-400">URL:</span>
+                          <span className="text-sm font-mono text-gray-900 dark:text-white">
+                            {selectedMagnet.magnetInfo.publishData?.standaloneUrl || 'Not available'}
+                          </span>
+                        </div>
+                        {selectedMagnet.magnetInfo.publishData?.standaloneUrl && (
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open(selectedMagnet.magnetInfo!.publishData.standaloneUrl, '_blank')}
+                              className="flex items-center gap-2"
+                            >
+                              🔗 Open Link
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(selectedMagnet.magnetInfo!.publishData.standaloneUrl);
+                                // You could add a toast notification here
+                              }}
+                              className="flex items-center gap-2"
+                            >
+                              📋 Copy URL
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Embed Code */}
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        &lt;/&gt; Embed Code
+                      </h3>
+                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                        <div className="mb-3">
+                          <span className="text-sm text-gray-600 dark:text-gray-400">HTML Code:</span>
+                        </div>
+                        <div className="bg-gray-900 text-green-400 p-3 rounded font-mono text-xs overflow-x-auto">
+                          {selectedMagnet.magnetInfo.publishData?.embedCode || 'Not available'}
+                        </div>
+                        {selectedMagnet.magnetInfo.publishData?.embedCode && (
+                          <div className="mt-3">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(selectedMagnet.magnetInfo!.publishData.embedCode);
+                                // You could add a toast notification here
+                              }}
+                              className="flex items-center justify-center gap-2 w-full"
+                            >
+                              📋 Copy Embed Code
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Publish Info */}
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+                      <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
+                        <span>✅</span>
+                        <span className="text-sm">
+                          Published on {selectedMagnet.magnetInfo.publishedAt ? 
+                            new Date(selectedMagnet.magnetInfo.publishedAt).toLocaleDateString() : 
+                            'Unknown date'
+                          }
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="text-4xl mb-4">📝</div>
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                      Not Published Yet
+                    </h3>
+                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                      This magnet hasn't been published yet. Publish it to get standalone page and embed code links.
+                    </p>
+                    <Link href={`/magnet/${selectedMagnet.originalTemplateId}`}>
+                      <Button variant="primary">
+                        🚀 Publish Magnet
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-800">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowPublishedLinks(false)}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </div>

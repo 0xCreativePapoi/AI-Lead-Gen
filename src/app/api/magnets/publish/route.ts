@@ -42,14 +42,14 @@ export async function POST(request: Request) {
     const publishData = {
       magnetId,
       publishingOption,
-      urls: {} as any,
+      standaloneUrl: "",
       embedCode: "",
       isPublished: true
     };
     
     // Generate standalone URL
     if (publishingOption === "standalone" || publishingOption === "both") {
-      publishData.urls.standalone = `${baseUrl}/magnet/${magnetSlug}`;
+      publishData.standaloneUrl = `${baseUrl}/magnet/${magnetSlug}`;
     }
     
     // Generate embed code

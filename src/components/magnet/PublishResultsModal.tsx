@@ -9,9 +9,7 @@ interface PublishResultsModalProps {
   publishData: {
     magnetId: string;
     publishingOption: string;
-    urls: {
-      standalone?: string;
-    };
+    standaloneUrl: string;
     embedCode: string;
     isPublished: boolean;
   };
@@ -77,7 +75,7 @@ export default function PublishResultsModal({
           </div>
 
           {/* Standalone URL */}
-          {publishData.urls.standalone && (
+          {publishData.standaloneUrl && (
             <div className="space-y-3">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                 🌐 Standalone Page URL
@@ -86,13 +84,13 @@ export default function PublishResultsModal({
                 <div className="flex items-center gap-3">
                   <input
                     type="text"
-                    value={publishData.urls.standalone}
+                    value={publishData.standaloneUrl}
                     readOnly
                     className="flex-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white"
                   />
                   <Button
                     variant="outline"
-                    onClick={() => copyToClipboard(publishData.urls.standalone!, "url")}
+                    onClick={() => copyToClipboard(publishData.standaloneUrl!, "url")}
                     className="flex items-center gap-2"
                   >
                     {copiedItem === "url" ? "✅ Copied!" : "📋 Copy"}
@@ -100,7 +98,7 @@ export default function PublishResultsModal({
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                   Share this URL directly with your audience
-                  {publishData.urls.standalone.includes('localhost') && (
+                  {publishData.standaloneUrl.includes('localhost') && (
                     <span className="block text-yellow-600 dark:text-yellow-400 mt-1">
                       ⚠️ This is a localhost URL. For production, you'll need to update your domain.
                     </span>
@@ -154,7 +152,7 @@ export default function PublishResultsModal({
               <p><strong>Standalone URL:</strong> Share this link directly with your audience</p>
               <p><strong>Embed Code:</strong> Add this code to your website, blog, or landing page</p>
               <p><strong>Lead Capture:</strong> All form submissions will be saved to your dashboard</p>
-              {(publishData.urls.standalone?.includes('localhost') || publishData.embedCode?.includes('localhost')) && (
+              {(publishData.standaloneUrl?.includes('localhost') || publishData.embedCode?.includes('localhost')) && (
                 <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                   <p className="text-yellow-800 dark:text-yellow-200 text-xs">
                     <strong>Development Mode:</strong> These URLs are for local development. 

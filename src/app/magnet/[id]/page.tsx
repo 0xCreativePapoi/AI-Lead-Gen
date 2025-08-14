@@ -40,7 +40,7 @@ export default function UserMagnetCustomizationPage() {
   const [originalMagnet, setOriginalMagnet] = useState<MagnetConfig | null>(null);
   const [customizedMagnet, setCustomizedMagnet] = useState<MagnetConfig | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [showCustomization, setShowCustomization] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
@@ -183,45 +183,7 @@ export default function UserMagnetCustomizationPage() {
     }
   }, [params.id, isLoaded, isSignedIn, router]);
 
-  const handleSaveCustomization = async () => {
-    if (!customizedMagnet) return;
-    
-    setSaving(true);
-    try {
-      const requestData = {
-        name: customizedMagnet.title || "Customized Magnet",
-        description: customizedMagnet.description || "Customized version of the template",
-        type: customizedMagnet.type,
-        content: customizedMagnet,
-        originalTemplateId: params.id
-      };
-      
-      console.log("Sending data to API:", requestData);
-      
-      const response = await axios.post("/api/user-magnets", requestData);
-      
-      console.log("Customized magnet saved successfully:", response.data);
-      
-      // Update the customizedMagnet with the real database ID
-      if (response.data.magnetId) {
-        setCustomizedMagnet({
-          ...customizedMagnet,
-          id: response.data.magnetId
-        });
-        console.log("Updated magnet ID to:", response.data.magnetId);
-      }
-      
-      setShowCustomization(false);
-    } catch (error: any) {
-      console.error("Error saving customized magnet:", error);
-      if (error.response) {
-        console.error("Response data:", error.response.data);
-        console.error("Response status:", error.response.status);
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
+
 
   const handleAIGeneration = async () => {
     if (!aiPrompt.trim() || !customizedMagnet) return;
@@ -288,19 +250,19 @@ export default function UserMagnetCustomizationPage() {
     }
   };
 
-  const handlePublish = async (publishingOption: string, customUrl?: string) => {
-    console.log("Publishing magnet:", { publishingOption, customUrl });
+    const handlePublish = async (publishingOption: string) => {
+    console.log("Publishing magnet:", { publishingOption });
     
-    if (!customizedMagnet?.id) {
+    if (!customizedMagnet) {
       setNotification({
         type: "error",
         title: "Cannot Publish",
-        message: "Please save your magnet customization first before publishing.",
+        message: "No customized magnet found. Please customize the template first.",
         isVisible: true
       });
       return;
     }
-
+    
     // Check if lead gating is configured
     if (gatingStrategy.type !== "no-gate" && !gatingStrategy.leadFormId) {
       setNotification({
@@ -313,10 +275,38 @@ export default function UserMagnetCustomizationPage() {
     }
     
     try {
+      // First, save the magnet to user-magnets (this is when it gets saved to my-magnets)
+      const completeMagnetConfig = {
+        ...customizedMagnet,
+        id: customizedMagnet.id || `magnet-${Date.now()}`,
+        gatingStrategy: gatingStrategy,
+        leadForms: sampleLeadForms
+      };
+      
+      const requestData = {
+        name: customizedMagnet.title || "Customized Magnet",
+        description: customizedMagnet.description || "Customized version of the template",
+        type: customizedMagnet.type,
+        content: completeMagnetConfig,
+        originalTemplateId: params.id
+      };
+      
+      console.log("Saving magnet to user-magnets before publishing:", requestData);
+      
+      const saveResponse = await axios.post("/api/user-magnets", requestData);
+      console.log("Magnet saved to user-magnets:", saveResponse.data);
+      
+      // Update the customizedMagnet with the real database ID
+      if (saveResponse.data.magnetId) {
+        const updatedMagnetConfig = { ...completeMagnetConfig, id: saveResponse.data.magnetId };
+        setCustomizedMagnet(updatedMagnetConfig);
+        console.log("Updated magnet ID to:", saveResponse.data.magnetId);
+      }
+      
+      // Now publish the magnet
       const response = await axios.post("/api/publish-magnet", {
-        magnetId: customizedMagnet.id,
-        publishingOption,
-        customUrl
+        magnetId: saveResponse.data.magnetId || customizedMagnet.id,
+        publishingOption
       });
       
       const { publishData: apiPublishData } = response.data;
@@ -325,6 +315,13 @@ export default function UserMagnetCustomizationPage() {
       setPublishData(apiPublishData);
       setShowPublishModal(false);
       setShowPublishResultsModal(true);
+      
+      setNotification({
+        type: "success",
+        title: "Magnet Published Successfully",
+        message: "✅ Your magnet has been saved to My Magnets and published!",
+        isVisible: true
+      });
       
     } catch (error: any) {
       console.error("Error publishing magnet:", error);
@@ -358,54 +355,30 @@ export default function UserMagnetCustomizationPage() {
       console.log("Gating strategy type:", gatingStrategy.type);
       console.log("Lead form ID:", gatingStrategy.leadFormId);
       
-      // Save the complete magnet configuration with gating strategy
+      // Update the customizedMagnet with gating strategy (but don't save to database yet)
       const completeMagnetConfig = {
         ...customizedMagnet,
-        id: customizedMagnet?.id || `magnet-${Date.now()}`, // Ensure proper magnet ID
         gatingStrategy: gatingStrategy,
         leadForms: sampleLeadForms
       };
       
-      console.log("Complete magnet config:", completeMagnetConfig);
-      console.log("Gating strategy in config:", completeMagnetConfig.gatingStrategy);
+      console.log("Updated magnet config with gating strategy:", completeMagnetConfig);
       
       setCustomizedMagnet(completeMagnetConfig);
-      
-      const requestData = {
-        name: customizedMagnet.title || "Customized Magnet",
-        description: customizedMagnet.description || "Customized version of the template",
-        type: customizedMagnet.type,
-        content: completeMagnetConfig,
-        originalTemplateId: params.id
-      };
-      
-      console.log("Saving gating strategy to API:", requestData);
-      console.log("Gating strategy in request data:", requestData.content.gatingStrategy);
-      
-      const response = await axios.post("/api/user-magnets", requestData);
-      
-      console.log("Gating strategy saved successfully:", response.data);
-      
-      // Update the customizedMagnet with the real database ID
-      if (response.data.magnetId) {
-        const updatedMagnetConfig = { ...completeMagnetConfig, id: response.data.magnetId };
-        setCustomizedMagnet(updatedMagnetConfig);
-        console.log("Updated magnet ID to:", response.data.magnetId);
-      }
       
       setShowGatingSettings(false);
       setNotification({
         type: "success",
-        title: "Lead Capture Settings Saved",
-        message: "✅ Lead capture settings saved successfully!",
+        title: "Lead Capture Settings Updated",
+        message: "✅ Lead capture settings updated successfully! Your changes will be saved when you publish the magnet.",
         isVisible: true
       });
     } catch (error: any) {
-      console.error("Error saving gating strategy:", error);
+      console.error("Error updating gating strategy:", error);
       setNotification({
         type: "error",
-        title: "Save Failed",
-        message: "❌ Failed to save lead capture settings. Please try again.",
+        title: "Update Failed",
+        message: "❌ Failed to update lead capture settings. Please try again.",
         isVisible: true
       });
     }
@@ -466,7 +439,7 @@ export default function UserMagnetCustomizationPage() {
                 {customizedMagnet.title}
               </h1>
               <p className="text-gray-600 dark:text-gray-400">
-                Customize this template to match your brand
+                Customize this template and publish to save it to My Magnets
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -630,24 +603,14 @@ export default function UserMagnetCustomizationPage() {
                     </div>
                   </div>
 
-                  {/* Save/Cancel Buttons */}
-                  <div className="flex gap-2 mt-6">
-                    <Button
-                      variant="primary"
-                      onClick={handleSaveCustomization}
-                      disabled={saving}
-                      className="flex-1 flex items-center justify-center gap-2"
-                    >
-                      💾
-                      {saving ? "Saving..." : "Save Changes"}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowCustomization(false)}
-                      className="flex-1"
-                    >
-                      Cancel
-                    </Button>
+                  {/* Info Message */}
+                  <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg">
+                    <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
+                      <span>💡</span>
+                      <span className="text-sm">
+                        Your changes are automatically saved when you publish the magnet. No need to save manually!
+                      </span>
+                    </div>
                   </div>
 
                 </div>
@@ -747,8 +710,8 @@ export default function UserMagnetCustomizationPage() {
                       onClick={handleSaveGatingStrategy}
                       className="flex-1 flex items-center justify-center gap-2"
                     >
-                      💾
-                      Save Settings
+                      ✅
+                      Update Settings
                     </Button>
                     <Button
                       variant="outline"

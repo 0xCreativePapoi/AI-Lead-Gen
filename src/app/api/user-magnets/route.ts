@@ -219,13 +219,54 @@ export async function GET(request: Request) {
       
       return NextResponse.json({ userMagnet, magnetId });
     } else {
-      // Get all user magnets
+      // Get all user magnets with their corresponding Magnet records for publish info
       const userMagnets = await prisma.userMagnet.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: "desc" }
       });
       
-      return NextResponse.json({ userMagnets });
+      // For each user magnet, find the corresponding Magnet record to get publish info
+      const userMagnetsWithPublishInfo = await Promise.all(
+        userMagnets.map(async (userMagnet) => {
+          // Find the template to get its UUID
+          const template = await prisma.template.findFirst({
+            where: { 
+              OR: [
+                { id: userMagnet.originalTemplateId },
+                { name: userMagnet.originalTemplateId }
+              ]
+            }
+          });
+          
+          let magnetInfo = null;
+          if (template) {
+            // Find the Magnet record
+            const magnet = await prisma.magnet.findFirst({
+              where: { 
+                userId: user.id, 
+                templateId: template.id 
+              }
+            });
+            
+            if (magnet) {
+              magnetInfo = {
+                id: magnet.id,
+                published: magnet.published,
+                publishedAt: magnet.publishedAt,
+                publishData: magnet.publishData
+              };
+            }
+          }
+          
+          return {
+            ...userMagnet,
+            magnetInfo
+          };
+        })
+      );
+      
+      console.log("Returning user magnets with publish info:", userMagnetsWithPublishInfo);
+      return NextResponse.json({ userMagnets: userMagnetsWithPublishInfo });
     }
   } catch (err) {
     console.error("API error:", err);
