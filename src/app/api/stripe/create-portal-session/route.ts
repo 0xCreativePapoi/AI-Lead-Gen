@@ -30,6 +30,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });
     }
     
+    if (!stripe) {
+      return NextResponse.json({ error: "Stripe not configured" }, { status: 500 });
+    }
+    
     // Create portal session
     const session = await stripe.billingPortal.sessions.create({
       customer: customerId,

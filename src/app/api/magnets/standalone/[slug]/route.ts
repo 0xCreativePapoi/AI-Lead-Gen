@@ -3,15 +3,16 @@ import prisma from "@/lib/prisma";
 
 export async function GET(
   request: Request,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
+  const { slug } = await params;
   try {
-    console.log("Fetching standalone magnet with slug:", params.slug);
+    console.log("Fetching standalone magnet with slug:", slug);
     
     // First, try to find by exact slug match (for backward compatibility)
     let magnet = await prisma.magnet.findFirst({
       where: {
-        name: { equals: params.slug, mode: 'insensitive' },
+        name: { equals: slug, mode: 'insensitive' },
         published: true
       },
       include: {
@@ -27,7 +28,7 @@ export async function GET(
     
     // If not found, try parsing the slug for user ID
     if (!magnet) {
-      const slugParts = params.slug.split('-');
+      const slugParts = slug.split('-');
       if (slugParts.length > 1) {
         const userIDPart = slugParts[slugParts.length - 1];
         const baseName = slugParts.slice(0, -1).join('-');
@@ -67,7 +68,7 @@ export async function GET(
     console.log("Database query result:", magnet ? "Found" : "Not found");
     
     if (!magnet) {
-      console.log("Magnet not found for slug:", params.slug);
+      console.log("Magnet not found for slug:", slug);
       console.log("Available magnets in database:");
       const allMagnets = await prisma.magnet.findMany({
         include: {
