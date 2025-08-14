@@ -8,6 +8,7 @@ import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { useEffect } from "react";
+import Notification from "@/components/ui/Notification";
 
 interface MagnetConfig {
   id: string;
@@ -68,6 +69,17 @@ export default function CreateMagnetPage() {
   const [isTesting, setIsTesting] = useState(false);
   const [testValues, setTestValues] = useState<Record<string, any>>({});
   const [testResult, setTestResult] = useState<any>(null);
+  const [notification, setNotification] = useState<{
+    type: "warning" | "success" | "error" | "info";
+    title: string;
+    message: string;
+    isVisible: boolean;
+  }>({
+    type: "info",
+    title: "",
+    message: "",
+    isVisible: false
+  });
 
   // Sample prompts for each magnet type
   const samplePrompts = {
@@ -150,7 +162,12 @@ export default function CreateMagnetPage() {
       console.log("Logic Rules:", response.data.magnet.logic);
     } catch (error) {
       console.error("Error generating magnet:", error);
-      alert("Error generating magnet. Please try again.");
+      setNotification({
+        type: "error",
+        title: "Generation Failed",
+        message: "❌ Error generating magnet. Please try again.",
+        isVisible: true
+      });
     } finally {
       setIsGenerating(false);
     }
@@ -252,11 +269,23 @@ export default function CreateMagnetPage() {
         isPublic: false
       });
       
-      alert("Magnet saved successfully! Redirecting to magnets page...");
-      router.push("/admin/magnets");
+      setNotification({
+        type: "success",
+        title: "Magnet Saved",
+        message: "✅ Magnet saved successfully! Redirecting to magnets page...",
+        isVisible: true
+      });
+      setTimeout(() => {
+        router.push("/admin/magnets");
+      }, 2000);
     } catch (error) {
       console.error("Error saving magnet:", error);
-      alert("Error saving magnet. Please try again.");
+      setNotification({
+        type: "error",
+        title: "Save Failed",
+        message: "❌ Error saving magnet. Please try again.",
+        isVisible: true
+      });
     }
   };
 
@@ -578,6 +607,15 @@ export default function CreateMagnetPage() {
             </div>
           </div>
         </div>
+
+        {/* Notification */}
+        <Notification
+          type={notification.type}
+          title={notification.title}
+          message={notification.message}
+          isVisible={notification.isVisible}
+          onClose={() => setNotification(prev => ({ ...prev, isVisible: false }))}
+        />
       </div>
     </div>
   );
