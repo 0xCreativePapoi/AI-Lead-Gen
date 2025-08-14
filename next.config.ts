@@ -6,7 +6,6 @@ const nextConfig: NextConfig = {
     // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
-  /* config options here */
   webpack(config) {
     config.module.rules.push({
       test: /\.svg$/,
