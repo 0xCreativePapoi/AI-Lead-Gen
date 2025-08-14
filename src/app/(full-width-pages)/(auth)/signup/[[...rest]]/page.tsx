@@ -1,5 +1,5 @@
-import { SignUp } from "@clerk/nextjs";
+import SignUpForm from "@/components/auth/SignUpForm";
 
 export default function SignUpPage() {
-  return <SignUp />;
+  return <SignUpForm />;
 }

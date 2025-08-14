@@ -1,9 +1,8 @@
 "use client";
-import { SignIn } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
-import axios from "axios";
+import SignInForm from "@/components/auth/SignInForm";
 
 export default function SignInPage() {
   const { isSignedIn, isLoaded } = useUser();
@@ -17,5 +16,5 @@ export default function SignInPage() {
     }
   }, [isSignedIn, isLoaded, router]);
 
-  return <SignIn />;
+  return <SignInForm />;
 }

@@ -6,6 +6,7 @@ import axios from "axios";
 import Button from "@/components/ui/button/Button";
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import Badge from "@/components/ui/badge/Badge";
+import Notification from "@/components/ui/Notification";
 
 interface User {
   id: string;
@@ -19,12 +20,23 @@ interface User {
 
 
 export default function AdminUserManagementPage() {
-  const { isLoaded, isSignedIn } = useUser();
+  const { isLoaded, isSignedIn, user: currentUser } = useUser();
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [notification, setNotification] = useState<{
+    type: "warning" | "success" | "error" | "info";
+    title: string;
+    message: string;
+    isVisible: boolean;
+  }>({
+    type: "info",
+    title: "",
+    message: "",
+    isVisible: false
+  });
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -97,8 +109,56 @@ export default function AdminUserManagementPage() {
       setUsers(prev => prev.map(user => 
         user.id === userId ? { ...user, role: newRole } : user
       ));
+      setNotification({
+        type: "success",
+        title: "Role Updated",
+        message: `✅ User role updated to ${newRole} successfully!`,
+        isVisible: true
+      });
     } catch (error) {
-      console.error("Failed to update user role:", error);
+      console.error("Error updating user role:", error);
+      setNotification({
+        type: "error",
+        title: "Update Failed",
+        message: "❌ Error updating user role. Please try again.",
+        isVisible: true
+      });
+    }
+  };
+
+  const handleDeleteUser = async (userId: string, userName: string) => {
+    // Prevent deleting own account
+    if (userId === users.find(u => u.email === currentUser?.emailAddresses[0]?.emailAddress)?.id) {
+      setNotification({
+        type: "warning",
+        title: "Cannot Delete Own Account",
+        message: "⚠️ You cannot delete your own account for security reasons.",
+        isVisible: true
+      });
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to delete user "${userName}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      await axios.delete(`/api/users?id=${userId}`);
+      setUsers(prev => prev.filter(user => user.id !== userId));
+      setNotification({
+        type: "success",
+        title: "User Deleted",
+        message: `✅ User "${userName}" deleted successfully!`,
+        isVisible: true
+      });
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      setNotification({
+        type: "error",
+        title: "Delete Failed",
+        message: "❌ Error deleting user. Please try again.",
+        isVisible: true
+      });
     }
   };
 
@@ -200,8 +260,20 @@ export default function AdminUserManagementPage() {
                 </TableCell>
                 <TableCell className="px-6 py-4">
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm">Edit</Button>
-                    <Button variant="outline" size="sm">Delete</Button>
+                    {user.email === currentUser?.emailAddresses[0]?.emailAddress ? (
+                      <span className="px-2 py-1 text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400 rounded-full">
+                        Current User
+                      </span>
+                    ) : (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleDeleteUser(user.id, user.name)}
+                        className="text-red-600 border-red-300 hover:bg-red-50 dark:text-red-400 dark:border-red-700 dark:hover:bg-red-900/20"
+                      >
+                        🗑️ Delete
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
@@ -209,6 +281,15 @@ export default function AdminUserManagementPage() {
           </TableBody>
         </Table>
       </div>
+
+      {/* Notification */}
+      <Notification
+        type={notification.type}
+        title={notification.title}
+        message={notification.message}
+        isVisible={notification.isVisible}
+        onClose={() => setNotification(prev => ({ ...prev, isVisible: false }))}
+      />
     </div>
   );
 } 

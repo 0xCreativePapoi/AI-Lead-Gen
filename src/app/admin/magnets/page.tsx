@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import Button from "@/components/ui/button/Button";
 import Link from "next/link";
+import Notification from "@/components/ui/Notification";
 
 interface Template {
   id: string;
@@ -29,6 +30,17 @@ export default function MagnetsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const [notification, setNotification] = useState<{
+    type: "warning" | "success" | "error" | "info";
+    title: string;
+    message: string;
+    isVisible: boolean;
+  }>({
+    type: "info",
+    title: "",
+    message: "",
+    isVisible: false
+  });
 
   useEffect(() => {
     if (isSignedIn && isLoaded) {
@@ -64,9 +76,20 @@ export default function MagnetsPage() {
     try {
       await axios.delete(`/api/templates/${id}`);
       setTemplates(templates.filter(t => t.id !== id));
+      setNotification({
+        type: "success",
+        title: "Template Deleted",
+        message: "✅ Template deleted successfully!",
+        isVisible: true
+      });
     } catch (error) {
       console.error("Error deleting template:", error);
-      alert("Error deleting template");
+      setNotification({
+        type: "error",
+        title: "Delete Failed",
+        message: "❌ Error deleting template. Please try again.",
+        isVisible: true
+      });
     }
   };
 
@@ -78,9 +101,20 @@ export default function MagnetsPage() {
       setTemplates(templates.map(t => 
         t.id === id ? { ...t, isPublic: !currentStatus } : t
       ));
+      setNotification({
+        type: "success",
+        title: "Template Updated",
+        message: `✅ Template ${!currentStatus ? 'published' : 'unpublished'} successfully!`,
+        isVisible: true
+      });
     } catch (error) {
       console.error("Error updating template:", error);
-      alert("Error updating template");
+      setNotification({
+        type: "error",
+        title: "Update Failed",
+        message: "❌ Error updating template. Please try again.",
+        isVisible: true
+      });
     }
   };
 
@@ -261,6 +295,15 @@ export default function MagnetsPage() {
             ))}
           </div>
         )}
+
+        {/* Notification */}
+        <Notification
+          type={notification.type}
+          title={notification.title}
+          message={notification.message}
+          isVisible={notification.isVisible}
+          onClose={() => setNotification(prev => ({ ...prev, isVisible: false }))}
+        />
       </div>
     </div>
   );

@@ -73,4 +73,42 @@ export async function PUT(req: Request) {
     console.error("API error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    
+    // Check if the requesting user is an admin
+    const requestingUser = await prisma.user.findUnique({ where: { clerkId: userId } });
+    if (!requestingUser || requestingUser.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    
+    if (!id) {
+      return NextResponse.json({ error: "User ID is required" }, { status: 400 });
+    }
+    
+    // Check if trying to delete self
+    if (id === requestingUser.id) {
+      return NextResponse.json({ error: "Cannot delete your own account" }, { status: 400 });
+    }
+    
+    // Delete the user
+    await prisma.user.delete({
+      where: { id }
+    });
+    
+    return NextResponse.json({ message: "User deleted successfully" });
+  } catch (err) {
+    console.error("API error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
 } 
