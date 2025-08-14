@@ -62,14 +62,14 @@ export async function POST(request: Request) {
     const publishData = {
       magnetId,
       publishingOption,
-      urls: {} as any,
+      standaloneUrl: "",
       embedCode: "",
       isPublished: true
     };
     
     // Generate standalone URL with unique user ID
     if (publishingOption === "standalone" || publishingOption === "both") {
-      publishData.urls.standalone = `${baseUrl}/p/${magnetSlug}`;
+      publishData.standaloneUrl = `${baseUrl}/p/${magnetSlug}`;
     }
     
     // Generate embed code with web component instead of iframe
@@ -85,10 +85,8 @@ export async function POST(request: Request) {
       where: { id: magnetId },
       data: { 
         published: true,
-        config: {
-          ...(magnet.config as any),
-          publishData: publishData
-        } as any
+        publishedAt: new Date(),
+        publishData: publishData
       }
     });
     
