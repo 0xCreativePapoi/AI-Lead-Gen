@@ -14,15 +14,16 @@ export async function OPTIONS() {
 
 export async function GET(
   request: Request,
-  { params }: { params: { magnetId: string } }
+  { params }: { params: Promise<{ magnetId: string }> }
 ) {
   try {
-    console.log("Fetching embed magnet with ID:", params.magnetId);
+    const { magnetId } = await params;
+    console.log("Fetching embed magnet with ID:", magnetId);
     
     // Find the magnet by ID
     const magnet = await prisma.magnet.findFirst({
       where: {
-        id: params.magnetId,
+        id: magnetId,
         published: true
       },
       include: {
@@ -37,7 +38,7 @@ export async function GET(
     });
     
     if (!magnet) {
-      console.log("Magnet not found for ID:", params.magnetId);
+      console.log("Magnet not found for ID:", magnetId);
       return NextResponse.json({ error: "Magnet not found" }, { status: 404 });
     }
     

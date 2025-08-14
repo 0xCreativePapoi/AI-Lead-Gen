@@ -24,10 +24,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing return URL" }, { status: 400 });
     }
     
-    const customerId = (user as any).stripeCustomerId;
+    const customerId = user.stripeCustomerId;
     
     if (!customerId) {
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });
+    }
+    
+    if (!stripe) {
+      return NextResponse.json({ error: "Stripe not configured" }, { status: 500 });
     }
     
     // Create portal session
