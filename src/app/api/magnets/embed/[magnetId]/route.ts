@@ -18,7 +18,9 @@ export async function GET(
 ) {
   const { magnetId } = await params;
   try {
-    console.log("Fetching embed magnet with ID:", magnetId);
+
+    const { magnetId } = await params;
+
     
     // Find the magnet by ID
     const magnet = await prisma.magnet.findFirst({
