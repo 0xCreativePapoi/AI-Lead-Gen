@@ -347,6 +347,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [result, setResult] = useState<any>(null);
   const [isGated, setIsGated] = useState(false);
   const [showLeadCapture, setShowLeadCapture] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   
   // Update isGated state when magnet prop changes
   useEffect(() => {
@@ -438,22 +439,30 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     const missingFields = requiredFields.filter(field => !leadFormData[field.id]);
     
     if (missingFields.length > 0) {
-      alert(`Please fill in all required fields: ${missingFields.map(f => f.label).join(', ')}`);
+      alert(`Please complete all required fields: ${missingFields.map(f => f.label).join(', ')}`);
       return;
     }
 
     try {
-      // Save lead data to database
+      // For gate-before access, DON'T save lead - just store contact info
+      if (magnet.gatingStrategy?.type === "gate-before") {
+        setStoredContactInfo(leadFormData);
+        console.log('Stored contact info for gate-before access:', leadFormData);
+        console.log('⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue');
+        
+        // Unlock the magnet
+        setIsGated(false);
+        setShowLeadForm(false);
+        
+        return; // Don't save lead yet
+      }
+      
+      // For other gating strategies, save lead immediately
+      console.log('Saving lead immediately for gating strategy:', magnet.gatingStrategy?.type || 'no-gate');
+      
       // Use the actual magnet ID from the prop
       const magnetId = magnet.id || magnet.title?.toLowerCase().replace(/\s+/g, '_') || 'unknown_magnet';
       console.log('Submitting lead for magnet ID:', magnetId);
-      console.log('Magnet object:', magnet);
-      console.log('Magnet ID exists:', !!magnetId);
-      console.log('Magnet keys:', Object.keys(magnet));
-      console.log('Magnet ID type:', typeof magnetId);
-      
-      // Allow leads for any magnet ID (customized or template)
-      // The backend will handle creating temporary magnet records if needed
       
       let finalMagnetId = magnetId;
       
@@ -467,9 +476,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       
       const requestData = {
         magnetId: finalMagnetId,
-        userId: magnet.userId || null, // Pass the magnet's userId if available
+        userId: magnet.userId || null,
         data: {
           inputs: leadFormData,
+          contactInfo: leadFormData,
           formId: selectedForm.id,
           formName: selectedForm.name,
           timestamp: new Date().toISOString()
@@ -477,9 +487,6 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       };
       
       console.log('Sending lead data:', requestData);
-      console.log('Magnet object:', magnet);
-      console.log('Magnet ID:', magnet.id);
-      console.log('Magnet keys:', Object.keys(magnet));
       
       // Use absolute URL to ensure it works with ngrok
       const baseUrl = window.location.origin;
@@ -508,34 +515,25 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
       }
 
-      // Store contact info for later use (especially for gate-before access)
-      if (magnet.gatingStrategy?.type === "gate-before") {
-        setStoredContactInfo(leadFormData);
-        console.log('Stored contact info for gate-before access:', leadFormData);
+      // For gate-before access, we already handled this above
+      // For other gating strategies, continue with normal flow
+      if (magnet.gatingStrategy?.type === "gate-output" || magnet.gatingStrategy?.type === "no-gate" || !magnet.gatingStrategy?.type) {
+        // Submit lead data to parent component
+        if (onSubmit) {
+          onSubmit(leadFormData, null);
+        }
+        
+        // For Gate Output, calculate the result after lead submission
+        if (magnet.gatingStrategy?.type === "gate-output") {
+          console.log("Gate Output: Lead submitted, now calculating result");
+          calculateResult();
+        }
+        
+        console.log('Lead data saved successfully:', leadFormData);
       }
-
-      // Submit lead data to parent component
-      if (onSubmit) {
-        onSubmit(leadFormData, null);
-      }
-
-      // Unlock the magnet (for both Gate Before Access and Gate Output)
-      setIsGated(false); // Set to false to show magnet/results
-      setShowLeadForm(false);
-      
-      console.log("Lead form submitted, gating strategy:", magnet.gatingStrategy?.type);
-      console.log("Setting isGated to false");
-      
-      // For Gate Output, calculate the result after lead submission
-      if (magnet.gatingStrategy?.type === "gate-output") {
-        console.log("Gate Output: Lead submitted, now calculating result");
-        calculateResult();
-      }
-      
-      console.log('Lead data saved successfully:', leadFormData);
     } catch (error) {
       console.error('Error saving lead data:', error);
-      alert('Failed to save your information. Please try again.');
+      alert("❌ We encountered an issue saving your information. Please try again or contact support if the problem persists.");
     }
   };
 
@@ -851,7 +849,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         });
       }
 
-      // Save question-answers to the same lead record using stored contact info
+      // Save lead with both contact info AND responses (first time saving)
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: {
@@ -861,19 +859,32 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           magnetId: magnet.id || 'standalone-magnet',
           userId: magnet.userId || 'anonymous-user',
           data: {
+            // Contact information from initial form
+            inputs: storedContactInfo,
+            contactInfo: storedContactInfo,
+            formId: 'lead-form',
+            formName: 'Lead Capture Form',
+            // User responses from magnet
             questionAnswers: questionAnswers,
-            contactInfo: storedContactInfo, // Use stored contact info
             magnetType: magnet.type,
             magnetTitle: magnet.title,
-            rawInputs: values,
-            isUpdate: true // Flag to indicate this is updating an existing lead
+            rawInputs: {
+              ...values,
+              // Include contact info in rawInputs so it shows up in leads table
+              name: storedContactInfo.name,
+              email: storedContactInfo.email,
+              phone: storedContactInfo.phone,
+              company: storedContactInfo.company
+            },
+            timestamp: new Date().toISOString()
+            // NO isUpdate flag - this is the first and only save
           }
         })
       });
 
       if (response.ok) {
         // Show success message
-        alert("Thank you! We'll message you soon after analyzing your input in detail.");
+        setSuccessMessage("🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours.");
         
         // Reset values and result
         setValues({});
@@ -884,7 +895,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       }
     } catch (error) {
       console.error("Error saving question-answers:", error);
-      alert("Failed to save your responses. Please try again.");
+      alert("❌ We couldn't save your responses. Please try again or refresh the page.");
     }
   };
 
@@ -964,14 +975,14 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         setValues({});
         setResult(null);
         
-        // You could add a success notification here
-        alert("Thank you! We'll message you after analyzing your input in detail.");
+        // Show success notification
+        setSuccessMessage("🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours.");
       } else {
         throw new Error('Failed to save lead');
       }
     } catch (error) {
       console.error("Error saving lead:", error);
-      alert("Failed to save your information. Please try again.");
+      alert("❌ We couldn't save your information. Please check your connection and try again.");
     }
   };
 
@@ -1308,8 +1319,25 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 borderRadius: `${styling.borderRadius}px`
               }}
             >
-              {/* Result Section */}
-              {(result !== null && result !== 0) ? (
+              {/* Result Section or Success Message */}
+              {successMessage ? (
+                /* Show success message when lead is saved */
+                <div className="text-center mb-6 mt-6">
+                  <div className="text-6xl mb-4">🎉</div>
+                  <h3 className="text-2xl font-bold mb-2 text-white">
+                    Success!
+                  </h3>
+                  <p className="text-sm opacity-90 text-white mb-4">
+                    {successMessage}
+                  </p>
+                  <button 
+                    onClick={() => setSuccessMessage(null)}
+                    className="px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                  >
+                    OK
+                  </button>
+                </div>
+              ) : (result !== null && result !== 0) ? (
                 /* Show full results when unlocked or no gating */
                 <div className="text-center mb-6 mt-6">
                   <h3 className="text-2xl font-bold mb-2">
@@ -1399,23 +1427,23 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 </div>
               )}
 
-              {/* Call to Action - Show when there's a result (including 0) */}
-              {result !== null && (
+                            {/* Call to Action - Show when there's a result (including 0) and no success message */}
+              {result !== null && !successMessage && (
                 <div className="text-center">
                   {magnet.type === "calculator" ? (
                     // Calculator - Show results and proceed button
                     <>
-                      <h4 className="text-lg font-semibold mb-2 text-white">
+                  <h4 className="text-lg font-semibold mb-2 text-white">
                         Ready to Proceed?
-                      </h4>
-                      <p className="text-sm opacity-90 mb-4 text-white">
+                  </h4>
+                  <p className="text-sm opacity-90 mb-4 text-white">
                         Your calculation is complete! Use this information to make informed decisions.
-                      </p>
-                      <button 
-                        className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
-                      >
+                  </p>
+                  <button 
+                    className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
+                  >
                         Get Started Now
-                      </button>
+                  </button>
                     </>
                   ) : (
                     // Non-calculator - Show continue button for lead generation
@@ -1533,6 +1561,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           </div>
         </div>
       )}
+
+
     </div>
   );
 } 

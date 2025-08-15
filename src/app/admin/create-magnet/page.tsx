@@ -18,6 +18,11 @@ interface MagnetConfig {
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
+  gatingStrategy?: {
+    type: "no-gate" | "gate-before" | "gate-output";
+    leadFormId?: string;
+    ctaText?: string;
+  };
 }
 
 interface MagnetField {
@@ -71,6 +76,7 @@ export default function CreateMagnetPage() {
   const [testValues, setTestValues] = useState<Record<string, any>>({});
   const [testResult, setTestResult] = useState<any>(null);
   const [showLeadCapture, setShowLeadCapture] = useState(false);
+  const [storedContactInfo, setStoredContactInfo] = useState<any>(null);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
     title: string;
@@ -282,13 +288,117 @@ export default function CreateMagnetPage() {
   const handleContinue = async () => {
     if (!generatedMagnet) return;
     
-    setIsSubmitting(true);
-    
-    // Simulate processing time
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setShowLeadCapture(true);
-    }, 2000);
+    // For gate-before access, we already have contact info, so just save question-answers
+    if (generatedMagnet.gatingStrategy?.type === "gate-before" && storedContactInfo) {
+      handleGateBeforeContinue();
+    } else {
+      setIsSubmitting(true);
+      
+      // Simulate processing time
+      setTimeout(() => {
+        setIsSubmitting(false);
+        setShowLeadCapture(true);
+      }, 2000);
+    }
+  };
+
+  // Handle continue for gate-before access (contact info already provided)
+  const handleGateBeforeContinue = async () => {
+    try {
+      // Prepare question-answer pairs
+      const questionAnswers: Array<{
+        question: string;
+        answer: any;
+        questionType: string;
+        options: string[];
+      }> = [];
+      
+      if (generatedMagnet && (generatedMagnet.type === "quiz" || generatedMagnet.type === "assessment")) {
+        // For quizzes/assessments, use questions array if available, otherwise fields
+        const questions = (generatedMagnet as any).questions || generatedMagnet.fields || [];
+        questions.forEach((question: any) => {
+          const answer = testValues[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || question.label || 'Unknown Question',
+              answer: answer,
+              questionType: question.type || 'unknown',
+              options: question.options || []
+            });
+          }
+        });
+      } else if (generatedMagnet) {
+        // For other types, use fields array
+        const fields = generatedMagnet.fields || [];
+        fields.forEach((field: any) => {
+          const answer = testValues[field.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: field.label || 'Unknown Field',
+              answer: answer,
+              questionType: field.type || 'unknown',
+              options: field.options || []
+            });
+          }
+        });
+      }
+
+      // Get current user ID from authentication
+      const currentUserId = userRole === "admin" ? "admin-user" : "regular-user";
+      
+      // Save question-answers to the same lead record using stored contact info
+      const response = await axios.post("/api/leads", {
+        magnetId: generatedMagnet?.id || 'admin-test',
+        userId: currentUserId,
+        data: {
+          // Contact information from initial form
+          inputs: storedContactInfo,
+          contactInfo: storedContactInfo,
+          formId: 'lead-form',
+          formName: 'Lead Capture Form',
+          // User responses from magnet
+          questionAnswers: questionAnswers,
+          magnetType: generatedMagnet?.type,
+          magnetTitle: generatedMagnet?.title,
+          rawInputs: {
+            ...testValues,
+            // Include contact info in rawInputs so it shows up in leads table
+            name: storedContactInfo.name,
+            email: storedContactInfo.email,
+            phone: storedContactInfo.phone,
+            company: storedContactInfo.company
+          },
+          timestamp: new Date().toISOString()
+          // NO isUpdate flag - this is the first and only save
+        }
+      });
+
+      if (response.data.lead) {
+        setNotification({
+          type: "success",
+          title: "Responses Saved!",
+          message: "✅ We'll message you soon after analyzing your input in detail.",
+          isVisible: true
+        });
+        
+        // Reset values and stored contact info
+        setTestValues({});
+        setStoredContactInfo(null);
+        
+        // Show success message for a few seconds
+        setTimeout(() => {
+          setNotification(prev => ({ ...prev, isVisible: false }));
+        }, 5000);
+      }
+    } catch (error) {
+      console.error("Error saving question-answers:", error);
+      setNotification({
+        type: "error",
+        title: "Error",
+        message: "❌ Failed to save responses. Please try again.",
+        isVisible: true
+      });
+    }
   };
 
   const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -344,20 +454,57 @@ export default function CreateMagnetPage() {
       // Get current user ID from authentication
       const currentUserId = userRole === "admin" ? "admin-user" : "regular-user";
       
-      // Save lead to database
+      // For gate-before access, DON'T save lead yet - just store contact info
+      if (generatedMagnet?.gatingStrategy?.type && generatedMagnet.gatingStrategy.type === "gate-before") {
+        setStoredContactInfo(contactInfo);
+        console.log('Admin: Stored contact info for gate-before access:', contactInfo);
+        console.log('⚠️ NO LEAD SAVED YET - waiting for user to complete magnet and click continue');
+        
+        setNotification({
+          type: "success",
+          title: "Access Granted!",
+          message: "✅ You can now access the magnet. Complete it and click continue to save your lead.",
+          isVisible: true
+        });
+        
+        // Close modal and show magnet
+        setShowLeadCapture(false);
+        
+        // Show success message for a few seconds
+        setTimeout(() => {
+          setNotification(prev => ({ ...prev, isVisible: false }));
+        }, 5000);
+        
+        return; // Don't save lead yet
+      }
+      
+      // For other gating strategies, save lead immediately
       const response = await axios.post("/api/leads", {
         magnetId: generatedMagnet?.id || 'admin-test',
-        userId: currentUserId, // Include current user ID
+        userId: currentUserId,
         data: {
           questionAnswers: questionAnswers,
           contactInfo: contactInfo,
           magnetType: generatedMagnet?.type,
           magnetTitle: generatedMagnet?.title,
-          rawInputs: testValues // Keep raw inputs for backward compatibility
+          rawInputs: {
+            ...testValues,
+            // Include contact info in rawInputs so it shows up in leads table
+            name: contactInfo.name,
+            email: contactInfo.email,
+            phone: contactInfo.phone,
+            company: contactInfo.company
+          }
         }
       });
 
       if (response.data.lead) {
+        // Store contact info for gate-before access
+        if (generatedMagnet?.gatingStrategy?.type === "gate-before") {
+          setStoredContactInfo(contactInfo);
+          console.log('Admin: Stored contact info for gate-before access:', contactInfo);
+        }
+
         setNotification({
           type: "success",
           title: "Lead Captured!",

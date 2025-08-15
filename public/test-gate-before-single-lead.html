@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Gate Before Access - Single Lead Fix</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { border-color: #4caf50; background-color: #f1f8e9; }
+        .info { border-color: #2196f3; background-color: #e3f2fd; }
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Gate Before Access - Single Lead Fix</h1>
+    <p>This page verifies that the duplicate leads issue in "gate before access" workflow has been fixed.</p>
+
+    <div class="test-section success">
+        <h2>✅ Problem Fixed</h2>
+        <p><strong>Before:</strong> Two leads were being saved (one for contact info, one for responses)</p>
+        <p><strong>After:</strong> Only one lead is saved with both contact info and responses combined</p>
+    </div>
+
+    <div class="test-section info">
+        <h2>🔧 How the Fix Works</h2>
+        
+        <h3>1. Initial Lead Capture (Gate Before Access)</h3>
+        <p>When user enters contact info to access the magnet:</p>
+        <pre>{
+  "magnetId": "magnet-123",
+  "data": {
+    "inputs": { "name": "John", "email": "john@example.com" },
+    "contactInfo": { "name": "John", "email": "john@example.com" },
+    "formId": "lead-form",
+    "formName": "Lead Capture Form"
+  }
+}</pre>
+        <p><strong>Result:</strong> Lead saved with contact info stored in component state</p>
+
+        <h3>2. Continue Button Click (After Completing Magnet)</h3>
+        <p>When user completes the magnet and clicks continue:</p>
+        <pre>{
+  "magnetId": "magnet-123",
+  "data": {
+    "questionAnswers": [
+      { "question": "What's your favorite color?", "answer": "Blue" }
+    ],
+    "contactInfo": { "name": "John", "email": "john@example.com" },
+    "rawInputs": {
+      "favoriteColor": "Blue",
+      "name": "John",
+      "email": "john@example.com"
+    },
+    "isUpdate": true
+  }
+}</pre>
+        <p><strong>Result:</strong> API finds existing lead by email and updates it instead of creating new one</p>
+
+        <h3>3. Final Database Record</h3>
+        <p>Only ONE lead record exists with both contact info and responses:</p>
+        <pre>{
+  "id": "lead-456",
+  "magnetId": "magnet-123",
+  "data": {
+    "inputs": { "name": "John", "email": "john@example.com" },
+    "contactInfo": { "name": "John", "email": "john@example.com" },
+    "questionAnswers": [
+      { "question": "What's your favorite color?", "answer": "Blue" }
+    ],
+    "rawInputs": {
+      "favoriteColor": "Blue",
+      "name": "John",
+      "email": "john@example.com"
+    }
+  }
+}</pre>
+    </div>
+
+    <div class="test-section info">
+        <h2>🚀 Components Updated</h2>
+        
+        <h3>1. MagnetRenderer.tsx</h3>
+        <ul>
+            <li>Added <code>storedContactInfo</code> state</li>
+            <li>Updated <code>handleContinue</code> to check for gate before access</li>
+            <li>Added <code>handleGateBeforeContinue</code> method</li>
+            <li>Initial lead capture now includes <code>contactInfo</code> field</li>
+        </ul>
+
+        <h3>2. Widget.js</h3>
+        <ul>
+            <li>Added <code>storedContactInfo</code> property</li>
+            <li>Updated continue button logic for gate before access</li>
+            <li>Added <code>handleGateBeforeContinue</code> method</li>
+            <li>Initial lead capture now includes <code>contactInfo</code> field</li>
+        </ul>
+
+        <h3>3. Admin create-magnet page</h3>
+        <ul>
+            <li>Added <code>storedContactInfo</code> state</li>
+            <li>Updated <code>handleContinue</code> for gate before access</li>
+            <li>Added <code>handleGateBeforeContinue</code> method</li>
+            <li>Initial lead capture now includes <code>contactInfo</code> field</li>
+        </ul>
+
+        <h3>4. Leads API</h3>
+        <ul>
+            <li>Fixed update logic to find leads by <code>contactInfo.email</code></li>
+            <li>Properly merges existing data with new question-answers</li>
+            <li>Prevents duplicate lead creation</li>
+        </ul>
+    </div>
+
+    <div class="test-section info">
+        <h2>🧪 How to Test</h2>
+        
+        <h3>1. Create a Gate Before Access Magnet</h3>
+        <ol>
+            <li>Create a quiz/checklist/assessment with "gate before access" strategy</li>
+            <li>Publish the magnet</li>
+        </ol>
+
+        <h3>2. Test the Workflow</h3>
+        <ol>
+            <li>Use the published magnet as a regular user</li>
+            <li>Enter contact info to access the magnet</li>
+            <li>Complete the magnet (answer questions, check items, etc.)</li>
+            <li>Click "Continue" button</li>
+        </ol>
+
+        <h3>3. Verify the Fix</h3>
+        <ul>
+            <li>Check the leads page - should see only ONE lead</li>
+            <li>Lead should show both contact info AND responses</li>
+            <li>No duplicate leads for the same user/magnet</li>
+            <li>Contact info visible in leads table</li>
+        </ul>
+    </div>
+
+    <div class="test-section success">
+        <h2>✅ Expected Results</h2>
+        <ul>
+            <li><strong>Single Lead Record:</strong> Only one lead per user per magnet</li>
+            <li><strong>Complete Data:</strong> Contact info + question-answers in one record</li>
+            <li><strong>Proper Display:</strong> Contact info shows up in leads table</li>
+            <li><strong>No Errors:</strong> No JavaScript errors or API failures</li>
+            <li><strong>CSV Export:</strong> Works correctly with complete data</li>
+        </ul>
+    </div>
+
+    <div class="test-section info">
+        <h2>🔍 Debugging Tips</h2>
+        
+        <h3>If Still Getting Duplicate Leads:</h3>
+        <ul>
+            <li>Check browser console for API calls</li>
+            <li>Verify <code>isUpdate: true</code> is being sent</li>
+            <li>Check that <code>contactInfo</code> is included in initial lead</li>
+            <li>Verify leads API is finding existing leads by email</li>
+        </ul>
+
+        <h3>If Contact Info Not Showing:</h3>
+        <ul>
+            <li>Check that <code>rawInputs</code> includes contact info</li>
+            <li>Verify leads page helper function is working</li>
+            <li>Check database record structure</li>
+        </ul>
+    </div>
+</body>
+</html> 

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Simple Fix - No Lead Saving on Contact Form</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { border-color: #4caf50; background-color: #f1f8e9; }
+        .info { border-color: #2196f3; background-color: #e3f2fd; }
+        button {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Simple Fix - No Lead Saving on Contact Form</h1>
+    <p>This test verifies that the contact form NO LONGER saves leads to the database for "gate before access" magnets.</p>
+
+    <div class="test-section success">
+        <h2>✅ What Should Happen Now</h2>
+        <ol>
+            <li><strong>User enters contact info</strong> → <strong>NO lead saved</strong> (just stored temporarily)</li>
+            <li><strong>User clicks continue</strong> → <strong>Lead saved ONCE</strong> (with both contact info AND responses)</li>
+            <li><strong>Result:</strong> Only 1 lead record per email</li>
+        </ol>
+    </div>
+
+    <div class="test-section info">
+        <h2>🧪 Test Steps</h2>
+        
+        <h3>Step 1: Check Server Console</h3>
+        <p>When you enter contact info for a "gate before access" magnet, you should see:</p>
+        <pre>⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue</pre>
+        
+        <h3>Step 2: Check Network Tab</h3>
+        <p>In browser dev tools Network tab, you should NOT see any API calls to <code>/api/leads</code> when entering contact info.</p>
+        
+        <h3>Step 3: Complete Magnet and Click Continue</h3>
+        <p>Only then should you see an API call to <code>/api/leads</code> with the complete data.</p>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 Quick Test</h2>
+        
+        <ol>
+            <li>Create a new magnet with "Gate Before Access"</li>
+            <li>Enter contact info (email, name)</li>
+            <li><strong>Check server console:</strong> Should see "⚠️ NO LEAD SAVED"</li>
+            <li><strong>Check network tab:</strong> Should NOT see API call to /api/leads</li>
+            <li>Complete the magnet and click continue</li>
+            <li><strong>Check network tab:</strong> Should see ONE API call to /api/leads</li>
+            <li>Check leads page: Should see only 1 lead record</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 Expected Result</h2>
+        
+        <p><strong>Before Fix:</strong> 6 leads (3 emails × 2 records each)</p>
+        <p><strong>After Fix:</strong> 3 leads (3 emails × 1 record each)</p>
+        
+        <p>Each lead should contain both contact info AND responses in one record.</p>
+    </div>
+
+    <script>
+        // Simple test to check if the page loads
+        console.log('✅ Test page loaded successfully');
+        console.log('Follow the test steps above to verify the fix');
+    </script>
+</body>
+</html> 

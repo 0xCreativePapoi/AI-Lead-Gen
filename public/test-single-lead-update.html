@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Single Lead Update</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .step {
+            background-color: #e3f2fd;
+            border: 1px solid #2196f3;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .expected {
+            background-color: #f1f8e9;
+            border: 1px solid #4caf50;
+        }
+        .actual {
+            background-color: #fff3cd;
+            border: 1px solid #ff9800;
+        }
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Single Lead Update</h1>
+    <p>This test verifies that only ONE lead record is created and then updated, not duplicated.</p>
+
+    <div class="test-section">
+        <h2>📋 Test Steps</h2>
+        
+        <div class="step expected">
+            <h3>✅ Expected Workflow</h3>
+            <ol>
+                <li><strong>Step 1:</strong> User enters contact info → <strong>1 lead record created</strong></li>
+                <li><strong>Step 2:</strong> User completes magnet → <strong>SAME record updated</strong> (no new record)</li>
+                <li><strong>Result:</strong> Only 1 lead record in database</li>
+            </ol>
+        </div>
+        
+        <div class="step actual">
+            <h3>❌ Current Problem</h3>
+            <ol>
+                <li><strong>Step 1:</strong> User enters contact info → <strong>1 lead record created</strong></li>
+                <li><strong>Step 2:</strong> User completes magnet → <strong>NEW record created</strong> (duplicate!)</li>
+                <li><strong>Result:</strong> 2 lead records in database (duplicate)</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 Debug Information</h2>
+        
+        <h3>Step 1: Check Server Logs</h3>
+        <p>Look at your server console for these messages:</p>
+        <pre>Looking for existing lead to update
+Searching for lead with magnetId: [value] and email: [value]
+Strategy 1 result: Found/Not found
+Strategy 2 result: Found/Not found
+Strategy 3 result: Found/Not found
+Strategy 4 result: Found/Not found</pre>
+        
+        <h3>Step 2: Check Network Tab</h3>
+        <p>In browser dev tools, look for API calls to <code>/api/leads</code>:</p>
+        <ul>
+            <li><strong>First call:</strong> Should NOT have <code>isUpdate: true</code></li>
+            <li><strong>Second call:</strong> Should have <code>isUpdate: true</code></li>
+            <li>Check if <code>magnetId</code> values are the same</li>
+        </ul>
+        
+        <h3>Step 3: Check Database</h3>
+        <p>Run this query to see the actual data:</p>
+        <pre>SELECT id, "magnetId", data FROM leads ORDER BY "createdAt" DESC LIMIT 5;</pre>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 Test the Fix</h2>
+        
+        <div id="testStatus" class="status info">Ready to test</div>
+        
+        <button onclick="testLeadCapture()">Test Lead Capture (Step 1)</button>
+        <button onclick="testLeadUpdate()">Test Lead Update (Step 2)</button>
+        <button onclick="checkResults()">Check Results</button>
+        
+        <div id="testResults"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 Common Issues & Solutions</h2>
+        
+        <h3>Issue 1: MagnetId Mismatch</h3>
+        <p><strong>Symptom:</strong> Different magnetId values in API calls</p>
+        <p><strong>Solution:</strong> Ensure consistent magnetId generation</p>
+        
+        <h3>Issue 2: Data Structure Mismatch</h3>
+        <p><strong>Symptom:</strong> Search strategies not finding existing lead</p>
+        <p><strong>Solution:</strong> Check if contactInfo field is properly set</p>
+        
+        <h3>Issue 3: isUpdate Flag Not Set</h3>
+        <p><strong>Symptom:</strong> Second API call doesn't have isUpdate: true</p>
+        <p><strong>Solution:</strong> Ensure handleGateBeforeContinue is called</p>
+        
+        <h3>Issue 4: Search Logic Failure</h3>
+        <p><strong>Symptom:</strong> All search strategies return "Not found"</p>
+        <p><strong>Solution:</strong> Debug the search logic and data paths</p>
+    </div>
+
+    <script>
+        let testData = {
+            magnetId: 'test-magnet-' + Date.now(),
+            email: 'test-' + Date.now() + '@example.com',
+            name: 'Test User'
+        };
+
+        async function testLeadCapture() {
+            const status = document.getElementById('testStatus');
+            const results = document.getElementById('testResults');
+            
+            status.className = 'status info';
+            status.textContent = 'Testing lead capture...';
+            
+            try {
+                // Simulate initial lead capture (Step 1)
+                const response = await fetch('/api/leads', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        magnetId: testData.magnetId,
+                        data: {
+                            inputs: { name: testData.name, email: testData.email },
+                            contactInfo: { name: testData.name, email: testData.email },
+                            formId: 'test-form',
+                            formName: 'Test Lead Form'
+                        }
+                    })
+                });
+
+                if (response.ok) {
+                    status.className = 'status success';
+                    status.textContent = '✅ Lead capture successful (Step 1)';
+                    results.innerHTML = '<p><strong>Step 1 Complete:</strong> Initial lead record created</p>';
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Lead capture failed';
+                results.innerHTML = '<p><strong>Error:</strong> ' + error.message + '</p>';
+            }
+        }
+
+        async function testLeadUpdate() {
+            const status = document.getElementById('testStatus');
+            const results = document.getElementById('testResults');
+            
+            status.className = 'status info';
+            status.textContent = 'Testing lead update...';
+            
+            try {
+                // Simulate lead update (Step 2) - should NOT create new record
+                const response = await fetch('/api/leads', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        magnetId: testData.magnetId,
+                        data: {
+                            questionAnswers: [
+                                { question: 'Test Question 1', answer: 'Test Answer 1' },
+                                { question: 'Test Question 2', answer: 'Test Answer 2' }
+                            ],
+                            contactInfo: { name: testData.name, email: testData.email },
+                            rawInputs: { 
+                                name: testData.name, 
+                                email: testData.email,
+                                question1: 'Test Answer 1',
+                                question2: 'Test Answer 2'
+                            },
+                            isUpdate: true
+                        }
+                    })
+                });
+
+                if (response.ok) {
+                    status.className = 'status success';
+                    status.textContent = '✅ Lead update successful (Step 2)';
+                    results.innerHTML += '<p><strong>Step 2 Complete:</strong> Existing lead record updated</p>';
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Lead update failed';
+                results.innerHTML += '<p><strong>Error:</strong> ' + error.message + '</p>';
+            }
+        }
+
+        async function checkResults() {
+            const status = document.getElementById('testStatus');
+            const results = document.getElementById('testResults');
+            
+            status.className = 'status info';
+            status.textContent = 'Checking results...';
+            
+            try {
+                // Check how many leads were created
+                const response = await fetch('/api/leads');
+                
+                if (response.ok) {
+                    const leads = await response.json();
+                    const testLeads = leads.filter(lead => 
+                        lead.data?.contactInfo?.email === testData.email ||
+                        lead.data?.inputs?.email === testData.email
+                    );
+                    
+                    if (testLeads.length === 1) {
+                        status.className = 'status success';
+                        status.textContent = '✅ SUCCESS: Only 1 lead record created!';
+                        results.innerHTML += '<p><strong>🎉 RESULT:</strong> Perfect! Only 1 lead record exists.</p>';
+                    } else if (testLeads.length > 1) {
+                        status.className = 'status error';
+                        status.textContent = '❌ FAILED: Multiple lead records created!';
+                        results.innerHTML += '<p><strong>❌ RESULT:</strong> ' + testLeads.length + ' lead records found (should be 1)</p>';
+                        results.innerHTML += '<p>This confirms the duplicate leads issue!</p>';
+                    } else {
+                        status.className = 'status error';
+                        status.textContent = '❌ No test leads found';
+                        results.innerHTML += '<p><strong>❌ RESULT:</strong> No test leads found</p>';
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Failed to check results';
+                results.innerHTML += '<p><strong>Error:</strong> ' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html> 

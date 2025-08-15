@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Fixed Workflow - No Duplicate Leads</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { border-color: #4caf50; background-color: #f1f8e9; }
+        .info { border-color: #2196f3; background-color: #e3f2fd; }
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>✅ Test Fixed Workflow - No Duplicate Leads</h1>
+    <p>This test verifies that the "gate before access" workflow now only creates ONE lead record instead of duplicates.</p>
+
+    <div class="test-section success">
+        <h2>🎯 What Was Fixed</h2>
+        <p><strong>Before (Wrong):</strong></p>
+        <ol>
+            <li>User inputs email → <strong>Lead saved</strong> ❌</li>
+            <li>User clicks continue → <strong>Another lead saved</strong> ❌</li>
+            <li><strong>Result:</strong> 2 leads (duplicate)</li>
+        </ol>
+        
+        <p><strong>After (Correct):</strong></p>
+        <ol>
+            <li>User inputs email → <strong>NO lead saved</strong> ✅ (just stored temporarily)</li>
+            <li>User clicks continue → <strong>Lead saved ONCE</strong> ✅ (with both contact info AND responses)</li>
+            <li><strong>Result:</strong> 1 lead (perfect!)</li>
+        </ol>
+    </div>
+
+    <div class="test-section info">
+        <h2>🧪 Test the Fix</h2>
+        
+        <div id="testStatus" class="status info">Ready to test</div>
+        
+        <button onclick="testWorkflow()">Test Complete Workflow</button>
+        <button onclick="checkResults()">Check Results</button>
+        
+        <div id="testResults"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📋 Test Steps</h2>
+        
+        <h3>Step 1: Create New Magnet</h3>
+        <ol>
+            <li>Go to <code>/admin/create-magnet</code></li>
+            <li>Create a new <strong>assessment</strong>, <strong>quiz</strong>, or <strong>checklist</strong></li>
+            <li>Set gating strategy to <strong>"Gate Before Access"</strong></li>
+            <li>Generate the magnet</li>
+        </ol>
+        
+        <h3>Step 2: Test the Workflow</h3>
+        <ol>
+            <li>Enter contact info (email, name, etc.)</li>
+            <li>Click "Get Started" or similar button</li>
+            <li><strong>Expected:</strong> Magnet unlocks, NO lead saved yet</li>
+            <li>Complete the magnet (answer questions, check boxes, etc.)</li>
+            <li>Click "Continue" button</li>
+            <li><strong>Expected:</strong> Lead saved with both contact info AND responses</li>
+        </ol>
+        
+        <h3>Step 3: Verify Results</h3>
+        <ol>
+            <li>Go to <code>/leads</code> page</li>
+            <li><strong>Expected:</strong> Only 1 lead record per email</li>
+            <li><strong>Expected:</strong> Lead shows both contact info AND responses</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 What to Look For</h2>
+        
+        <h3>✅ Success Indicators</h3>
+        <ul>
+            <li><strong>Server Console:</strong> "⚠️ NO LEAD SAVED YET - waiting for user to complete magnet and click continue"</li>
+            <li><strong>Server Console:</strong> "✅ LEAD SUCCESSFULLY SAVED" (only once)</li>
+            <li><strong>Leads Page:</strong> Only 1 lead record per email</li>
+            <li><strong>Lead Data:</strong> Contains both contact info AND responses</li>
+        </ul>
+        
+        <h3>❌ Failure Indicators</h3>
+        <ul>
+            <li><strong>Server Console:</strong> Multiple "LEAD SUCCESSFULLY SAVED" messages</li>
+            <li><strong>Leads Page:</strong> Multiple lead records for same email</li>
+            <li><strong>Lead Data:</strong> Missing contact info or responses</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 Expected Database State</h2>
+        
+        <p><strong>Before Fix:</strong> 6 leads (3 emails × 2 records each)</p>
+        <p><strong>After Fix:</strong> 3 leads (3 emails × 1 record each)</p>
+        
+        <p>Each lead should contain:</p>
+        <ul>
+            <li><code>inputs</code> - Contact information</li>
+            <li><code>contactInfo</code> - Contact information (duplicate for compatibility)</li>
+            <li><code>questionAnswers</code> - User responses to magnet</li>
+            <li><code>rawInputs</code> - Combined data for display</li>
+        </ul>
+    </div>
+
+    <script>
+        async function testWorkflow() {
+            const status = document.getElementById('testStatus');
+            const results = document.getElementById('testResults');
+            
+            status.className = 'status info';
+            status.textContent = 'Testing workflow...';
+            
+            results.innerHTML = '<p><strong>Test Started:</strong> Please follow the test steps above.</p>';
+            results.innerHTML += '<p>1. Create a new magnet with "Gate Before Access"</p>';
+            results.innerHTML += '<p>2. Enter contact info (should NOT save lead)</p>';
+            results.innerHTML += '<p>3. Complete magnet and click continue (should save lead ONCE)</p>';
+            results.innerHTML += '<p>4. Check leads page for results</p>';
+        }
+
+        async function checkResults() {
+            const status = document.getElementById('testStatus');
+            const results = document.getElementById('testResults');
+            
+            status.className = 'status info';
+            status.textContent = 'Checking results...';
+            
+            try {
+                // Check how many leads exist
+                const response = await fetch('/api/leads');
+                
+                if (response.ok) {
+                    const leads = await response.json();
+                    
+                    // Group leads by email
+                    const leadsByEmail = {};
+                    leads.forEach(lead => {
+                        const email = lead.data?.contactInfo?.email || 
+                                     lead.data?.inputs?.email || 
+                                     lead.data?.rawInputs?.email;
+                        if (email) {
+                            if (!leadsByEmail[email]) {
+                                leadsByEmail[email] = [];
+                            }
+                            leadsByEmail[email].push(lead);
+                        }
+                    });
+                    
+                    // Check for duplicates
+                    let hasDuplicates = false;
+                    let duplicateEmails = [];
+                    
+                    Object.entries(leadsByEmail).forEach(([email, emailLeads]) => {
+                        if (emailLeads.length > 1) {
+                            hasDuplicates = true;
+                            duplicateEmails.push(email);
+                        }
+                    });
+                    
+                    if (hasDuplicates) {
+                        status.className = 'status error';
+                        status.textContent = '❌ DUPLICATES FOUND!';
+                        results.innerHTML = '<p><strong>❌ ISSUE:</strong> Duplicate leads found for:</p>';
+                        duplicateEmails.forEach(email => {
+                            const count = leadsByEmail[email].length;
+                            results.innerHTML += `<p>- ${email}: ${count} leads (should be 1)</p>`;
+                        });
+                        results.innerHTML += '<p><strong>Fix needed:</strong> The workflow is still creating duplicates.</p>';
+                    } else {
+                        status.className = 'status success';
+                        status.textContent = '✅ NO DUPLICATES!';
+                        results.innerHTML = '<p><strong>🎉 SUCCESS:</strong> No duplicate leads found!</p>';
+                        results.innerHTML += `<p><strong>Total leads:</strong> ${leads.length}</p>`;
+                        results.innerHTML += '<p><strong>Status:</strong> Each email has exactly 1 lead record.</p>';
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Failed to check results';
+                results.innerHTML = '<p><strong>Error:</strong> ' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html> 

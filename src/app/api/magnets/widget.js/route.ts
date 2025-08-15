@@ -12,6 +12,7 @@ class MagnetWidget extends HTMLElement {
     this.isCalculating = false;
     this.values = {};
     this.result = null;
+    this.storedContactInfo = null; // Store contact info for gate-before access
   }
 
   connectedCallback() {
@@ -1533,8 +1534,16 @@ class MagnetWidget extends HTMLElement {
     
     // Add event listener for continue button (lead generation)
     this.shadowRoot.addEventListener('magnet-continue', () => {
-      console.log('MagnetWidget: Continue button clicked, showing lead capture modal');
-      this.showLeadCaptureModal();
+      console.log('MagnetWidget: Continue button clicked');
+      
+      // For gate-before access, we already have contact info, so just save question-answers
+      if (this.storedContactInfo) {
+        console.log('MagnetWidget: Gate-before access detected, updating existing lead');
+        this.handleGateBeforeContinue(magnet, magnetId, userId, baseUrl);
+      } else {
+        console.log('MagnetWidget: Showing lead capture modal');
+        this.showLeadCaptureModal();
+      }
     });
   }
 
@@ -1554,7 +1563,19 @@ class MagnetWidget extends HTMLElement {
     });
 
     try {
-      // Submit lead data
+      // For gate-before access, DON'T save lead yet - just store contact info
+      if (magnet.gatingStrategy?.type === "gate-before") {
+        this.storedContactInfo = leadData;
+        console.log('MagnetWidget: Stored contact info for gate-before access:', leadData);
+        console.log('⚠️ NO LEAD SAVED YET - waiting for user to complete magnet and click continue');
+        
+        // Unlock the magnet without saving lead
+        this.isGated = false;
+        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+        return;
+      }
+      
+      // For other gating strategies, save lead immediately
       console.log('MagnetWidget: Submitting lead with userId:', userId);
       console.log('MagnetWidget: Lead data:', leadData);
       
@@ -1566,7 +1587,10 @@ class MagnetWidget extends HTMLElement {
         body: JSON.stringify({
           magnetId: magnetId,
           userId: userId,
-          data: { inputs: leadData }
+          data: { 
+            inputs: leadData,
+            contactInfo: leadData
+          }
         })
       });
 
@@ -1579,29 +1603,22 @@ class MagnetWidget extends HTMLElement {
       } else {
         const responseData = await response.json();
         console.log('MagnetWidget: Lead submission successful:', responseData);
-      }
-
-      // Unlock the magnet
-      this.isGated = false;
-      
-      // For Gate Before Access, re-render the entire magnet to show the calculator
-      if (magnet.gatingStrategy?.type === "gate-before") {
-        this.renderMagnet(magnet, magnetId, userId, baseUrl);
-      } else if (magnet.gatingStrategy?.type === "gate-output") {
-        // For Gate Output, calculate the result and update only the right panel
-        this.calculateResult(magnet);
-        this.updateGatedResultsPanel(magnet, magnetId, userId, baseUrl);
-      }
+        
+        // For other gating strategies, unlock the magnet
+        this.isGated = false;
+        
+        if (magnet.gatingStrategy?.type === "gate-output") {
+          // For Gate Output, calculate the result and update only the right panel
+          this.calculateResult(magnet);
+          this.updateGatedResultsPanel(magnet, magnetId, userId, baseUrl);
+        }
       
     } catch (error) {
       console.error('Error submitting lead:', error);
       // Still unlock the magnet even if lead submission fails
       this.isGated = false;
       
-      // For Gate Before Access, re-render the entire magnet to show the calculator
-      if (magnet.gatingStrategy?.type === "gate-before") {
-        this.renderMagnet(magnet, magnetId, userId, baseUrl);
-      } else if (magnet.gatingStrategy?.type === "gate-output") {
+      if (magnet.gatingStrategy?.type === "gate-output") {
         // For Gate Output, calculate the result and update only the right panel
         this.calculateResult(magnet);
         this.updateGatedResultsPanel(magnet, magnetId, userId, baseUrl);
@@ -1609,7 +1626,91 @@ class MagnetWidget extends HTMLElement {
     }
   }
 
+  // Handle continue for gate-before access (contact info already provided)
+  async handleGateBeforeContinue(magnet, magnetId, userId, baseUrl) {
+    try {
+      // Prepare question-answer pairs
+      const questionAnswers = [];
+      
+      if (magnet.type === "quiz" || magnet.type === "assessment") {
+        // For quizzes/assessments, use questions array if available, otherwise fields
+        const questions = magnet.questions || magnet.fields || [];
+        questions.forEach((question) => {
+          const answer = this.values[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || question.label || 'Unknown Question',
+              answer: answer,
+              questionType: question.type || 'unknown',
+              options: question.options || []
+            });
+          }
+        });
+      } else {
+        // For other types, use fields array
+        const fields = magnet.fields || [];
+        fields.forEach((field) => {
+          const answer = this.values[field.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: field.label || 'Unknown Field',
+              answer: answer,
+              questionType: field.type || 'unknown',
+              options: field.options || []
+            });
+          }
+        });
+      }
 
+      // Save question-answers to the same lead record using stored contact info
+      const response = await fetch(baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: magnetId || 'standalone-magnet',
+          userId: userId || 'anonymous-user',
+          data: {
+            // Contact information from initial form
+            inputs: this.storedContactInfo,
+            contactInfo: this.storedContactInfo,
+            formId: 'lead-form',
+            formName: 'Lead Capture Form',
+            // User responses from magnet
+            questionAnswers: questionAnswers,
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: {
+              ...this.values,
+              // Include contact info in rawInputs so it shows up in leads table
+              name: this.storedContactInfo.name,
+              email: this.storedContactInfo.email,
+              phone: this.storedContactInfo.phone,
+              company: this.storedContactInfo.company
+            },
+            timestamp: new Date().toISOString()
+            // NO isUpdate flag - this is the first and only save
+          }
+        })
+      });
+
+      if (response.ok) {
+        // Show success message
+        alert("Thank you! We'll message you soon after analyzing your input in detail.");
+        
+        // Reset values and result
+        this.values = {};
+        this.result = null;
+        this.storedContactInfo = null; // Clear stored contact info
+      } else {
+        throw new Error('Failed to save question-answers');
+      }
+    } catch (error) {
+      console.error("Error saving question-answers:", error);
+      alert("Failed to save your responses. Please try again.");
+    }
+  }
 
   // Method to refresh form values from the DOM
   refreshFormValues(magnet) {

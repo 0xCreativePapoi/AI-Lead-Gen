@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Duplicate Leads Issue</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .debug-section {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .error { border-color: #f44336; background-color: #ffebee; }
+        .success { border-color: #4caf50; background-color: #f1f8e9; }
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐛 Debug Duplicate Leads Issue</h2>
+    <p>This page helps debug why duplicate leads are still being created in the "gate before access" workflow.</p>
+
+    <div class="test-section">
+        <h2>🔍 Current Issue</h2>
+        <p>Based on the screenshot, you're still getting duplicate leads:</p>
+        <ul>
+            <li><strong>Row 1:</strong> 3 responses, time: 7:18:25 PM</li>
+            <li><strong>Row 2:</strong> No responses, time: 7:18:12 PM</li>
+        </ul>
+        <p>Both have the same participant (Anonymous, two@test.com) and same assessment title.</p>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 Debug Steps</h2>
+        
+        <h3>Step 1: Check Browser Console</h3>
+        <p>Open your browser's developer tools and check the console for any error messages or API calls.</p>
+        <button onclick="checkConsole()">Check Console for Errors</button>
+        
+        <h3>Step 2: Check Network Tab</h3>
+        <p>In the Network tab, look for API calls to <code>/api/leads</code> and check:</p>
+        <ul>
+            <li>Request payload (what data is being sent)</li>
+            <li>Response status and data</li>
+            <li>Whether <code>isUpdate: true</code> is being sent</li>
+        </ul>
+        
+        <h3>Step 3: Check Server Logs</h3>
+        <p>Look at your server console/logs for the debugging information I added:</p>
+        <ul>
+            <li>Search strategy results</li>
+            <li>MagnetId values being used</li>
+            <li>Data structure information</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 Potential Issues</h2>
+        
+        <div class="debug-section">
+            <h3>Issue 1: MagnetId Mismatch</h3>
+            <p><strong>Problem:</strong> Initial lead capture and update might be using different magnetId values</p>
+            <p><strong>Check:</strong> Look for different magnetId values in the API calls</p>
+            <p><strong>Solution:</strong> Ensure consistent magnetId generation</p>
+        </div>
+        
+        <div class="debug-section">
+            <h3>Issue 2: Data Structure Mismatch</h3>
+            <p><strong>Problem:</strong> The search strategies might not be finding the existing lead</p>
+            <p><strong>Check:</strong> Look at the data structure in server logs</p>
+            <p><strong>Solution:</strong> Verify contactInfo field is properly set</p>
+        </div>
+        
+        <div class="debug-section">
+            <h3>Issue 3: isUpdate Flag Not Set</h3>
+            <p><strong>Problem:</strong> The isUpdate flag might not be properly set to true</p>
+            <p><strong>Check:</strong> Verify isUpdate: true in the request payload</p>
+            <p><strong>Solution:</strong> Ensure handleGateBeforeContinue is being called</p>
+        </div>
+        
+        <div class="debug-section">
+            <h3>Issue 4: Search Logic Failure</h3>
+            <p><strong>Problem:</strong> The search strategies might be failing to find existing leads</p>
+            <p><strong>Check:</strong> Look at search strategy results in server logs</p>
+            <p><strong>Solution:</strong> Debug the search logic and data paths</p>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 Expected API Calls</h2>
+        
+        <h3>Initial Lead Capture (Gate Before Access)</h3>
+        <pre>POST /api/leads
+{
+  "magnetId": "magnet-123",
+  "data": {
+    "inputs": { "name": "Anonymous", "email": "two@test.com" },
+    "contactInfo": { "name": "Anonymous", "email": "two@test.com" },
+    "formId": "lead-form",
+    "formName": "Lead Capture Form"
+  }
+}</pre>
+        
+        <h3>Question-Answer Update (Continue Button)</h3>
+        <pre>POST /api/leads
+{
+  "magnetId": "magnet-123",
+  "data": {
+    "questionAnswers": [...],
+    "contactInfo": { "name": "Anonymous", "email": "two@test.com" },
+    "rawInputs": { ... },
+    "isUpdate": true
+  }
+}</pre>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 Debugging Commands</h2>
+        
+        <h3>Check Database Directly</h3>
+        <p>If you have database access, run this query to see the actual data:</p>
+        <pre>SELECT id, "magnetId", data FROM leads WHERE data->>'contactInfo'->>'email' = 'two@test.com';</pre>
+        
+        <h3>Check Server Logs</h3>
+        <p>Look for these log messages in your server console:</p>
+        <ul>
+            <li>"Looking for existing lead to update"</li>
+            <li>"Searching for lead with magnetId: ... and email: ..."</li>
+            <li>"Strategy 1 result: Found/Not found"</li>
+            <li>"Updating existing lead: ..." or "No existing lead found"</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Quick Fix Test</h2>
+        <p>To quickly test if the fix is working:</p>
+        <ol>
+            <li>Create a new magnet with "gate before access"</li>
+            <li>Enter contact info to access it</li>
+            <li>Complete the magnet and click continue</li>
+            <li>Check if only ONE lead is created</li>
+            <li>Check server logs for update logic</li>
+        </ol>
+    </div>
+
+    <script>
+        function checkConsole() {
+            const consoleOutput = [];
+            
+            // Check for common console errors
+            if (typeof console !== 'undefined') {
+                consoleOutput.push("✅ Console is available");
+                
+                // Check for any existing console errors
+                const originalError = console.error;
+                console.error = function(...args) {
+                    consoleOutput.push("❌ Console Error: " + args.join(' '));
+                    originalError.apply(console, args);
+                };
+                
+                // Check for any existing console logs
+                const originalLog = console.log;
+                console.log = function(...args) {
+                    consoleOutput.push("📝 Console Log: " + args.join(' '));
+                    originalLog.apply(console, args);
+                };
+                
+                // Test console functionality
+                console.log("Testing console functionality");
+                console.error("Testing error logging");
+                
+                // Restore original functions
+                console.error = originalError;
+                console.log = originalLog;
+            } else {
+                consoleOutput.push("❌ Console is not available");
+            }
+            
+            // Display results
+            alert("Console check complete. Check the console for any error messages or API calls.");
+        }
+    </script>
+</body>
+</html> 

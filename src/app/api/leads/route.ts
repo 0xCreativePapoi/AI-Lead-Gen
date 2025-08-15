@@ -17,6 +17,11 @@ export async function POST(request: Request) {
     console.log("Magnet ID received:", magnetId);
     console.log("Data received:", data);
     console.log("Is update:", isUpdate);
+    console.log("Data structure check:");
+    console.log("- Has contactInfo:", !!data.contactInfo);
+    console.log("- Has questionAnswers:", !!data.questionAnswers);
+    console.log("- Has rawInputs:", !!data.rawInputs);
+    console.log("- Has inputs:", !!data.inputs);
     
     // Prioritize requestUserId over clerkUserId if present
     let finalUserId = requestUserId || clerkUserId;
@@ -199,21 +204,73 @@ export async function POST(request: Request) {
         if (isUpdate && data.contactInfo) {
           // This is an update - find existing lead by contact info and update it
           console.log("Looking for existing lead to update");
+          console.log("Searching for lead with magnetId:", magnetId, "and email:", data.contactInfo.email);
+          console.log("MagnetId type:", typeof magnetId);
+          console.log("MagnetId value:", magnetId);
+          console.log("Update request data structure:", JSON.stringify(data, null, 2));
           
-          // Try to find existing lead by contact info (email is usually unique)
-          const existingLead = await prisma.lead.findFirst({
-            where: {
-              magnetId: magnetId,
-              data: {
-                path: ['contactInfo', 'email'],
-                equals: data.contactInfo.email
+          // SIMPLIFIED AND MORE RELIABLE SEARCH STRATEGY
+          let existingLead = null;
+          
+          if (data.contactInfo.email) {
+            console.log("Searching for existing lead with email:", data.contactInfo.email);
+            
+            // Get ALL leads for this magnet and find by email
+            const allLeads = await prisma.lead.findMany({
+              where: {
+                magnetId: magnetId
+              }
+            });
+            
+            console.log("Found", allLeads.length, "leads with magnetId:", magnetId);
+            
+            // Search through all leads for matching email
+            for (const lead of allLeads) {
+              const leadData = lead.data as any;
+              console.log("Checking lead", lead.id, "for email match");
+              
+              // Check all possible email locations
+              const leadEmail = leadData.contactInfo?.email || 
+                               leadData.inputs?.email || 
+                               leadData.rawInputs?.email;
+              
+              if (leadEmail === data.contactInfo.email) {
+                existingLead = lead;
+                console.log("✅ FOUND MATCHING LEAD:", lead.id, "with email:", leadEmail);
+                break;
               }
             }
-          });
+            
+            if (!existingLead) {
+              console.log("❌ NO MATCHING LEAD FOUND for email:", data.contactInfo.email);
+              
+              // FALLBACK: Search by email across ALL leads (ignore magnetId)
+              console.log("🔄 FALLBACK: Searching ALL leads for email:", data.contactInfo.email);
+              const allLeadsFallback = await prisma.lead.findMany();
+              
+              for (const lead of allLeadsFallback) {
+                const leadData = lead.data as any;
+                const leadEmail = leadData.contactInfo?.email || 
+                                 leadData.inputs?.email || 
+                                 leadData.rawInputs?.email;
+                
+                if (leadEmail === data.contactInfo.email) {
+                  existingLead = lead;
+                  console.log("✅ FALLBACK FOUND LEAD:", lead.id, "with email:", leadEmail, "magnetId:", lead.magnetId);
+                  break;
+                }
+              }
+              
+              if (existingLead) {
+                console.log("⚠️ WARNING: Found lead with different magnetId. Original:", existingLead.magnetId, "Current:", magnetId);
+              }
+            }
+          }
           
           if (existingLead) {
             // Update existing lead with question-answers
-            console.log("Updating existing lead:", existingLead.id);
+            console.log("✅ UPDATING EXISTING LEAD:", existingLead.id);
+            console.log("Existing lead data structure:", JSON.stringify(existingLead.data, null, 2));
             
             // Merge existing data with new question-answers
             const existingData = existingLead.data as any;
@@ -224,16 +281,28 @@ export async function POST(request: Request) {
               updatedAt: new Date().toISOString()
             };
             
+            console.log("Updated data structure:", JSON.stringify(updatedData, null, 2));
+            
             lead = await prisma.lead.update({
               where: { id: existingLead.id },
               data: { 
                 data: updatedData
               }
             });
-            console.log("Lead updated in database:", lead);
+            console.log("✅ LEAD SUCCESSFULLY UPDATED:", lead.id);
           } else {
             // No existing lead found, create new one
-            console.log("No existing lead found, creating new one");
+            console.log("❌ NO EXISTING LEAD FOUND - THIS SHOULD NOT HAPPEN FOR UPDATES!");
+            console.log("Creating new lead as fallback, but this indicates a bug");
+            
+            // Try to find ANY lead with this email to debug
+            const debugLeads = await prisma.lead.findMany();
+            console.log("🔍 DEBUG: All leads in database:", debugLeads.map(l => ({
+              id: l.id,
+              magnetId: l.magnetId,
+              email: (l.data as any).contactInfo?.email || (l.data as any).inputs?.email || (l.data as any).rawInputs?.email
+            })));
+            
             lead = await prisma.lead.create({
               data: { 
                 magnetId, 
@@ -241,7 +310,7 @@ export async function POST(request: Request) {
                 data 
               }
             });
-            console.log("New lead created in database:", lead);
+            console.log("⚠️ NEW LEAD CREATED (this should not happen):", lead.id);
           }
         } else {
           // Regular lead creation
