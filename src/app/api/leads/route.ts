@@ -12,10 +12,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     console.log("Request body:", body);
     
-    const { magnetId, data, userId: requestUserId } = body;
+    const { magnetId, data, userId: requestUserId, isUpdate } = body;
     console.log("Request userId:", requestUserId);
     console.log("Magnet ID received:", magnetId);
     console.log("Data received:", data);
+    console.log("Is update:", isUpdate);
     
     // Prioritize requestUserId over clerkUserId if present
     let finalUserId = requestUserId || clerkUserId;
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
           const lead = await prisma.lead.create({
             data: { 
               magnetId: magnet.id, 
-              userId: user?.id || null, 
+              userId: finalUserId || null, // Use the finalUserId from request or auth
               data 
             }
           });
@@ -191,20 +192,70 @@ export async function POST(request: Request) {
       }
     }
     
-    // Only save leads from real user magnets
+    // Handle lead creation or update
     let lead = null;
     if (magnet) {
       try {
-        lead = await prisma.lead.create({
-          data: { 
-            magnetId, 
-            userId: user?.id || null, 
-            data 
+        if (isUpdate && data.contactInfo) {
+          // This is an update - find existing lead by contact info and update it
+          console.log("Looking for existing lead to update");
+          
+          // Try to find existing lead by contact info (email is usually unique)
+          const existingLead = await prisma.lead.findFirst({
+            where: {
+              magnetId: magnetId,
+              data: {
+                path: ['contactInfo', 'email'],
+                equals: data.contactInfo.email
+              }
+            }
+          });
+          
+          if (existingLead) {
+            // Update existing lead with question-answers
+            console.log("Updating existing lead:", existingLead.id);
+            
+            // Merge existing data with new question-answers
+            const existingData = existingLead.data as any;
+            const updatedData = {
+              ...existingData,
+              questionAnswers: data.questionAnswers,
+              rawInputs: data.rawInputs,
+              updatedAt: new Date().toISOString()
+            };
+            
+            lead = await prisma.lead.update({
+              where: { id: existingLead.id },
+              data: { 
+                data: updatedData
+              }
+            });
+            console.log("Lead updated in database:", lead);
+          } else {
+            // No existing lead found, create new one
+            console.log("No existing lead found, creating new one");
+            lead = await prisma.lead.create({
+              data: { 
+                magnetId, 
+                userId: finalUserId || null,
+                data 
+              }
+            });
+            console.log("New lead created in database:", lead);
           }
-        });
-        console.log("Lead saved to database:", lead);
+        } else {
+          // Regular lead creation
+          lead = await prisma.lead.create({
+            data: { 
+              magnetId, 
+              userId: finalUserId || null,
+              data 
+            }
+          });
+          console.log("Lead saved to database:", lead);
+        }
       } catch (leadError) {
-        console.error("Error creating lead:", leadError);
+        console.error("Error saving/updating lead:", leadError);
         return NextResponse.json({ 
           error: "Failed to save lead to database",
           details: leadError instanceof Error ? leadError.message : 'Unknown error'

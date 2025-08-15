@@ -346,6 +346,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [values, setValues] = useState<Record<string, any>>({});
   const [result, setResult] = useState<any>(null);
   const [isGated, setIsGated] = useState(false);
+  const [showLeadCapture, setShowLeadCapture] = useState(false);
   
   // Update isGated state when magnet prop changes
   useEffect(() => {
@@ -383,6 +384,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
   const [leadFormData, setLeadFormData] = useState<Record<string, any>>({});
   const [showLeadForm, setShowLeadForm] = useState(false);
+  const [storedContactInfo, setStoredContactInfo] = useState<any>(null); // Store contact info from gating
 
   // Safety check for magnet object
   if (!magnet) {
@@ -504,6 +506,12 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         console.error('Response status text:', response.statusText);
         
         throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+      }
+
+      // Store contact info for later use (especially for gate-before access)
+      if (magnet.gatingStrategy?.type === "gate-before") {
+        setStoredContactInfo(leadFormData);
+        console.log('Stored contact info for gate-before access:', leadFormData);
       }
 
       // Submit lead data to parent component
@@ -788,6 +796,182 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       }
     } catch (error) {
       console.error("Error calculating result:", error);
+    }
+  };
+
+  // Handle continue button for lead generation
+  const handleContinue = () => {
+    // For gate-before access, we already have contact info, so just save question-answers
+    if (magnet.gatingStrategy?.type === "gate-before" && storedContactInfo) {
+      handleGateBeforeContinue();
+    } else {
+      // For other cases, show the lead capture modal
+      setShowLeadCapture(true);
+    }
+  };
+
+  // Handle continue for gate-before access (contact info already provided)
+  const handleGateBeforeContinue = async () => {
+    try {
+      // Prepare question-answer pairs
+      const questionAnswers: Array<{
+        question: string;
+        answer: any;
+        questionType: string;
+        options: string[];
+      }> = [];
+      
+      if (magnet.type === "quiz" || magnet.type === "assessment") {
+        // For quizzes/assessments, use questions array if available, otherwise fields
+        const questions = (magnet as any).questions || magnet.fields || [];
+        questions.forEach((question: any) => {
+          const answer = values[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || question.label || 'Unknown Question',
+              answer: answer,
+              questionType: question.type || 'unknown',
+              options: question.options || []
+            });
+          }
+        });
+      } else {
+        // For other types, use fields array
+        const fields = magnet.fields || [];
+        fields.forEach((field: any) => {
+          const answer = values[field.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: field.label || 'Unknown Field',
+              answer: answer,
+              questionType: field.type || 'unknown',
+              options: field.options || []
+            });
+          }
+        });
+      }
+
+      // Save question-answers to the same lead record using stored contact info
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          magnetId: magnet.id || 'standalone-magnet',
+          userId: magnet.userId || 'anonymous-user',
+          data: {
+            questionAnswers: questionAnswers,
+            contactInfo: storedContactInfo, // Use stored contact info
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: values,
+            isUpdate: true // Flag to indicate this is updating an existing lead
+          }
+        })
+      });
+
+      if (response.ok) {
+        // Show success message
+        alert("Thank you! We'll message you soon after analyzing your input in detail.");
+        
+        // Reset values and result
+        setValues({});
+        setResult(null);
+        setStoredContactInfo(null); // Clear stored contact info
+      } else {
+        throw new Error('Failed to save question-answers');
+      }
+    } catch (error) {
+      console.error("Error saving question-answers:", error);
+      alert("Failed to save your responses. Please try again.");
+    }
+  };
+
+  // Handle lead form submission
+  const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    
+    const formData = new FormData(e.currentTarget);
+    const contactInfo = {
+      name: formData.get('name') as string,
+      email: formData.get('email') as string,
+      phone: formData.get('phone') as string || '',
+      company: formData.get('company') as string || ''
+    };
+
+    try {
+      // Prepare question-answer pairs
+      const questionAnswers: Array<{
+        question: string;
+        answer: any;
+        questionType: string;
+        options: string[];
+      }> = [];
+      
+      if (magnet.type === "quiz" || magnet.type === "assessment") {
+        // For quizzes/assessments, use questions array if available, otherwise fields
+        const questions = (magnet as any).questions || magnet.fields || [];
+        questions.forEach((question: any) => {
+          const answer = values[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || question.label || 'Unknown Question',
+              answer: answer,
+              questionType: question.type || 'unknown',
+              options: question.options || []
+            });
+          }
+        });
+      } else {
+        // For other types, use fields array
+        const fields = magnet.fields || [];
+        fields.forEach((field: any) => {
+          const answer = values[field.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: field.label || 'Unknown Field',
+              answer: answer,
+              questionType: field.type || 'unknown',
+              options: field.options || []
+            });
+          }
+        });
+      }
+
+      // Save lead to database
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          magnetId: magnet.id || 'standalone-magnet',
+          userId: magnet.userId || 'anonymous-user', // Include userId if available, otherwise anonymous
+          data: {
+            questionAnswers: questionAnswers,
+            contactInfo: contactInfo,
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: values // Keep raw inputs for backward compatibility
+          }
+        })
+      });
+
+      if (response.ok) {
+        // Close modal and show success message
+        setShowLeadCapture(false);
+        setValues({});
+        setResult(null);
+        
+        // You could add a success notification here
+        alert("Thank you! We'll message you after analyzing your input in detail.");
+      } else {
+        throw new Error('Failed to save lead');
+      }
+    } catch (error) {
+      console.error("Error saving lead:", error);
+      alert("Failed to save your information. Please try again.");
     }
   };
 
@@ -1218,38 +1402,137 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               {/* Call to Action - Show when there's a result (including 0) */}
               {result !== null && (
                 <div className="text-center">
-                  <h4 className="text-lg font-semibold mb-2 text-white">
-                    {magnet.type === "calculator" ? "Ready to Proceed?" :
-                     magnet.type === "quiz" ? "Want to Learn More?" :
-                     magnet.type === "checklist" ? "Continue Your Progress?" :
-                     magnet.type === "assessment" ? "Get Detailed Analysis?" :
-                     magnet.type === "document" ? "Download Your Document?" :
-                     "Ready to Continue?"}
-                  </h4>
-                  <p className="text-sm opacity-90 mb-4 text-white">
-                    {magnet.type === "calculator" ? "Your calculation is complete! Use this information to make informed decisions." :
-                     magnet.type === "quiz" ? "Your results are ready! Discover more insights and recommendations." :
-                     magnet.type === "checklist" ? "Great progress! Continue with the remaining items to complete your checklist." :
-                     magnet.type === "assessment" ? "Your assessment is complete! Get detailed recommendations and next steps." :
-                     magnet.type === "document" ? "Your document has been generated! Download it to get started." :
-                     "Your results are ready! Take the next step to continue."}
-                  </p>
-                  <button 
-                    className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
-                  >
-                    {magnet.type === "calculator" ? "Get Started Now" :
-                     magnet.type === "quiz" ? "Learn More" :
-                     magnet.type === "checklist" ? "Continue" :
-                     magnet.type === "assessment" ? "View Details" :
-                     magnet.type === "document" ? "Download" :
-                     "Continue"}
-                  </button>
+                  {magnet.type === "calculator" ? (
+                    // Calculator - Show results and proceed button
+                    <>
+                      <h4 className="text-lg font-semibold mb-2 text-white">
+                        Ready to Proceed?
+                      </h4>
+                      <p className="text-sm opacity-90 mb-4 text-white">
+                        Your calculation is complete! Use this information to make informed decisions.
+                      </p>
+                      <button 
+                        className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
+                      >
+                        Get Started Now
+                      </button>
+                    </>
+                  ) : (
+                    // Non-calculator - Show continue button for lead generation
+                    <>
+                      <h4 className="text-lg font-semibold mb-2 text-white">
+                        {magnet.type === "quiz" ? "Quiz Complete!" :
+                         magnet.type === "checklist" ? "Checklist Progress Saved!" :
+                         magnet.type === "assessment" ? "Assessment Complete!" :
+                         magnet.type === "document" ? "Document Ready!" :
+                         "Ready to Continue!"}
+                      </h4>
+                      <p className="text-sm opacity-90 mb-4 text-white">
+                        {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
+                         magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
+                         magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
+                         magnet.type === "document" ? "We'll customize your document based on your inputs." :
+                         "We'll process your information and get back to you."}
+                      </p>
+                      <button 
+                        onClick={handleContinue}
+                        className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
+                      >
+                        Continue
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
           )}
         </div>
       </div>
+
+      {/* Lead Capture Modal */}
+      {showLeadCapture && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-md w-full mx-4">
+            <div className="text-center mb-6">
+              <div className="text-4xl mb-4">📧</div>
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                Get Your Results
+              </h3>
+              <p className="text-gray-600 dark:text-gray-400">
+                We'll analyze your input and get back to you with personalized insights.
+              </p>
+            </div>
+            
+            <form onSubmit={handleLeadSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Full Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  name="name"
+                  type="text"
+                  required
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 outline-none text-gray-800 dark:text-white"
+                  placeholder="Enter your full name"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Email Address <span className="text-red-500">*</span>
+                </label>
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 outline-none text-gray-800 dark:text-white"
+                  placeholder="Enter your email address"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Phone Number
+                </label>
+                <input
+                  name="phone"
+                  type="tel"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 outline-none text-gray-800 dark:text-white"
+                  placeholder="Enter your phone number (optional)"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Company
+                </label>
+                <input
+                  name="company"
+                  type="text"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 outline-none text-gray-800 dark:text-white"
+                  placeholder="Enter your company name (optional)"
+                />
+              </div>
+              
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowLeadCapture(false)}
+                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Submit & Get Results
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 

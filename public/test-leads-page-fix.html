@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Leads Page Fix</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-case {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { border-color: #4caf50; background-color: #f1f8e9; }
+        .error { border-color: #f44336; background-color: #ffebee; }
+        .info { border-color: #2196f3; background-color: #e3f2fd; }
+        pre {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Leads Page Fix</h1>
+    <p>This page tests the fix for the "Cannot read properties of undefined (reading 'name')" error in the leads page.</p>
+
+    <div class="test-section">
+        <h2>✅ Problem Fixed</h2>
+        <p>The error was caused by the leads page trying to access <code>lead.data.inputs.name</code> when the data structure changed from <code>inputs</code> to <code>questionAnswers</code> and <code>rawInputs</code>.</p>
+        
+        <h3>What was changed:</h3>
+        <ul>
+            <li><strong>Updated Lead interface</strong> to support both old and new data structures</li>
+            <li><strong>Added helper function</strong> <code>getLeadContactInfo()</code> to safely extract contact information</li>
+            <li><strong>Added new "Responses" column</strong> to show question-answer pairs when available</li>
+            <li><strong>Updated CSV export</strong> to use the new helper function</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 Data Structure Changes</h2>
+        
+        <div class="test-case info">
+            <h3>Old Structure (Legacy)</h3>
+            <pre>{
+  "data": {
+    "inputs": {
+      "name": "John Doe",
+      "email": "john@example.com",
+      "phone": "123-456-7890"
+    }
+  }
+}</pre>
+        </div>
+
+        <div class="test-case info">
+            <h3>New Structure (Current)</h3>
+            <pre>{
+  "data": {
+    "questionAnswers": [
+      {
+        "question": "What's your name?",
+        "answer": "John Doe",
+        "questionType": "text"
+      },
+      {
+        "question": "What's your email?",
+        "answer": "john@example.com",
+        "questionType": "email"
+      }
+    ],
+    "rawInputs": {
+      "name": "John Doe",
+      "email": "john@example.com",
+      "phone": "123-456-7890"
+    }
+  }
+}</pre>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 Test the Helper Function</h2>
+        <p>Click the button below to test the contact info extraction logic:</p>
+        
+        <button onclick="testHelperFunction()">Test Helper Function</button>
+        
+        <div id="test-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 New Features Added</h2>
+        
+        <h3>1. Responses Column</h3>
+        <p>The leads table now shows:</p>
+        <ul>
+            <li>Number of responses captured</li>
+            <li>Preview of first 2 question-answer pairs</li>
+            <li>Indication if there are more responses</li>
+        </ul>
+
+        <h3>2. Backward Compatibility</h3>
+        <p>The page now handles both old and new lead data structures automatically.</p>
+
+        <h3>3. Enhanced CSV Export</h3>
+        <p>CSV export now works with both data structures and includes all necessary information.</p>
+    </div>
+
+    <div class="test-section">
+        <h2>🚀 How to Test</h2>
+        <ol>
+            <li>Go to your leads page in the admin panel</li>
+            <li>The page should load without the "Cannot read properties of undefined" error</li>
+            <li>You should see the new "Responses" column</li>
+            <li>Try exporting CSV - it should work correctly</li>
+            <li>Check that both old and new lead data displays properly</li>
+        </ol>
+    </div>
+
+    <script>
+        function testHelperFunction() {
+            const testLeads = [
+                // New structure
+                {
+                    data: {
+                        questionAnswers: [
+                            { question: "What's your name?", answer: "John Doe", questionType: "text" },
+                            { question: "What's your email?", answer: "john@example.com", questionType: "email" }
+                        ],
+                        rawInputs: {
+                            name: "John Doe",
+                            email: "john@example.com",
+                            phone: "123-456-7890"
+                        }
+                    }
+                },
+                // Legacy structure
+                {
+                    data: {
+                        inputs: {
+                            name: "Jane Smith",
+                            email: "jane@example.com",
+                            phone: "098-765-4321"
+                        }
+                    }
+                },
+                // No contact info
+                {
+                    data: {}
+                }
+            ];
+
+            const results = testLeads.map((lead, index) => {
+                const contactInfo = getLeadContactInfo(lead);
+                return {
+                    testCase: index + 1,
+                    structure: lead.data.questionAnswers ? "New" : lead.data.inputs ? "Legacy" : "Empty",
+                    contactInfo: contactInfo
+                };
+            });
+
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = results.map(result => `
+                <div class="test-case success">
+                    <h4>Test Case ${result.testCase}: ${result.structure} Structure</h4>
+                    <p><strong>Name:</strong> ${result.contactInfo.name}</p>
+                    <p><strong>Email:</strong> ${result.contactInfo.email}</p>
+                    <p><strong>Phone:</strong> ${result.contactInfo.phone || 'Not provided'}</p>
+                </div>
+            `).join('');
+        }
+
+        // Mock helper function for testing
+        function getLeadContactInfo(lead) {
+            // Try to get contact info from new structure first
+            if (lead.data.rawInputs) {
+                return {
+                    name: lead.data.rawInputs.name || lead.data.rawInputs.fullName || "Anonymous",
+                    email: lead.data.rawInputs.email || "No email",
+                    phone: lead.data.rawInputs.phone || lead.data.rawInputs.phoneNumber
+                };
+            }
+            
+            // Fallback to legacy structure
+            if (lead.data.inputs) {
+                return {
+                    name: lead.data.inputs.name || "Anonymous",
+                    email: lead.data.inputs.email || "No email",
+                    phone: lead.data.inputs.phone
+                };
+            }
+            
+            // Default fallback
+            return {
+                name: "Anonymous",
+                email: "No email",
+                phone: undefined
+            };
+        }
+    </script>
+</body>
+</html> 

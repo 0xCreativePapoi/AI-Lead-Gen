@@ -14,16 +14,26 @@ interface Lead {
   magnetId: string;
   userId: string | null;
   data: {
-    inputs: {
+    // Legacy structure (for backward compatibility)
+    inputs?: {
       email?: string;
       name?: string;
       phone?: string;
       [key: string]: any;
     };
+    // New structure
+    questionAnswers?: Array<{
+      question: string;
+      answer: any;
+      questionType: string;
+      options?: string[];
+    }>;
+    rawInputs?: Record<string, any>;
+    // Common fields
     formType?: string;
     formId?: string;
     formName?: string;
-    timestamp: string;
+    timestamp?: string;
   };
   createdAt: string;
   magnet?: {
@@ -36,6 +46,34 @@ interface Lead {
     email: string;
   };
 }
+
+// Helper function to extract contact information from lead data
+const getLeadContactInfo = (lead: Lead) => {
+  // Try to get contact info from new structure first
+  if (lead.data.rawInputs) {
+    return {
+      name: lead.data.rawInputs.name || lead.data.rawInputs.fullName || "Anonymous",
+      email: lead.data.rawInputs.email || "No email",
+      phone: lead.data.rawInputs.phone || lead.data.rawInputs.phoneNumber
+    };
+  }
+  
+  // Fallback to legacy structure
+  if (lead.data.inputs) {
+    return {
+      name: lead.data.inputs.name || "Anonymous",
+      email: lead.data.inputs.email || "No email",
+      phone: lead.data.inputs.phone
+    };
+  }
+  
+  // Default fallback
+  return {
+    name: "Anonymous",
+    email: "No email",
+    phone: undefined
+  };
+};
 
 const statusBadge = (status: string) => {
   if (status === "New") return <Badge color="primary" size="sm">New</Badge>;
@@ -102,15 +140,18 @@ export default function LeadsPage() {
         "Status"
       ];
       
-      const csvData = allLeads.map((lead: Lead) => [
-        lead.data.inputs.name || "Anonymous",
-        lead.data.inputs.email || "",
-        lead.data.inputs.phone || "",
-        lead.magnet?.name || `Magnet ${lead.magnetId.substring(0, 8)}...`,
-        lead.data.formType || "lead_capture",
-        new Date(lead.createdAt).toLocaleDateString(),
-        "New" // Default status
-      ]);
+      const csvData = allLeads.map((lead: Lead) => {
+        const contactInfo = getLeadContactInfo(lead);
+        return [
+          contactInfo.name,
+          contactInfo.email,
+          contactInfo.phone || "",
+          lead.magnet?.name || `Magnet ${lead.magnetId.substring(0, 8)}...`,
+          lead.data.formType || "lead_capture",
+          new Date(lead.createdAt).toLocaleDateString(),
+          "New" // Default status
+        ];
+      });
       
       // Create CSV content
       const csvContent = [
@@ -265,6 +306,7 @@ export default function LeadsPage() {
               <TableRow className="bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white">
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Contact</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Lead Magnet</TableCell>
+                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Responses</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Form Type</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Captured</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Status</TableCell>
@@ -275,13 +317,20 @@ export default function LeadsPage() {
               {leads.map((lead: Lead) => (
                   <TableRow key={lead.id} className="border-b border-gray-100 dark:border-gray-800">
                     <TableCell className="px-6 py-4 align-top min-w-[180px]">
-                      <div className="font-semibold text-gray-900 dark:text-white">
-                        {lead.data.inputs.name || "Anonymous"}
-                      </div>
-                      <div className="text-gray-500 text-xs">{lead.data.inputs.email || "No email"}</div>
-                      {lead.data.inputs.phone && (
-                        <div className="text-gray-400 text-xs">{lead.data.inputs.phone}</div>
-                      )}
+                      {(() => {
+                        const contactInfo = getLeadContactInfo(lead);
+                        return (
+                          <>
+                            <div className="font-semibold text-gray-900 dark:text-white">
+                              {contactInfo.name}
+                            </div>
+                            <div className="text-gray-500 text-xs">{contactInfo.email}</div>
+                            {contactInfo.phone && (
+                              <div className="text-gray-400 text-xs">{contactInfo.phone}</div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell className="px-6 py-4 align-top min-w-[180px]">
                       <div className="font-medium text-gray-800 dark:text-white mb-1">
@@ -295,6 +344,34 @@ export default function LeadsPage() {
                           <Badge color="primary" size="sm">{lead.data.formName}</Badge>
                         )}
                       </div>
+                    </TableCell>
+                    <TableCell className="px-6 py-4 align-top min-w-[200px]">
+                      {lead.data.questionAnswers && lead.data.questionAnswers.length > 0 ? (
+                        <div className="space-y-1">
+                          <div className="text-xs text-gray-600 dark:text-gray-400">
+                            {lead.data.questionAnswers.length} response{lead.data.questionAnswers.length !== 1 ? 's' : ''}
+                          </div>
+                          {lead.data.questionAnswers.slice(0, 2).map((qa, index) => (
+                            <div key={index} className="text-xs">
+                              <span className="font-medium text-gray-700 dark:text-gray-300">
+                                {qa.question.length > 30 ? qa.question.substring(0, 30) + '...' : qa.question}:
+                              </span>
+                              <span className="text-gray-600 dark:text-gray-400 ml-1">
+                                {typeof qa.answer === 'string' && qa.answer.length > 20 
+                                  ? qa.answer.substring(0, 20) + '...' 
+                                  : String(qa.answer)}
+                              </span>
+                            </div>
+                          ))}
+                          {lead.data.questionAnswers.length > 2 && (
+                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                              +{lead.data.questionAnswers.length - 2} more...
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400 dark:text-gray-500">No responses</span>
+                      )}
                     </TableCell>
                     <TableCell className="px-6 py-4 align-top">
                       <span className="font-medium text-gray-800 dark:text-white">

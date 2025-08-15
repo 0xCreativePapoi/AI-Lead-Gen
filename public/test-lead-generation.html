@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Generation Workflow Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .workflow-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .step {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+        }
+        .step-number {
+            background: #2196f3;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .step-content {
+            flex: 1;
+        }
+        .step-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .step-description {
+            color: #666;
+            font-size: 14px;
+        }
+        .demo-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            background: #f1f8e9;
+        }
+        .demo-title {
+            text-align: center;
+            color: #2e7d32;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .demo-magnet {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .question {
+            margin: 15px 0;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background: #f9f9f9;
+        }
+        .question-label {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+        }
+        .option:hover {
+            background: #f0f0f0;
+        }
+        .option input {
+            margin-right: 8px;
+        }
+        .continue-btn {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 20px 0;
+            width: 100%;
+        }
+        .continue-btn:hover {
+            background: #1976d2;
+        }
+        .continue-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2196f3;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .lead-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+        }
+        .modal-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .modal-description {
+            color: #666;
+            line-height: 1.5;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #2196f3;
+            box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+        }
+        .required {
+            color: #f44336;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn-outline {
+            background: white;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+        .btn-outline:hover {
+            background: #f5f5f5;
+        }
+        .btn-primary {
+            background: #2196f3;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1976d2;
+        }
+        .success-message {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: #e8f5e8;
+            border: 1px solid #4caf50;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .success-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        .success-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+        .success-description {
+            color: #388e3c;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Lead Generation Workflow Test</h1>
+        <p>This demonstrates the new lead generation workflow for quizzes, assessments, and checklists.</p>
+        
+        <div class="workflow-section">
+            <h2>🔄 New Workflow</h2>
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <div class="step-title">User Fills Out Magnet</div>
+                    <div class="step-description">User answers quiz questions, checks checklist items, or completes assessment</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <div class="step-title">Click "Continue" Button</div>
+                    <div class="step-description">Instead of "Test", users see "Continue" button for lead generation</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <div class="step-title">Loading Animation</div>
+                    <div class="step-description">Brief loading period to simulate processing</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <div class="step-title">Lead Capture Modal</div>
+                    <div class="step-description">Contact form appears to capture user information</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <div class="step-title">Save to Database</div>
+                    <div class="step-description">User inputs + contact info saved to leads database</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <div class="step-title">Success Message</div>
+                    <div class="step-description">"We'll message you after analyzing your input in detail"</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <div class="demo-title">🎯 Live Demo: Quiz Lead Generation</div>
+            
+            <div class="demo-magnet">
+                <h3>Marketing Skills Assessment</h3>
+                <p>Test your marketing knowledge and get personalized recommendations.</p>
+                
+                <div class="question">
+                    <div class="question-label">1. What is the primary goal of content marketing?</div>
+                    <div class="options">
+                        <div class="option">
+                            <input type="radio" name="q1" value="Increase sales immediately" id="q1a">
+                            <label for="q1a">Increase sales immediately</label>
+                        </div>
+                        <div class="option">
+                            <input type="radio" name="q1" value="Build brand awareness and trust" id="q1b">
+                            <label for="q1b">Build brand awareness and trust</label>
+                        </div>
+                        <div class="option">
+                            <input type="radio" name="q1" value="Reduce marketing costs" id="q1c">
+                            <label for="q1c">Reduce marketing costs</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-label">2. Which social media platform is best for B2B marketing?</div>
+                    <div class="options">
+                        <div class="option">
+                            <input type="radio" name="q2" value="Instagram" id="q2a">
+                            <label for="q2a">Instagram</label>
+                        </div>
+                        <div class="option">
+                            <input type="radio" name="q2" value="LinkedIn" id="q2b">
+                            <label for="q2b">LinkedIn</label>
+                        </div>
+                        <div class="option">
+                            <input type="radio" name="q2" value="TikTok" id="q2c">
+                            <label for="q2c">TikTok</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question">
+                    <div class="question-label">3. What is SEO primarily focused on?</div>
+                    <div class="options">
+                        <div class="option">
+                            <input type="radio" name="q2" value="Paid advertising" id="q3a">
+                            <label for="q3a">Paid advertising</label>
+                        </div>
+                        <div class="option">
+                            <input type="radio" name="q2" value="Organic search visibility" id="q3b">
+                            <label for="q3b">Organic search visibility</label>
+                        </div>
+                        <div class="option">
+                            <input type="radio" name="q2" value="Social media engagement" id="q3c">
+                            <label for="q3c">Social media engagement</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="continue-btn" onclick="startLeadGeneration()">
+                    Continue
+                </button>
+            </div>
+
+            <div id="loadingSection" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <h3>Processing Your Responses...</h3>
+                <p>We're analyzing your marketing knowledge to provide personalized insights.</p>
+            </div>
+
+            <div id="successMessage" class="success-message">
+                <div class="success-icon">🎉</div>
+                <div class="success-title">Lead Captured Successfully!</div>
+                <div class="success-description">
+                    Thank you for completing our Marketing Skills Assessment!<br><br>
+                    We'll message you after analyzing your input in detail with personalized recommendations and insights.<br><br>
+                    <strong>What happens next?</strong><br>
+                    • Our team will review your responses<br>
+                    • You'll receive a detailed analysis within 24 hours<br>
+                    • We'll provide customized marketing recommendations<br>
+                    • Follow-up consultation if needed
+                </div>
+            </div>
+        </div>
+
+        <div class="workflow-section">
+            <h2>💼 Business Benefits</h2>
+            <div class="step">
+                <div class="step-number">📊</div>
+                <div class="step-content">
+                    <div class="step-title">Lead Database</div>
+                    <div class="step-description">All user inputs and contact information saved for business analysis</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">🎯</div>
+                <div class="step-content">
+                    <div class="step-title">Qualified Leads</div>
+                    <div class="step-description">Users who complete the full process are more engaged and likely to convert</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">💬</div>
+                <div class="step-content">
+                    <div class="step-title">Personalized Outreach</div>
+                    <div class="step-description">Business can contact leads with specific insights based on their responses</div>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">📈</div>
+                <div class="step-content">
+                    <div class="step-title">Conversion Tracking</div>
+                    <div class="step-description">Monitor lead quality and conversion rates from different magnet types</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Capture Modal -->
+    <div id="leadModal" class="lead-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div style="font-size: 48px; margin-bottom: 20px;">📧</div>
+                <div class="modal-title">Get Your Personalized Results</div>
+                <div class="modal-description">
+                    We'll analyze your marketing knowledge and provide customized recommendations based on your responses.
+                </div>
+            </div>
+            
+            <form id="leadForm" onsubmit="submitLead(event)">
+                <div class="form-group">
+                    <label class="form-label">
+                        Full Name <span class="required">*</span>
+                    </label>
+                    <input type="text" name="name" class="form-input" required placeholder="Enter your full name">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        Email Address <span class="required">*</span>
+                    </label>
+                    <input type="email" name="email" class="form-input" required placeholder="Enter your email address">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" name="phone" class="form-input" placeholder="Enter your phone number (optional)">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Company</label>
+                    <input type="text" name="company" class="form-input" placeholder="Enter your company name (optional)">
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeLeadModal()">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Submit & Get Results
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let userResponses = {};
+
+        // Collect user responses
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                userResponses[e.target.name] = e.target.value;
+                console.log('User responses:', userResponses);
+            });
+        });
+
+        function startLeadGeneration() {
+            // Check if user has answered questions
+            const answeredQuestions = Object.keys(userResponses).length;
+            if (answeredQuestions < 3) {
+                alert('Please answer all questions before continuing.');
+                return;
+            }
+
+            // Show loading
+            document.querySelector('.demo-magnet').style.display = 'none';
+            document.getElementById('loadingSection').style.display = 'block';
+
+            // Simulate processing time
+            setTimeout(() => {
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('leadModal').style.display = 'block';
+            }, 3000);
+        }
+
+        function closeLeadModal() {
+            document.getElementById('leadModal').style.display = 'none';
+            document.querySelector('.demo-magnet').style.display = 'block';
+        }
+
+        function submitLead(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const contactInfo = {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                phone: formData.get('phone') || '',
+                company: formData.get('company') || ''
+            };
+
+            // Simulate API call
+            console.log('Submitting lead:', {
+                userResponses: userResponses,
+                contactInfo: contactInfo
+            });
+
+            // Close modal
+            closeLeadModal();
+
+            // Show success message
+            document.getElementById('successMessage').style.display = 'block';
+
+            // Reset form
+            e.target.reset();
+            userResponses = {};
+            document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.checked = false;
+            });
+
+            // Hide success message after 10 seconds
+            setTimeout(() => {
+                document.getElementById('successMessage').style.display = 'none';
+            }, 10000);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('leadModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('leadModal')) {
+                closeLeadModal();
+            }
+        });
+    </script>
+</body>
+</html> 

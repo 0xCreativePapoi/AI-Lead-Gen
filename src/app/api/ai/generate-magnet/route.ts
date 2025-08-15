@@ -51,7 +51,7 @@ The response should be a valid JSON object with this structure:
       "required": true|false,
       "unit": "unit of measurement (e.g., $, %, kg, years, etc.)",
       "description": "Brief description of what this field is for",
-      "options": ["option1", "option2"] // for select/radio
+      "options": ["option1", "option2"] // for select/radio/checkbox
       "min": 0, // for number/slider
       "max": 100, // for number/slider
       "step": 1, // for number/slider
@@ -83,6 +83,43 @@ The response should be a valid JSON object with this structure:
   }
 }
 
+CHECKLIST EXAMPLE STRUCTURE:
+{
+  "id": "checklist_1",
+  "title": "SEO Audit Checklist",
+  "description": "Complete SEO audit checklist for website optimization",
+  "type": "checklist",
+  "fields": [
+    {
+      "id": "meta_tags",
+      "type": "checkbox",
+      "label": "Meta Tags Optimization",
+      "required": true,
+      "options": ["Title tag optimized", "Meta description added", "H1 tags properly used", "Alt text for images", "Schema markup implemented"],
+      "description": "Check all meta tag optimizations"
+    },
+    {
+      "id": "content_quality",
+      "type": "checkbox", 
+      "label": "Content Quality",
+      "required": true,
+      "options": ["Content is original", "Keywords naturally integrated", "Readable content structure", "Internal linking strategy", "Regular content updates"],
+      "description": "Verify content quality factors"
+    }
+  ],
+  "logic": [
+    {
+      "id": "progress_calc",
+      "condition": "true",
+      "action": "calculate",
+      "target": "result",
+      "value": "let completed = 0; let total = 0; Object.keys({meta_tags, content_quality}).forEach(field => { if(Array.isArray(meta_tags)) completed += meta_tags.length; if(Array.isArray(content_quality)) completed += content_quality.length; total += 10; }); (completed/total) * 100",
+      "resultUnit": "%",
+      "resultDescription": "SEO Audit Completion Progress"
+    }
+  ]
+}
+
 MAGNET TYPE GUIDELINES:
 
 CALCULATORS:
@@ -104,10 +141,12 @@ QUIZZES:
 CHECKLISTS:
 - Build progress-tracking tools with checkboxes
 - Use checkbox fields for items to complete
+- Each field should be type "checkbox" with descriptive options
 - Include progress calculation logic
 - Use logic like: "completed = 0; total = 5; if(item1) completed++; if(item2) completed++; progress = (completed/total) * 100;"
 - Include resultDescription that shows completion percentage and next steps
 - Examples: task tracking, onboarding checklists, audit lists
+- IMPORTANT: For checklists, ensure ALL fields are type "checkbox" with meaningful options
 
 ASSESSMENTS:
 - Create evaluation tools with rating scales and detailed feedback
@@ -146,11 +185,12 @@ IMPORTANT:
 - For age, weight, height fields, use sliders with appropriate ranges (age: 1-100, weight: 20-200, height: 50-250)
 - For rating fields, use sliders with range 1-10 or radio buttons with options ["Poor", "Fair", "Good", "Excellent"]
 - For checklist items, use checkboxes with descriptive labels
-- For quiz questions, use radio buttons with multiple choice options`
+- For quiz questions, use radio buttons with multiple choice options
+- For checklists, ensure each field has type "checkbox" with meaningful options like ["Task 1", "Task 2", "Task 3"]`
         },
         {
           role: "user",
-          content: `Create a ${type} magnet based on this description: ${prompt}`
+          content: `Create a ${type} magnet based on this description: ${prompt}${type === "checklist" ? "\n\nIMPORTANT: For checklists, ensure ALL fields are type 'checkbox' with meaningful options. Each field should represent a category of tasks with multiple checkbox options." : ""}`
         }
       ],
       temperature: 0.7,

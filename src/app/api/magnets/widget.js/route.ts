@@ -98,6 +98,106 @@ class MagnetWidget extends HTMLElement {
           box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
           max-width: 100%;
         }
+        
+        .lead-modal {
+          display: none;
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.5);
+          z-index: 1000;
+        }
+        
+        .modal-content {
+          background: white;
+          margin: 10% auto;
+          padding: 30px;
+          border-radius: 12px;
+          max-width: 500px;
+          width: 90%;
+        }
+        
+        .modal-header {
+          text-align: center;
+          margin-bottom: 30px;
+        }
+        
+        .modal-title {
+          font-size: 24px;
+          font-weight: bold;
+          margin-bottom: 10px;
+          color: #333;
+        }
+        
+        .modal-description {
+          color: #666;
+          line-height: 1.5;
+        }
+        
+        .form-group {
+          margin-bottom: 20px;
+        }
+        
+        .form-label {
+          display: block;
+          margin-bottom: 5px;
+          font-weight: bold;
+          color: #333;
+        }
+        
+        .form-input {
+          width: 100%;
+          padding: 10px;
+          border: 1px solid #ddd;
+          border-radius: 6px;
+          font-size: 16px;
+        }
+        
+        .form-input:focus {
+          outline: none;
+          border-color: #2196f3;
+          box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+        }
+        
+        .required {
+          color: #f44336;
+        }
+        
+        .modal-actions {
+          display: flex;
+          gap: 15px;
+          margin-top: 30px;
+        }
+        
+        .btn {
+          flex: 1;
+          padding: 12px;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 16px;
+        }
+        
+        .btn-outline {
+          background: white;
+          color: #666;
+          border: 1px solid #ddd;
+        }
+        
+        .btn-outline:hover {
+          background: #f5f5f5;
+        }
+        
+        .btn-primary {
+          background: #2196f3;
+          color: white;
+        }
+        
+        .btn-primary:hover {
+          background: #1976d2;
+        }
         .magnet-container {
           background: white;
           border-radius: 8px;
@@ -636,6 +736,105 @@ class MagnetWidget extends HTMLElement {
     \`).join('');
   }
 
+  showLeadCaptureModal() {
+    const modal = this.shadowRoot.getElementById('leadModal');
+    if (modal) {
+      modal.style.display = 'block';
+    }
+  }
+
+  async handleLeadSubmit(magnet, magnetId, userId, baseUrl) {
+    const form = this.shadowRoot.getElementById('leadForm');
+    const formData = new FormData(form);
+    
+    const contactInfo = {
+      name: formData.get('name'),
+      email: formData.get('email'),
+      phone: formData.get('phone') || '',
+      company: formData.get('company') || ''
+    };
+
+    try {
+      // Prepare question-answer pairs
+      const questionAnswers = [];
+      
+      if (magnet.type === "quiz" || magnet.type === "assessment") {
+        // For quizzes/assessments, use questions array if available, otherwise fields
+        const questions = magnet.questions || magnet.fields || [];
+        questions.forEach((question) => {
+          const answer = this.values[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || question.label || 'Unknown Question',
+              answer: answer,
+              questionType: question.type || 'unknown',
+              options: question.options || []
+            });
+          }
+        });
+      } else {
+        // For other types, use fields array
+        const fields = magnet.fields || [];
+        fields.forEach((field) => {
+          const answer = this.values[field.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: field.label || 'Unknown Field',
+              answer: answer,
+              questionType: field.type || 'unknown',
+              options: field.options || []
+            });
+          }
+        });
+      }
+
+      // Save lead to database
+      const response = await fetch(baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: magnetId || 'standalone-magnet',
+          userId: userId || 'anonymous-user', // Include userId if available, otherwise anonymous
+          data: {
+            questionAnswers: questionAnswers,
+            contactInfo: contactInfo,
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: this.values // Keep raw inputs for backward compatibility
+          }
+        })
+      });
+
+      if (response.ok) {
+        // Close modal and show success message
+        const modal = this.shadowRoot.getElementById('leadModal');
+        if (modal) {
+          modal.style.display = 'none';
+        }
+        
+        // Reset form
+        form.reset();
+        
+        // Show success message
+        alert("Thank you! We'll message you after analyzing your input in detail.");
+        
+        // Reset values and result
+        this.values = {};
+        this.result = null;
+        
+        // Re-render the magnet
+        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      } else {
+        throw new Error('Failed to save lead');
+      }
+    } catch (error) {
+      console.error("Error saving lead:", error);
+      alert("Failed to save your information. Please try again.");
+    }
+  }
+
   renderFieldInput(field, styling) {
     switch (field.type) {
       case 'number':
@@ -1151,6 +1350,19 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: No lead form found');
     }
 
+    // Lead capture form submission
+    const leadCaptureForm = this.shadowRoot.querySelector('#leadForm');
+    if (leadCaptureForm) {
+      console.log('MagnetWidget: Found lead capture form, adding submit listener');
+      leadCaptureForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        console.log('MagnetWidget: Lead capture form submitted');
+        this.handleLeadSubmit(magnet, magnetId, userId, baseUrl);
+      });
+    } else {
+      console.log('MagnetWidget: No lead capture form found');
+    }
+
     // Magnet form submission - removed since no submit button
     console.log('MagnetWidget: No submit button, skipping form submission listener');
 
@@ -1318,6 +1530,12 @@ class MagnetWidget extends HTMLElement {
     });
     
     console.log('MagnetWidget: Initial values after setup:', this.values);
+    
+    // Add event listener for continue button (lead generation)
+    this.shadowRoot.addEventListener('magnet-continue', () => {
+      console.log('MagnetWidget: Continue button clicked, showing lead capture modal');
+      this.showLeadCaptureModal();
+    });
   }
 
   async handleLeadFormSubmit(magnet, magnetId, userId, baseUrl) {
@@ -1690,6 +1908,41 @@ class MagnetWidget extends HTMLElement {
       const resultDescription = magnet.logic && magnet.logic[0] && magnet.logic[0].resultDescription ? 
                               '<p class="text-sm opacity-90">' + magnet.logic[0].resultDescription + '</p>' : '';
       
+      // For non-calculator magnets, show lead generation workflow
+      if (magnet.type !== "calculator") {
+        const leadTitle = magnet.type === "quiz" ? "Quiz Complete!" :
+                         magnet.type === "checklist" ? "Checklist Progress Saved!" :
+                         magnet.type === "assessment" ? "Assessment Complete!" :
+                         magnet.type === "document" ? "Document Ready!" :
+                         "Ready to Continue!";
+        
+        const leadDescription = magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
+                              magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
+                              magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
+                              magnet.type === "document" ? "We'll customize your document based on your inputs." :
+                              "We'll process your information and get back to you.";
+        
+        return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
+               'background-color: ' + styling.resultBackgroundColor + ';' +
+               'border-radius: ' + styling.borderRadius + 'px;' +
+               'color: ' + styling.textColor + ';">' +
+               '<div class="text-center mb-6">' +
+               '<h3 class="text-2xl font-bold mb-2">' + leadTitle + '</h3>' +
+               '<p class="text-sm opacity-90 mb-4">' + leadDescription + '</p>' +
+               '</div>' +
+               '<!-- Input Summary -->' +
+               this.renderInputSummary(magnet) +
+               '<!-- Lead Generation Button -->' +
+               '<div class="text-center mt-6">' +
+               '<button onclick="this.dispatchEvent(new CustomEvent(\'magnet-continue\', {bubbles: true, composed: true}))" ' +
+               'class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors w-full">' +
+               'Continue' +
+               '</button>' +
+               '</div>' +
+               '</div>';
+      }
+      
+      // For calculators, show normal results
       return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
              'background-color: ' + styling.resultBackgroundColor + ';' +
              'border-radius: ' + styling.borderRadius + 'px;' +
@@ -1803,7 +2056,7 @@ class MagnetWidget extends HTMLElement {
     return '<div class="text-center">' +
            '<h4 class="text-lg font-semibold mb-2" style="color: #FFFFFF;">' + ctaTitle + '</h4>' +
            '<p class="text-sm opacity-90 mb-4" style="color: #FFFFFF;">' + ctaDescription + '</p>' +
-                       '<button  style="border: 1px solid black;" class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer hover-scale">' +
+                       '<button class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">' +
             ctaButtonText +
             '</button>' +
            '</div>';

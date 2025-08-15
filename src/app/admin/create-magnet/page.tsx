@@ -67,8 +67,10 @@ export default function CreateMagnetPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedMagnet, setGeneratedMagnet] = useState<MagnetConfig | null>(null);
   const [isTesting, setIsTesting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [testValues, setTestValues] = useState<Record<string, any>>({});
   const [testResult, setTestResult] = useState<any>(null);
+  const [showLeadCapture, setShowLeadCapture] = useState(false);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
     title: string;
@@ -241,6 +243,26 @@ export default function CreateMagnetPage() {
           result = baseCost + addOnCost;
           
           console.log("Using car rental fallback calculation:", { days, dailyRate, addOns, baseCost, addOnCost, result });
+        } else if (generatedMagnet.type === "checklist") {
+          // For checklists, calculate completion percentage
+          let totalItems = 0;
+          let completedItems = 0;
+          
+          generatedMagnet.fields.forEach(field => {
+            if (field.type === "checkbox" && Array.isArray(field.options)) {
+              totalItems += field.options.length;
+              if (Array.isArray(testValues[field.id])) {
+                completedItems += testValues[field.id].length;
+              }
+            }
+          });
+          
+          if (totalItems > 0) {
+            result = Math.round((completedItems / totalItems) * 100);
+            console.log("Checklist completion calculation:", { completedItems, totalItems, result });
+          } else {
+            result = 0;
+          }
         } else {
           // For other calculators, use a simple sum
           const numericValues = Object.values(testValues).filter(v => typeof v === 'number');
@@ -254,6 +276,112 @@ export default function CreateMagnetPage() {
       console.error("Error testing magnet:", error);
     } finally {
       setIsTesting(false);
+    }
+  };
+
+  const handleContinue = async () => {
+    if (!generatedMagnet) return;
+    
+    setIsSubmitting(true);
+    
+    // Simulate processing time
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setShowLeadCapture(true);
+    }, 2000);
+  };
+
+  const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    
+    const formData = new FormData(e.currentTarget);
+    const contactInfo = {
+      name: formData.get('name') as string,
+      email: formData.get('email') as string,
+      phone: formData.get('phone') as string || '',
+      company: formData.get('company') as string || ''
+    };
+
+    try {
+      // Prepare question-answer pairs
+      const questionAnswers: Array<{
+        question: string;
+        answer: any;
+        questionType: string;
+        options: string[];
+      }> = [];
+      
+      if (generatedMagnet && (generatedMagnet.type === "quiz" || generatedMagnet.type === "assessment")) {
+        // For quizzes/assessments, use questions array if available, otherwise fields
+        const questions = (generatedMagnet as any).questions || generatedMagnet.fields || [];
+        questions.forEach((question: any) => {
+          const answer = testValues[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || question.label || 'Unknown Question',
+              answer: answer,
+              questionType: question.type || 'unknown',
+              options: question.options || []
+            });
+          }
+        });
+      } else if (generatedMagnet) {
+        // For other types, use fields array
+        const fields = generatedMagnet.fields || [];
+        fields.forEach((field: any) => {
+          const answer = testValues[field.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: field.label || 'Unknown Field',
+              answer: answer,
+              questionType: field.type || 'unknown',
+              options: field.options || []
+            });
+          }
+        });
+      }
+
+      // Get current user ID from authentication
+      const currentUserId = userRole === "admin" ? "admin-user" : "regular-user";
+      
+      // Save lead to database
+      const response = await axios.post("/api/leads", {
+        magnetId: generatedMagnet?.id || 'admin-test',
+        userId: currentUserId, // Include current user ID
+        data: {
+          questionAnswers: questionAnswers,
+          contactInfo: contactInfo,
+          magnetType: generatedMagnet?.type,
+          magnetTitle: generatedMagnet?.title,
+          rawInputs: testValues // Keep raw inputs for backward compatibility
+        }
+      });
+
+      if (response.data.lead) {
+        setNotification({
+          type: "success",
+          title: "Lead Captured!",
+          message: "✅ We'll message you after analyzing your input in detail.",
+          isVisible: true
+        });
+        
+        // Close modal and reset
+        setShowLeadCapture(false);
+        setTestValues({});
+        
+        // Show success message for a few seconds
+        setTimeout(() => {
+          setNotification(prev => ({ ...prev, isVisible: false }));
+        }, 5000);
+      }
+    } catch (error) {
+      console.error("Error saving lead:", error);
+      setNotification({
+        type: "error",
+        title: "Error",
+        message: "❌ Failed to save lead. Please try again.",
+        isVisible: true
+      });
     }
   };
 
@@ -531,6 +659,18 @@ export default function CreateMagnetPage() {
                             ))}
                           </div>
                         )}
+                        {field.type === "text" && (
+                          <input
+                            type="text"
+                            value={testValues[field.id] || ""}
+                            onChange={(e) => setTestValues({
+                              ...testValues,
+                              [field.id]: e.target.value
+                            })}
+                            placeholder={field.placeholder || "Enter text..."}
+                            className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                          />
+                        )}
                         {field.type === "slider" && (
                           <div>
                             <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
@@ -556,14 +696,28 @@ export default function CreateMagnetPage() {
                     ))}
                   </div>
                   
-                  {/* Test Button */}
+                  {/* Action Button */}
                   <Button
-                    onClick={testMagnet}
-                    disabled={isTesting}
+                    onClick={generatedMagnet.type === "calculator" ? testMagnet : handleContinue}
+                    disabled={isTesting || isSubmitting}
                     variant="outline"
                     className="w-full"
                   >
-                    {isTesting ? "Calculating..." : "Test Calculation"}
+                    {isTesting || isSubmitting ? (
+                      generatedMagnet.type === "calculator" ? "Calculating..." :
+                      generatedMagnet.type === "quiz" ? "Processing..." :
+                      generatedMagnet.type === "assessment" ? "Processing..." :
+                      generatedMagnet.type === "checklist" ? "Processing..." :
+                      generatedMagnet.type === "document" ? "Generating..." :
+                      "Processing..."
+                    ) : (
+                      generatedMagnet.type === "calculator" ? "Test Calculation" :
+                      generatedMagnet.type === "quiz" ? "Continue" :
+                      generatedMagnet.type === "assessment" ? "Continue" :
+                      generatedMagnet.type === "checklist" ? "Continue" :
+                      generatedMagnet.type === "document" ? "Continue" :
+                      "Continue"
+                    )}
                   </Button>
                   
                   {/* Save Button */}
@@ -576,8 +730,8 @@ export default function CreateMagnetPage() {
                     Save Magnet to Database
                   </Button>
                   
-                  {/* Test Result */}
-                  {testResult !== null && (
+                  {/* Test Result - Only for Calculators */}
+                  {testResult !== null && generatedMagnet.type === "calculator" && (
                     <div className="p-4 bg-brand-50 dark:bg-brand-900/20 rounded-lg border border-brand-200 dark:border-brand-800">
                       <div className="text-sm font-medium text-brand-700 dark:text-brand-300 mb-1">
                         Result:
@@ -597,16 +751,123 @@ export default function CreateMagnetPage() {
                       )}
                     </div>
                   )}
+
+                  {/* Lead Capture Info - For Non-Calculators */}
+                  {generatedMagnet.type !== "calculator" && (
+                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <div className="text-center">
+                        <div className="text-2xl mb-2">📧</div>
+                        <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-1">
+                          Lead Capture Enabled
+                        </h4>
+                        <p className="text-xs text-blue-700 dark:text-blue-300">
+                          Click "Continue" to capture leads and get personalized results
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-                  <div className="text-4xl mb-4">🧮</div>
-                  <p>Generate a magnet to see the live preview here</p>
+                  <div className="text-4xl mb-4">
+                    {selectedType === "calculator" ? "🧮" :
+                     selectedType === "quiz" ? "❓" :
+                     selectedType === "checklist" ? "✅" :
+                     selectedType === "assessment" ? "📊" :
+                     selectedType === "document" ? "📄" :
+                     selectedType === "interactive" ? "⚡" : "🧮"}
+                  </div>
+                  <p>Generate a {selectedType} to see the live preview here</p>
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* Lead Capture Modal */}
+        {showLeadCapture && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-md w-full mx-4">
+              <div className="text-center mb-6">
+                <div className="text-4xl mb-4">📧</div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                  Get Your Results
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400">
+                  We'll analyze your input and get back to you with personalized insights.
+                </p>
+              </div>
+              
+              <form onSubmit={handleLeadSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    name="name"
+                    type="text"
+                    required
+                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    placeholder="Enter your full name"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    placeholder="Enter your email address"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    name="phone"
+                    type="tel"
+                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    placeholder="Enter your phone number (optional)"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Company
+                  </label>
+                  <input
+                    name="company"
+                    type="text"
+                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    placeholder="Enter your company name (optional)"
+                  />
+                </div>
+                
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowLeadCapture(false)}
+                    className="flex-1"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    className="flex-1"
+                  >
+                    Submit & Get Results
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Notification */}
         <Notification
