@@ -70,6 +70,52 @@ export default function UserMagnetCustomizationPage() {
     ctaText: ""
   });
 
+  // Sample prompts for each magnet type
+  const samplePrompts = {
+    calculator: [
+      "Create a property investment ROI calculator that helps real estate investors calculate purchase price, selling price, commission, closing costs, and net profit",
+      "Build a loan payment calculator with monthly payment breakdown, total interest, and amortization schedule for different loan terms",
+      "Design a retirement savings calculator that shows compound interest growth with monthly contributions and different investment scenarios",
+      "Make a business ROI calculator for marketing campaigns with cost per acquisition, lifetime value, and profit margins",
+      "Create a mortgage affordability calculator with income, debt ratios, and down payment requirements"
+    ],
+    quiz: [
+      "Create a personality quiz to help users discover their leadership style with detailed results and recommendations",
+      "Build a knowledge test for digital marketing with multiple choice questions and score tracking",
+      "Design a product matcher quiz that recommends the best software tools based on user needs and preferences",
+      "Make a skill assessment quiz for project management with practical scenarios and skill level evaluation",
+      "Create a customer satisfaction survey with rating scales and feedback collection"
+    ],
+    checklist: [
+      "Create an SEO audit checklist with progress tracking and priority levels for website optimization",
+      "Build a product launch checklist with timeline tracking and team assignment features",
+      "Design a security audit checklist for small businesses with compliance requirements and risk assessment",
+      "Make an employee onboarding checklist with task dependencies and completion tracking",
+      "Create a content marketing checklist with editorial calendar integration and performance metrics"
+    ],
+    assessment: [
+      "Create a team performance assessment with 360-degree feedback and improvement recommendations",
+      "Build a customer experience assessment with journey mapping and pain point identification",
+      "Design a market opportunity assessment with competitive analysis and growth potential evaluation",
+      "Make a financial health assessment for small businesses with cash flow analysis and risk indicators",
+      "Create a technology readiness assessment with infrastructure evaluation and migration planning"
+    ],
+    document: [
+      "Create a document upload magnet for resume review and career advice",
+      "Build a document upload magnet for business plan analysis and feedback",
+      "Design a document upload magnet for marketing materials review and optimization",
+      "Make a document upload magnet for legal document consultation and advice",
+      "Create a document upload magnet for academic paper review and feedback"
+    ],
+    interactive: [
+      "Create an interactive pricing calculator with dynamic feature selection and custom quote generation",
+      "Build a lead qualification tool with scoring algorithms and follow-up recommendations",
+      "Design a customer journey mapping tool with touchpoint analysis and optimization suggestions",
+      "Make a competitive analysis tool with feature comparison and market positioning insights",
+      "Create a project timeline generator with task dependencies and resource allocation planning"
+    ]
+  };
+
   // Sample lead forms for demonstration
   const sampleLeadForms = [
     {
@@ -205,14 +251,11 @@ export default function UserMagnetCustomizationPage() {
     }
   };
 
-  // Sample prompts for AI customization
-  const samplePrompts = [
-    "Change the primary color to blue and make the font larger",
-    "Make this calculator more modern with rounded corners and shadows",
-    "Change the theme to dark mode with purple accents",
-    "Add a border around the calculator with a subtle shadow",
-    "Change the color scheme to match a corporate brand"
-  ];
+  // Sample prompts for AI customization based on magnet type
+  const getSamplePrompts = () => {
+    const magnetType = customizedMagnet?.type || 'calculator';
+    return samplePrompts[magnetType as keyof typeof samplePrompts] || samplePrompts.calculator;
+  };
 
   const handlePromptClick = (prompt: string) => {
     setAiPrompt(prompt);
@@ -526,14 +569,30 @@ export default function UserMagnetCustomizationPage() {
                     <div className="flex items-center gap-3 mb-3">
                       <span className="text-2xl">✨</span>
                       <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white">AI Magnet Generator</h3>
+                        <h3 className="font-semibold text-gray-900 dark:text-white">
+                          {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
+                           customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
+                           customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
+                           customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
+                           customizedMagnet?.type === "document" ? "AI Document Generator" :
+                           "AI Magnet Generator"}
+                        </h3>
                         <p className="text-sm text-gray-600 dark:text-gray-300">
                           Describe your changes in plain language
                         </p>
                       </div>
                     </div>
                     <textarea
-                      placeholder="Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
+                      placeholder={customizedMagnet?.type === "calculator" 
+                        ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
+                        : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
+                        ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
+                        : customizedMagnet?.type === "checklist"
+                        ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
+                        : customizedMagnet?.type === "document"
+                        ? "Describe how you want to modify this document magnet... (e.g., 'Change the color to blue, make the font larger, modify the upload requirements')"
+                        : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
+                      }
                       className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
                       value={aiPrompt}
                       onChange={(e) => setAiPrompt(e.target.value)}
@@ -562,10 +621,15 @@ export default function UserMagnetCustomizationPage() {
                   <div className="mb-6">
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
                       <span className="text-blue-500">💡</span>
-                      SAMPLE PROMPTS
+                      {customizedMagnet?.type === "calculator" ? "CALCULATOR PROMPTS" : 
+                       customizedMagnet?.type === "quiz" ? "QUIZ PROMPTS" :
+                       customizedMagnet?.type === "assessment" ? "ASSESSMENT PROMPTS" :
+                       customizedMagnet?.type === "checklist" ? "CHECKLIST PROMPTS" :
+                       customizedMagnet?.type === "document" ? "DOCUMENT PROMPTS" :
+                       "SAMPLE PROMPTS"}
                     </h3>
                     <div className="space-y-2">
-                      {samplePrompts.map((prompt, index) => (
+                      {getSamplePrompts().map((prompt: string, index: number) => (
                         <button
                           key={index}
                           onClick={() => handlePromptClick(prompt)}
@@ -644,38 +708,40 @@ export default function UserMagnetCustomizationPage() {
               {/* Right Side - Style Customization and Preview - 66.66% */}
               <div className="lg:col-span-2">
                 <div className="grid grid-cols-1 gap-6">
-                  {/* Formula Display Section */}
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                      Calculator Formula
-                    </h2>
-                    <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
-                      <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                        Current calculation logic:
-                      </div>
-                      <div className="font-mono text-xs bg-white dark:bg-gray-900 p-4 rounded border border-gray-200 dark:border-gray-600 overflow-x-auto">
-                        {customizedMagnet?.logic?.map((rule, index) => (
-                          <div key={index} className="mb-3 last:mb-0">
-                            <div className="text-blue-600 dark:text-blue-400 font-semibold">
-                              IF: {rule.condition}
-                            </div>
-                            <div className="text-green-600 dark:text-green-400 ml-4 font-medium">
-                              THEN: {rule.action} = {rule.value}
-                            </div>
-                            {rule.resultUnit && (
-                              <div className="text-purple-600 dark:text-purple-400 ml-4 text-xs opacity-80">
-                                Unit: {rule.resultUnit}
+                  {/* Formula Display Section - Only for Calculator Magnets */}
+                  {customizedMagnet?.type === "calculator" && (
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                        Calculator Formula
+                      </h2>
+                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                          Current calculation logic:
+                        </div>
+                        <div className="font-mono text-xs bg-white dark:bg-gray-900 p-4 rounded border border-gray-200 dark:border-gray-600 overflow-x-auto">
+                          {customizedMagnet?.logic?.map((rule: any, index: number) => (
+                            <div key={index} className="mb-3 last:mb-0">
+                              <div className="text-blue-600 dark:text-blue-400 font-semibold">
+                                IF: {rule.condition}
                               </div>
-                            )}
-                          </div>
-                        )) || (
-                          <div className="text-gray-500 dark:text-gray-400 italic">
-                            No calculation logic defined
-                          </div>
-                        )}
+                              <div className="text-green-600 dark:text-green-400 ml-4 font-medium">
+                                THEN: {rule.action} = {rule.value}
+                              </div>
+                              {rule.resultUnit && (
+                                <div className="text-purple-600 dark:text-purple-400 ml-4 text-xs opacity-80">
+                                  Unit: {rule.resultUnit}
+                                </div>
+                              )}
+                            </div>
+                          )) || (
+                            <div className="text-gray-500 dark:text-gray-400 italic">
+                              No calculation logic defined
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Magnet Preview */}
                   <div>

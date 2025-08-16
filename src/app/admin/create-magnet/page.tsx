@@ -88,6 +88,13 @@ export default function CreateMagnetPage() {
     message: "",
     isVisible: false
   });
+  const [emailValidation, setEmailValidation] = useState<{ isValid: boolean; message: string }>({ isValid: true, message: '' });
+
+  // Email validation function
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
 
   // Sample prompts for each magnet type
   const samplePrompts = {
@@ -973,9 +980,32 @@ export default function CreateMagnetPage() {
                     name="email"
                     type="email"
                     required
-                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    onChange={(e) => {
+                      const email = e.target.value;
+                      if (email.trim() === '') {
+                        setEmailValidation({ isValid: true, message: '' });
+                      } else if (!validateEmail(email)) {
+                        setEmailValidation({ isValid: false, message: 'Please enter a valid email address' });
+                      } else {
+                        setEmailValidation({ isValid: true, message: '✓ Valid email address' });
+                      }
+                    }}
+                    className={`w-full rounded-lg border px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:ring-2 focus:ring-opacity-50 outline-none transition-all ${
+                      emailValidation.isValid 
+                        ? 'border-gray-200 dark:border-gray-800 focus:border-brand-500 focus:ring-brand-100 dark:focus:ring-brand-900' 
+                        : 'border-red-500 focus:border-red-500 focus:ring-red-100 dark:focus:ring-red-900'
+                    }`}
                     placeholder="Enter your email address"
                   />
+                  {emailValidation.message && (
+                    <div className={`mt-1 text-xs ${
+                      emailValidation.isValid 
+                        ? 'text-green-600 dark:text-green-400' 
+                        : 'text-red-600 dark:text-red-400'
+                    }`}>
+                      {emailValidation.message}
+                    </div>
+                  )}
                 </div>
                 
                 <div>

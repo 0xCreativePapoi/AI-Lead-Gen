@@ -367,7 +367,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   // Auto-calculate result whenever values change
   useEffect(() => {
     // Check if all required fields have values
-    const requiredFields = magnet.fields.filter(field => field.required);
+    const requiredFields = magnet.fields?.filter(field => field.required) || [];
     const hasAllRequiredValues = requiredFields.every(field => {
       const value = values[field.id];
       if (field.type === 'checkbox') {
@@ -387,11 +387,18 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [leadFormData, setLeadFormData] = useState<Record<string, any>>({});
   const [showLeadForm, setShowLeadForm] = useState(false);
   const [storedContactInfo, setStoredContactInfo] = useState<any>(null); // Store contact info from gating
+  const [emailValidation, setEmailValidation] = useState<{ isValid: boolean; message: string }>({ isValid: true, message: '' });
 
   // Debug effect to track state changes
   useEffect(() => {
     console.log("MagnetRenderer - State changed - isGated:", isGated, "showLeadForm:", showLeadForm, "successMessage:", successMessage);
   }, [isGated, showLeadForm, successMessage]);
+
+  // Email validation function
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
 
   // Safety check for magnet object
   if (!magnet) {
@@ -545,7 +552,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         });
       } else if (magnet.type === "document") {
         // For document magnets, only process file fields
-        const fileFields = magnet.fields.filter(field => field.type === "file");
+        const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
         fileFields.forEach((field: any) => {
           const answer = values[field.id];
           if (answer !== undefined && answer !== null) {
@@ -671,7 +678,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           const context = { ...values };
           
           // Map field labels to field IDs for better logic evaluation
-          magnet.fields.forEach(field => {
+          magnet.fields?.forEach(field => {
             if (values[field.id] !== undefined) {
               // Add both the field ID and a sanitized version for logic evaluation
               const sanitizedId = field.id.replace(/[^a-zA-Z0-9_]/g, '_');
@@ -741,7 +748,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             let days = 0, dailyRate = 0, addOns = [];
             
             // Find days field
-            const daysField = magnet.fields.find(f => 
+            const daysField = magnet.fields?.find(f => 
               f.label.toLowerCase().includes('day') || 
               f.label.toLowerCase().includes('rental') ||
               f.id.toLowerCase().includes('day') ||
@@ -752,7 +759,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             }
             
             // Find daily rate field
-            const rateField = magnet.fields.find(f => 
+            const rateField = magnet.fields?.find(f => 
               f.label.toLowerCase().includes('rate') || 
               f.label.toLowerCase().includes('daily') ||
               f.id.toLowerCase().includes('rate') ||
@@ -763,7 +770,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             }
             
             // Find add-ons field
-            const addonsField = magnet.fields.find(f => 
+            const addonsField = magnet.fields?.find(f => 
               f.label.toLowerCase().includes('add') || 
               f.label.toLowerCase().includes('option') ||
               f.id.toLowerCase().includes('add') ||
@@ -785,7 +792,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             console.log("Using car rental fallback calculation:", { 
               days, dailyRate, addOns, baseCost, addOnCost, calculatedResult,
               fieldValues: values,
-              fieldLabels: magnet.fields.map(f => ({ id: f.id, label: f.label }))
+              fieldLabels: magnet.fields?.map(f => ({ id: f.id, label: f.label })) || []
             });
           }
                           // Check if it's an ROI calculator
@@ -794,7 +801,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   let investment = 0, returns = 0;
                   
                   // Find investment field
-                  const investmentField = magnet.fields.find(f => 
+                  const investmentField = magnet.fields?.find(f => 
                     f.label.toLowerCase().includes('investment') || 
                     f.label.toLowerCase().includes('cost') ||
                     f.id.toLowerCase().includes('investment') ||
@@ -805,7 +812,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   }
                   
                   // Find returns field
-                  const returnsField = magnet.fields.find(f => 
+                  const returnsField = magnet.fields?.find(f => 
                     f.label.toLowerCase().includes('return') || 
                     f.label.toLowerCase().includes('revenue') ||
                     f.id.toLowerCase().includes('return') ||
@@ -826,7 +833,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   console.log("Using ROI fallback calculation:", { 
                     investment, returns, calculatedResult,
                     fieldValues: values,
-                    fieldLabels: magnet.fields.map(f => ({ id: f.id, label: f.label }))
+                    fieldLabels: magnet.fields?.map(f => ({ id: f.id, label: f.label })) || []
                   });
                 }
                 // Check if it's a calorie calculator
@@ -835,7 +842,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   let age = 0, weight = 0, height = 0, gender = '';
                   
                   // Find age field
-                  const ageField = magnet.fields.find(f => 
+                  const ageField = magnet.fields?.find(f => 
                     f.label.toLowerCase().includes('age') ||
                     f.id.toLowerCase().includes('age')
                   );
@@ -844,7 +851,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   }
                   
                   // Find weight field
-                  const weightField = magnet.fields.find(f => 
+                  const weightField = magnet.fields?.find(f => 
                     f.label.toLowerCase().includes('weight') ||
                     f.id.toLowerCase().includes('weight')
                   );
@@ -853,7 +860,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   }
                   
                   // Find height field
-                  const heightField = magnet.fields.find(f => 
+                  const heightField = magnet.fields?.find(f => 
                     f.label.toLowerCase().includes('height') ||
                     f.id.toLowerCase().includes('height')
                   );
@@ -862,7 +869,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   }
                   
                   // Find gender field
-                  const genderField = magnet.fields.find(f => 
+                  const genderField = magnet.fields?.find(f => 
                     f.label.toLowerCase().includes('gender') ||
                     f.id.toLowerCase().includes('gender')
                   );
@@ -888,7 +895,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   console.log("Using calorie fallback calculation:", { 
                     age, weight, height, gender, calculatedResult,
                     fieldValues: values,
-                    fieldLabels: magnet.fields.map(f => ({ id: f.id, label: f.label }))
+                    fieldLabels: magnet.fields?.map(f => ({ id: f.id, label: f.label })) || []
                   });
                 }
           // Default calculator logic
@@ -978,7 +985,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       });
     } else if (magnet.type === "document") {
       // For document magnets, only check file fields
-      const fileFields = magnet.fields.filter(field => field.type === "file");
+      const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
       return fileFields.every((field: any) => {
         const answer = values[field.id];
         return answer !== undefined && answer !== null;
@@ -1010,7 +1017,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       });
     } else if (magnet.type === "document") {
       // For document magnets, only check file fields
-      const fileFields = magnet.fields.filter(field => field.type === "file");
+      const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
       return fileFields.filter((field: any) => {
         const answer = values[field.id];
         return answer === undefined || answer === null;
@@ -1055,7 +1062,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         });
       } else if (magnet.type === "document") {
         // For document magnets, only process file fields
-        const fileFields = magnet.fields.filter(field => field.type === "file");
+        const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
         fileFields.forEach((field: any) => {
           const answer = values[field.id];
           if (answer !== undefined && answer !== null) {
@@ -1217,16 +1224,24 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     }
   };
 
-  // Handle lead form submission
+    // Handle lead form submission
   const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    
+    // Check email validation before proceeding
+    const emailInput = e.currentTarget.querySelector('input[name="email"]') as HTMLInputElement;
+    const email = emailInput.value;
+    if (!validateEmail(email)) {
+      setEmailValidation({ isValid: false, message: 'Please enter a valid email address' });
+      return;
+    }
     
     // Check if all questions are answered before allowing lead submission
     const allQuestionsAnswered = checkAllQuestionsAnswered();
     if (!allQuestionsAnswered) {
       const incompleteQuestions = getIncompleteQuestions();
       const questionLabels = incompleteQuestions.map((q: any) => q.question || q.label || 'Unknown Question').join(', ');
-              showNotification('warning', `Please ${magnet.type === "document" ? "upload all files" : "answer all questions"} before proceeding.`);
+      showNotification('warning', `Please ${magnet.type === "document" ? "upload all files" : "answer all questions"} before proceeding.`);
       return;
     }
     
@@ -1263,7 +1278,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         });
       } else if (magnet.type === "document") {
         // For document magnets, only process file fields
-        const fileFields = magnet.fields.filter(field => field.type === "file");
+        const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
         fileFields.forEach((field: any) => {
           const answer = values[field.id];
           if (answer !== undefined && answer !== null) {
@@ -1491,9 +1506,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
           <div className="space-y-6">
             {/* For document magnets, only show file upload fields */}
-            {magnet.fields
-              .filter(field => magnet.type === "document" ? field.type === "file" : true)
-              .map((field) => (
+            {magnet.fields && magnet.fields.length > 0 ? (
+              magnet.fields
+                .filter(field => magnet.type === "document" ? field.type === "file" : true)
+                .map((field) => (
               <div key={field.id}>
                 <label className="block text-sm font-medium mb-2" style={{ color: styling.textColor }}>
                   {field.label}
@@ -1711,7 +1727,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   </div>
                 )}
               </div>
-            ))}
+            ))
+            ) : (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <div className="text-4xl mb-2">📝</div>
+                <p className="text-sm">No fields configured yet. Use the Customize panel to add content.</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1875,7 +1897,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 <div className="mb-6">
                   <h4 className="text-lg font-semibold mb-4 text-white">Your Inputs</h4>
                   {Object.entries(values).map(([key, value]) => {
-                    const field = magnet.fields.find(f => f.id === key);
+                    const field = magnet.fields?.find(f => f.id === key);
                     if (field && typeof value === 'number' && value > 0) {
                       return (
                         <div key={key} className="flex justify-between items-center py-2">
@@ -1966,12 +1988,12 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                       {(() => {
                         // For document magnets, only count file fields
                         const fieldsToCount = magnet.type === "document" 
-                          ? magnet.fields.filter(field => field.type === "file")
+                          ? magnet.fields?.filter(field => field.type === "file") || []
                           : magnet.fields;
                         
                         const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
                           ? ((magnet as any).questions || fieldsToCount || []).length
-                          : fieldsToCount.length;
+                          : (fieldsToCount || []).length;
                         
                         const answeredQuestions = Object.keys(values).filter(key => {
                           const value = values[key];
@@ -2055,9 +2077,32 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   name="email"
                   type="email"
                   required
-                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 outline-none text-gray-800 dark:text-white"
+                  onChange={(e) => {
+                    const email = e.target.value;
+                    if (email.trim() === '') {
+                      setEmailValidation({ isValid: true, message: '' });
+                    } else if (!validateEmail(email)) {
+                      setEmailValidation({ isValid: false, message: 'Please enter a valid email address' });
+                    } else {
+                      setEmailValidation({ isValid: true, message: '✓ Valid email address' });
+                    }
+                  }}
+                  className={`w-full rounded-lg border px-4 py-2 text-sm bg-white dark:bg-gray-900 focus:ring-2 focus:ring-opacity-50 outline-none transition-all ${
+                    emailValidation.isValid 
+                      ? 'border-gray-200 dark:border-gray-800 focus:border-blue-500 focus:ring-blue-100 dark:focus:ring-blue-900' 
+                      : 'border-red-500 focus:border-red-500 focus:ring-red-100 dark:focus:ring-red-900'
+                  }`}
                   placeholder="Enter your email address"
                 />
+                {emailValidation.message && (
+                  <div className={`mt-1 text-xs ${
+                    emailValidation.isValid 
+                      ? 'text-green-600 dark:text-green-400' 
+                      : 'text-red-600 dark:text-red-400'
+                  }`}>
+                    {emailValidation.message}
+                  </div>
+                )}
               </div>
               
               <div>

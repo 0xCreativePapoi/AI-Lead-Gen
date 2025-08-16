@@ -1104,6 +1104,7 @@ class MagnetWidget extends HTMLElement {
               id="\${field.id}"
               placeholder="\${field.placeholder}"
               \${field.required ? 'required' : ''}
+              \${field.type === 'email' ? 'onchange="this.closest(\'.magnet-widget\').validateEmail(this)"' : ''}
               class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
               style="
                 border: 1px solid \${styling.primaryColor};
@@ -1111,6 +1112,9 @@ class MagnetWidget extends HTMLElement {
                 color: #ffffff
               "
             />
+            \${field.type === 'email' ? \`
+              <div id="email-validation-\${field.id}" class="mt-1 text-xs hidden"></div>
+            \` : ''}
           </div>
         \`).join('')}
         
@@ -2245,6 +2249,31 @@ class MagnetWidget extends HTMLElement {
     } catch (error) {
       console.error('Error downloading file:', error);
       alert('Error downloading file. Please try again.');
+    }
+  }
+
+  validateEmail(emailInput) {
+    const email = emailInput.value;
+    const validationDiv = this.shadowRoot.querySelector(\`#email-validation-\${emailInput.id}\`);
+    
+    if (!validationDiv) return;
+    
+    // Email validation regex
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const isValid = emailRegex.test(email);
+    
+    // Update validation message and styling
+    if (email.trim() === '') {
+      validationDiv.className = 'mt-1 text-xs hidden';
+      emailInput.style.borderColor = styling.primaryColor || '#3B82F6';
+    } else if (isValid) {
+      validationDiv.className = 'mt-1 text-xs text-green-600';
+      validationDiv.textContent = '✓ Valid email address';
+      emailInput.style.borderColor = '#10B981';
+    } else {
+      validationDiv.className = 'mt-1 text-xs text-red-600';
+      validationDiv.textContent = 'Please enter a valid email address';
+      emailInput.style.borderColor = '#EF4444';
     }
   }
 
