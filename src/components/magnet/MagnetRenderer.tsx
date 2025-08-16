@@ -437,6 +437,29 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   // Handle lead form submission
   const handleLeadFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // SIMPLE BUT EFFECTIVE PUBLISH CHECK
+    // If we're in the template customization page (/magnet/[id]), block all API calls
+    const isInTemplatePage = window.location.pathname.includes('/magnet/');
+    const isPublished = !isInTemplatePage && magnet.id && magnet.id.length > 20;
+    
+    console.log('🔍 handleLeadFormSubmit - Publish check - magnet.id:', magnet.id);
+    console.log('🔍 handleLeadFormSubmit - Publish check - magnet.id length:', magnet.id?.length);
+    console.log('🔍 handleLeadFormSubmit - Publish check - isInTemplatePage:', isInTemplatePage);
+    console.log('🔍 handleLeadFormSubmit - Publish check - isPublished:', isPublished);
+    
+    // BLOCK ALL EXECUTION if magnet is not published
+    if (!isPublished) {
+      console.log('❌ handleLeadFormSubmit - Magnet not published - BLOCKING ALL EXECUTION');
+      showNotification('warning', 'Please publish your magnet first before using it. Click the "Publish" button to save it to My Magnets.');
+      
+      // CRITICAL: Return immediately to prevent ANY further execution
+      console.log('🛑 handleLeadFormSubmit - CRITICAL: Returning early, API call should NEVER happen');
+      return;
+    }
+    
+    console.log('✅ handleLeadFormSubmit - Magnet is published - proceeding with lead submission');
+    
     const selectedForm = getSelectedLeadForm();
     if (!selectedForm) return;
 
@@ -476,6 +499,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       
       // For other gating strategies, save lead immediately
       console.log('Saving lead immediately for gating strategy:', magnet.gatingStrategy?.type || 'no-gate');
+      
+      // FINAL SAFETY CHECK - Ensure magnet is published before API call
+      if (!isPublished) {
+        console.log('🚨 CRITICAL ERROR: Magnet publish check failed, but function continued!');
+        showNotification('error', 'Critical error: Magnet not published. Please refresh the page and try again.');
+        return;
+      }
       
       // Use the actual magnet ID from the prop
       const magnetId = magnet.id || magnet.title?.toLowerCase().replace(/\s+/g, '_') || 'unknown_magnet';
@@ -546,6 +576,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       };
       
       console.log('Sending lead data:', requestData);
+      
+      // FINAL API CALL CHECK - Ensure magnet is published before making the request
+      if (!isPublished) {
+        console.log('🚨 CRITICAL ERROR: About to make API call for unpublished magnet!');
+        showNotification('error', 'Critical error: Magnet not published. Please refresh the page and try again.');
+        return;
+      }
       
       // Use absolute URL to ensure it works with ngrok
       const baseUrl = window.location.origin;
@@ -864,6 +901,28 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
   // Handle continue button for lead generation
   const handleContinue = () => {
+    // Check if this is a template (not yet customized/published)
+    // Templates typically don't have gating strategy configured yet
+    const isTemplate = !magnet.gatingStrategy?.type || 
+                      magnet.gatingStrategy.type === "no-gate";
+    
+    if (isTemplate) {
+      showNotification('warning', 'Please customize this template and select a gating strategy before using it. Click "Lead Gating" to set up your capture form.');
+      return;
+    }
+    
+    // Check if magnet has been published (has a real database ID, not template ID)
+    // Template IDs are typically short, while published magnets have UUID format
+    const isPublished = magnet.id && 
+                       magnet.id.length > 20 && 
+                       !magnet.id.startsWith('template-') &&
+                       magnet.id.includes('-'); // UUIDs contain hyphens
+    
+    if (!isPublished) {
+      showNotification('warning', 'Please publish your magnet first before using it. Click the "Publish" button to save it to My Magnets.');
+      return;
+    }
+    
     // For gate-before access, we already have contact info, so just save question-answers
     if (magnet.gatingStrategy?.type === "gate-before" && storedContactInfo) {
       handleGateBeforeContinue();

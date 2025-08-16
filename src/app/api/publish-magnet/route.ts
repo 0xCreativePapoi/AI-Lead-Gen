@@ -28,16 +28,48 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
     
-    // Find the magnet
-    const magnet = await prisma.magnet.findFirst({
+    // Find the magnet - it could be in either the Magnet table or UserMagnet table
+    let magnet = await prisma.magnet.findFirst({
       where: { 
         id: magnetId,
         userId: user.id 
       }
     });
     
+    // If not found in Magnet table, check UserMagnet table
     if (!magnet) {
-      return NextResponse.json({ error: "Magnet not found" }, { status: 404 });
+      const userMagnet = await prisma.userMagnet.findFirst({
+        where: { 
+          id: magnetId,
+          userId: user.id 
+        }
+      });
+      
+      if (!userMagnet) {
+        return NextResponse.json({ error: "Magnet not found" }, { status: 404 });
+      }
+      
+      // Create the magnet in the Magnet table from UserMagnet data
+      const template = await prisma.template.findFirst({
+        where: { id: userMagnet.originalTemplateId }
+      });
+      
+      if (!template) {
+        return NextResponse.json({ error: "Original template not found" }, { status: 404 });
+      }
+      
+      magnet = await prisma.magnet.create({
+        data: {
+          userId: user.id,
+          templateId: template.id,
+          name: userMagnet.name,
+          description: userMagnet.description,
+          config: userMagnet.content as any,
+          published: false
+        }
+      });
+      
+      console.log("Created magnet from UserMagnet:", magnet.id);
     }
     
     console.log("Magnet found:", magnet.id);
@@ -109,6 +141,12 @@ export async function POST(request: Request) {
       console.error("Error message:", error.message);
       console.error("Error stack:", error.stack);
     }
+    
+    // Log additional context
+    console.error("Request context:", {
+      userId: await auth().then(auth => auth.userId).catch(() => 'unknown'),
+      body: await request.json().catch(() => 'failed to parse body')
+    });
     
     return NextResponse.json({ 
       error: "Internal server error",

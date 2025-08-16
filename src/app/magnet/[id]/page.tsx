@@ -219,6 +219,17 @@ export default function UserMagnetCustomizationPage() {
   };
 
   const handleSubmit = async (data: Record<string, any>, result: any) => {
+    // Check if magnet is published (has a real database ID, not template ID)
+    if (!customizedMagnet?.id || customizedMagnet.id === params.id || customizedMagnet.id.startsWith('template-')) {
+      setNotification({
+        type: "warning",
+        title: "Magnet Not Published",
+        message: "Please publish your magnet first before using it. Click the 'Publish' button to save it to My Magnets.",
+        isVisible: true
+      });
+      return;
+    }
+    
     // Only save leads if this is a lead form submission (not calculator results)
     // Check if data contains lead form fields (email, name, phone, etc.)
     const isLeadFormSubmission = data.email || data.name || data.phone;
@@ -274,6 +285,17 @@ export default function UserMagnetCustomizationPage() {
       return;
     }
     
+    // Check if magnet has required fields
+    if (!customizedMagnet.fields || customizedMagnet.fields.length === 0) {
+      setNotification({
+        type: "warning",
+        title: "Magnet Configuration Incomplete",
+        message: "Please add some fields to your magnet before publishing. Use the Customize panel to add content.",
+        isVisible: true
+      });
+      return;
+    }
+    
     try {
       // First, save the magnet to user-magnets (this is when it gets saved to my-magnets)
       const completeMagnetConfig = {
@@ -296,12 +318,15 @@ export default function UserMagnetCustomizationPage() {
       const saveResponse = await axios.post("/api/user-magnets", requestData);
       console.log("Magnet saved to user-magnets:", saveResponse.data);
       
-      // Update the customizedMagnet with the real database ID
-      if (saveResponse.data.magnetId) {
-        const updatedMagnetConfig = { ...completeMagnetConfig, id: saveResponse.data.magnetId };
-        setCustomizedMagnet(updatedMagnetConfig);
-        console.log("Updated magnet ID to:", saveResponse.data.magnetId);
+      // Ensure we have a valid magnet ID before proceeding
+      if (!saveResponse.data.magnetId) {
+        throw new Error("Failed to get magnet ID from save response");
       }
+      
+      // Update the customizedMagnet with the real database ID
+      const updatedMagnetConfig = { ...completeMagnetConfig, id: saveResponse.data.magnetId };
+      setCustomizedMagnet(updatedMagnetConfig);
+      console.log("Updated magnet ID to:", saveResponse.data.magnetId);
       
       // Now publish the magnet
       const response = await axios.post("/api/publish-magnet", {
