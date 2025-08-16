@@ -34,14 +34,14 @@ export async function POST(request: Request) {
       messages: [
         {
           role: "system",
-          content: `You are an expert at creating interactive magnets (calculators, quizzes, checklists, assessments, documents, and interactive tools). Generate a JSON configuration for a magnet based on the user's description.
+          content: `You are an expert at creating interactive magnets (calculators, quizzes, checklists, assessments, and documents). Generate a JSON configuration for a magnet based on the user's description.
 
 The response should be a valid JSON object with this structure:
 {
   "id": "unique_id",
   "title": "Magnet Title",
   "description": "Description of what this magnet does",
-  "type": "calculator|quiz|checklist|assessment|document|interactive",
+          "type": "calculator|quiz|checklist|assessment|document",
   "fields": [
     {
       "id": "field_1",
@@ -165,13 +165,7 @@ DOCUMENTS:
 - Examples: resume review, business plan analysis, document consultation
 - Contact information will be collected through the selected lead capture form
 
-INTERACTIVE TOOLS:
-- Build dynamic tools with conditional logic and real-time updates
-- Use various input types (sliders, radio, checkboxes, text)
-- Include complex conditional logic
-- Use logic like: "if(feature1 && feature2) result = 'Premium Plan'; else if(feature1) result = 'Standard Plan'; else result = 'Basic Plan';"
-- Include resultDescription that explains the dynamic outcome
-- Examples: calculators, planners, comparison tools
+
 
 IMPORTANT: 
 - Generate a clear, descriptive title for the magnet

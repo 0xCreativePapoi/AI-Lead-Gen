@@ -14,7 +14,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
@@ -67,7 +67,7 @@ export default function CreateMagnetPage() {
   const { isSignedIn, isLoaded } = useUser();
   const router = useRouter();
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [selectedType, setSelectedType] = useState<"calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive">("calculator");
+  const [selectedType, setSelectedType] = useState<"calculator" | "quiz" | "checklist" | "assessment" | "document">("calculator");
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedMagnet, setGeneratedMagnet] = useState<MagnetConfig | null>(null);
@@ -133,13 +133,7 @@ export default function CreateMagnetPage() {
       "Make a document upload magnet for legal document consultation and advice",
       "Create a document upload magnet for academic paper review and feedback"
     ],
-    interactive: [
-      "Create an interactive pricing calculator with dynamic feature selection and custom quote generation",
-      "Build a lead qualification tool with scoring algorithms and follow-up recommendations",
-      "Design a customer journey mapping tool with touchpoint analysis and optimization suggestions",
-      "Make a competitive analysis tool with feature comparison and market positioning insights",
-      "Create a project timeline generator with task dependencies and resource allocation planning"
-    ]
+
   };
 
   useEffect(() => {
@@ -590,7 +584,7 @@ export default function CreateMagnetPage() {
               { id: "checklist", label: "Checklists", icon: "✅" },
               { id: "assessment", label: "Assessments", icon: "📊" },
               { id: "document", label: "Documents", icon: "📄" },
-              { id: "interactive", label: "Interactive Tools", icon: "⚡" }
+      
             ].map((type) => (
               <button
                 key={type.id}
@@ -931,8 +925,7 @@ export default function CreateMagnetPage() {
                      selectedType === "quiz" ? "❓" :
                      selectedType === "checklist" ? "✅" :
                      selectedType === "assessment" ? "📊" :
-                     selectedType === "document" ? "📄" :
-                     selectedType === "interactive" ? "⚡" : "🧮"}
+                     selectedType === "document" ? "📄" : "🧮"}
                   </div>
                   <p>Generate a {selectedType} to see the live preview here</p>
                 </div>

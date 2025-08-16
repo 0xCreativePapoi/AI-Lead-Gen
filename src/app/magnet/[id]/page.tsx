@@ -16,7 +16,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
   fields: any[];
   logic: any[];
   styling: any;
@@ -106,13 +106,6 @@ export default function UserMagnetCustomizationPage() {
       "Design a document upload magnet for marketing materials review and optimization",
       "Make a document upload magnet for legal document consultation and advice",
       "Create a document upload magnet for academic paper review and feedback"
-    ],
-    interactive: [
-      "Create an interactive pricing calculator with dynamic feature selection and custom quote generation",
-      "Build a lead qualification tool with scoring algorithms and follow-up recommendations",
-      "Design a customer journey mapping tool with touchpoint analysis and optimization suggestions",
-      "Make a competitive analysis tool with feature comparison and market positioning insights",
-      "Create a project timeline generator with task dependencies and resource allocation planning"
     ]
   };
 
