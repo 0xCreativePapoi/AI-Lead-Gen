@@ -166,6 +166,98 @@ export default function LeadsPage() {
     setDetailModalOpen(true);
   };
 
+  // Download files function
+  const downloadFiles = (lead: Lead) => {
+    if (!lead.data.questionAnswers) return;
+    
+    const fileAnswers = lead.data.questionAnswers.filter((qa: any) => qa.questionType === 'file');
+    
+    fileAnswers.forEach((fileAnswer: any) => {
+      try {
+        // Check if we have base64 data
+        if (fileAnswer.answer && fileAnswer.answer.data) {
+          // Convert base64 to blob and download
+          const base64Data = fileAnswer.answer.data;
+          const byteCharacters = atob(base64Data.split(',')[1]);
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const blob = new Blob([byteArray], { type: fileAnswer.answer.type });
+          
+          // Create download link
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileAnswer.answer.name;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        } else {
+          // Fallback: create a text file with file info
+          const fileInfo = `File: ${fileAnswer.answer?.name || 'Unknown'}\nSize: ${fileAnswer.answer?.type || 'Unknown'}\nUploaded: ${new Date().toISOString()}`;
+          const blob = new Blob([fileInfo], { type: 'text/plain' });
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${fileAnswer.answer?.name || 'file'}_info.txt`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        }
+      } catch (error) {
+        console.error('Error downloading file:', error);
+        alert('Error downloading file. Please try again.');
+      }
+    });
+  };
+
+  // Download single file function
+  const downloadSingleFile = (fileAnswer: any) => {
+    try {
+      // Check if we have base64 data
+      if (fileAnswer && fileAnswer.data) {
+        // Convert base64 to blob and download
+        const base64Data = fileAnswer.data;
+        const byteCharacters = atob(base64Data.split(',')[1]);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: fileAnswer.type });
+        
+        // Create download link
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileAnswer.name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      } else {
+        // Fallback: create a text file with file info
+        const fileInfo = `File: ${fileAnswer?.name || 'Unknown'}\nSize: ${fileAnswer?.size || 'Unknown'} bytes\nType: ${fileAnswer?.type || 'Unknown'}\nUploaded: ${new Date().toISOString()}`;
+        const blob = new Blob([fileInfo], { type: 'text/plain' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileAnswer?.name || 'file'}_info.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }
+    } catch (error) {
+      console.error('Error downloading file:', error);
+      alert('Error downloading file. Please try again.');
+    }
+  };
+
   // CSV Export function
   const exportToCSV = async () => {
     try {
@@ -450,9 +542,23 @@ export default function LeadsPage() {
                       <Badge color="success" size="sm">New</Badge>
                     </TableCell>
                     <TableCell className="px-6 py-4 align-top">
-                      <Button variant="outline" size="sm" className="p-2 min-w-0">
-                        <MoreDotIcon className="w-5 h-5 text-gray-400" />
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {/* Download button for document magnets */}
+                        {/* {lead.data.magnetType === 'document' && lead.data.questionAnswers && lead.data.questionAnswers.some((qa: any) => qa.questionType === 'file') && (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => downloadFiles(lead)}
+                            className="flex items-center gap-1 px-2 py-1 text-xs"
+                          >
+                            <span className="text-sm">📥</span>
+                            <span className="hidden sm:inline">Download</span>
+                          </Button>
+                        )} */}
+                        <Button variant="outline" size="sm" className="p-2 min-w-0">
+                          <MoreDotIcon className="w-5 h-5 text-gray-400" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -619,7 +725,29 @@ export default function LeadsPage() {
                                 {qa.question}
                               </div>
                               <div className="text-gray-600 dark:text-gray-400 text-sm">
-                                {Array.isArray(qa.answer) ? qa.answer.join(', ') : String(qa.answer)}
+                                {qa.questionType === 'file' && qa.answer && typeof qa.answer === 'object' ? (
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      <span>📄 {qa.answer.name}</span>
+                                      <span className="text-xs opacity-75">
+                                        ({(qa.answer.size / 1024 / 1024).toFixed(2)} MB)
+                                      </span>
+                                    </div>
+                                    {qa.answer.data && (
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => downloadSingleFile(qa.answer)}
+                                        className="flex items-center gap-1 px-2 py-1 text-xs"
+                                      >
+                                        <span className="text-sm">📥</span>
+                                        Download
+                                      </Button>
+                                    )}
+                                  </div>
+                                ) : (
+                                  Array.isArray(qa.answer) ? qa.answer.join(', ') : String(qa.answer)
+                                )}
                               </div>
                             </div>
                           ))}

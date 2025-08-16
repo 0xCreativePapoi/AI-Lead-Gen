@@ -36,7 +36,7 @@ interface MagnetConfig {
 
 interface MagnetField {
   id: string;
-  type: "number" | "text" | "select" | "checkbox" | "radio" | "slider";
+  type: "number" | "text" | "select" | "checkbox" | "radio" | "slider" | "file";
   label: string;
   placeholder?: string;
   required: boolean;
@@ -478,7 +478,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       if (!allQuestionsAnswered) {
         const incompleteQuestions = getIncompleteQuestions();
         const questionLabels = incompleteQuestions.map((q: any) => q.question || q.label || 'Unknown Question').join(', ');
-        showNotification('warning', `Please answer all questions before submitting your email.`);
+        showNotification('warning', `Please ${magnet.type === "document" ? "upload all files" : "answer all questions"} before submitting your email.`);
         return;
       }
     }
@@ -540,6 +540,20 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               answer: answer,
               questionType: question.type || 'unknown',
               options: question.options || []
+            });
+          }
+        });
+      } else if (magnet.type === "document") {
+        // For document magnets, only process file fields
+        const fileFields = magnet.fields.filter(field => field.type === "file");
+        fileFields.forEach((field: any) => {
+          const answer = values[field.id];
+          if (answer !== undefined && answer !== null) {
+            questionAnswers.push({
+              question: field.label || 'Document Upload',
+              answer: answer,
+              questionType: field.type || 'file',
+              options: field.options || []
             });
           }
         });
@@ -628,7 +642,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           console.log("Gate Output: Set isGated to false, showLeadForm to false");
           // Calculate result immediately and set success message
           calculateResult();
-          setSuccessMessage("Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours.");
+          setSuccessMessage(magnet.type === "document" 
+          ? "Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+          : "Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
+        );
         }
         
         console.log('Lead data saved successfully:', leadFormData);
@@ -932,7 +949,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       if (!allQuestionsAnswered) {
         const incompleteQuestions = getIncompleteQuestions();
         const questionLabels = incompleteQuestions.map((q: any) => q.question || q.label || 'Unknown Question').join(', ');
-        showNotification('warning', `Please answer all questions before proceeding.`);
+        showNotification('warning', `Please ${magnet.type === "document" ? "upload all files" : "answer all questions"} before proceeding.`);
         return;
       }
       // For other cases, show the lead capture modal
@@ -959,6 +976,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         }
         return answer !== undefined && answer !== null && answer !== '' && answer !== 0;
       });
+    } else if (magnet.type === "document") {
+      // For document magnets, only check file fields
+      const fileFields = magnet.fields.filter(field => field.type === "file");
+      return fileFields.every((field: any) => {
+        const answer = values[field.id];
+        return answer !== undefined && answer !== null;
+      });
     } else {
       // For other types, check fields array
       const fields = magnet.fields || [];
@@ -983,6 +1007,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           return !Array.isArray(answer) || answer.length === 0;
         }
         return answer === undefined || answer === null || answer === '' || answer === 0;
+      });
+    } else if (magnet.type === "document") {
+      // For document magnets, only check file fields
+      const fileFields = magnet.fields.filter(field => field.type === "file");
+      return fileFields.filter((field: any) => {
+        const answer = values[field.id];
+        return answer === undefined || answer === null;
       });
     } else {
       // For other types, check fields array
@@ -1019,6 +1050,20 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               answer: answer,
               questionType: question.type || 'unknown',
               options: question.options || []
+            });
+          }
+        });
+      } else if (magnet.type === "document") {
+        // For document magnets, only process file fields
+        const fileFields = magnet.fields.filter(field => field.type === "file");
+        fileFields.forEach((field: any) => {
+          const answer = values[field.id];
+          if (answer !== undefined && answer !== null) {
+            questionAnswers.push({
+              question: field.label || 'Document Upload',
+              answer: answer,
+              questionType: field.type || 'file',
+              options: field.options || []
             });
           }
         });
@@ -1139,7 +1184,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       if (response.ok) {
         // For non-calculator magnets, show success message
         if (magnet.type !== "calculator") {
-          setSuccessMessage("🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours.");
+          setSuccessMessage(magnet.type === "document" 
+          ? "🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+          : "🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours."
+        );
         }
         
         // Reset values and result
@@ -1178,7 +1226,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     if (!allQuestionsAnswered) {
       const incompleteQuestions = getIncompleteQuestions();
       const questionLabels = incompleteQuestions.map((q: any) => q.question || q.label || 'Unknown Question').join(', ');
-      showNotification('warning', `Please answer all questions before proceeding.`);
+              showNotification('warning', `Please ${magnet.type === "document" ? "upload all files" : "answer all questions"} before proceeding.`);
       return;
     }
     
@@ -1210,6 +1258,20 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               answer: answer,
               questionType: question.type || 'unknown',
               options: question.options || []
+            });
+          }
+        });
+      } else if (magnet.type === "document") {
+        // For document magnets, only process file fields
+        const fileFields = magnet.fields.filter(field => field.type === "file");
+        fileFields.forEach((field: any) => {
+          const answer = values[field.id];
+          if (answer !== undefined && answer !== null) {
+            questionAnswers.push({
+              question: field.label || 'Document Upload',
+              answer: answer,
+              questionType: field.type || 'file',
+              options: field.options || []
             });
           }
         });
@@ -1256,7 +1318,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         
         // For non-calculator magnets, show success notification
         if (magnet.type !== "calculator") {
-          setSuccessMessage("🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours.");
+          setSuccessMessage(magnet.type === "document" 
+          ? "🎯 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+          : "🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
+        );
         }
       } else {
         throw new Error('Failed to save lead');
@@ -1425,7 +1490,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           </div>
 
           <div className="space-y-6">
-            {magnet.fields.map((field) => (
+            {/* For document magnets, only show file upload fields */}
+            {magnet.fields
+              .filter(field => magnet.type === "document" ? field.type === "file" : true)
+              .map((field) => (
               <div key={field.id}>
                 <label className="block text-sm font-medium mb-2" style={{ color: styling.textColor }}>
                   {field.label}
@@ -1554,6 +1622,66 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                         </label>
                       </div>
                     ))}
+                  </div>
+                )}
+                
+                {field.type === "file" && (
+                  <div className="space-y-3">
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          // Convert file to base64 for storage
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const base64Data = reader.result as string;
+                            setValues({
+                              ...values,
+                              [field.id]: {
+                                name: file.name,
+                                size: file.size,
+                                type: file.type,
+                                lastModified: file.lastModified,
+                                data: base64Data // Store actual file content
+                              }
+                            });
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      required={field.required}
+                      className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand-500 file:text-white hover:file:bg-brand-600"
+                      style={{
+                        borderColor: styling.primaryColor,
+                        backgroundColor: styling.backgroundColor,
+                        color: styling.textColor
+                      }}
+                    />
+                    {values[field.id] && (
+                      <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                        <span className="text-green-600 dark:text-green-400">✅</span>
+                        <div className="flex-1">
+                          <div className="font-medium text-green-800 dark:text-green-200 text-sm">
+                            {values[field.id].name}
+                          </div>
+                          <div className="text-green-600 dark:text-green-400 text-xs">
+                            {(values[field.id].size / 1024 / 1024).toFixed(2)} MB
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setValues({
+                            ...values,
+                            [field.id]: undefined
+                          })}
+                          className="text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
                 
@@ -1778,6 +1906,21 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                         </div>
                       );
                     }
+                    if (field && field.type === 'file' && value && typeof value === 'object' && value.name) {
+                      return (
+                        <div key={key} className="flex justify-between items-center py-1">
+                          <span className="text-sm opacity-75 text-white">{field.label}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm opacity-90 text-white">
+                              📄 {value.name}
+                            </span>
+                            <span className="text-xs opacity-75 text-white">
+                              ({(value.size / 1024 / 1024).toFixed(2)} MB)
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }
                     return null;
                   })}
                 </div>
@@ -1808,35 +1951,44 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                         {magnet.type === "quiz" ? "Quiz Complete!" :
                          magnet.type === "checklist" ? "Checklist Progress Saved!" :
                          magnet.type === "assessment" ? "Assessment Complete!" :
-                         magnet.type === "document" ? "Document Ready!" :
+                         magnet.type === "document" ? "Document Uploaded!" :
                          "Ready to Continue!"}
                       </h4>
                       <p className="text-sm opacity-90 mb-4 text-white">
                         {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
                          magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
                          magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
-                         magnet.type === "document" ? "We'll customize your document based on your inputs." :
+                         magnet.type === "document" ? "We will see your document and will contact you again soon." :
                          "We'll process your information and get back to you."}
                       </p>
                       
                       {/* Progress indicator */}
                       {(() => {
+                        // For document magnets, only count file fields
+                        const fieldsToCount = magnet.type === "document" 
+                          ? magnet.fields.filter(field => field.type === "file")
+                          : magnet.fields;
+                        
                         const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
-                          ? ((magnet as any).questions || magnet.fields || []).length
-                          : magnet.fields.length;
+                          ? ((magnet as any).questions || fieldsToCount || []).length
+                          : fieldsToCount.length;
+                        
                         const answeredQuestions = Object.keys(values).filter(key => {
                           const value = values[key];
                           if (Array.isArray(value)) return value.length > 0;
                           return value !== undefined && value !== null && value !== '' && value !== 0;
                         }).length;
+                        
                         const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
                         
                         return (
                           <div className="mb-4">
-                            <div className="flex justify-between items-center mb-2">
-                              <span className="text-sm text-white opacity-75">Progress: {answeredQuestions}/{totalQuestions} questions</span>
-                              <span className="text-sm text-white opacity-75">{progress}%</span>
-                            </div>
+                                                    <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm text-white opacity-75">
+                            Progress: {answeredQuestions}/{totalQuestions} {magnet.type === "document" ? "files" : "questions"}
+                          </span>
+                          <span className="text-sm text-white opacity-75">{progress}%</span>
+                        </div>
                             <div className="w-full bg-gray-700 rounded-full h-2">
                               <div 
                                 className="bg-green-500 h-2 rounded-full transition-all duration-300" 
@@ -1845,7 +1997,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                             </div>
                             {progress < 100 && (
                               <p className="text-xs text-yellow-300 mt-2 opacity-90">
-                                ⚠️ Complete all questions to proceed
+                                ⚠️ Complete all {magnet.type === "document" ? "file uploads" : "questions"} to proceed
                               </p>
                             )}
                           </div>

@@ -586,6 +586,9 @@ class MagnetWidget extends HTMLElement {
         } else if (field.type === 'number') {
           // For number inputs, use defaultValue if available, otherwise 0
           this.values[field.id] = field.defaultValue !== undefined ? field.defaultValue : 0;
+        } else if (field.type === 'file') {
+          // For file uploads, initialize as undefined
+          this.values[field.id] = undefined;
         } else {
           // For text and other fields, use defaultValue if available
           this.values[field.id] = field.defaultValue !== undefined ? field.defaultValue : '';
@@ -936,6 +939,55 @@ class MagnetWidget extends HTMLElement {
                 </label>
               </div>
             \`).join('') || ''}
+          </div>
+        \`;
+      case 'file':
+        return \`
+          <div class="space-y-3">
+            <input
+              type="file"
+              id="\${field.id}"
+              accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif"
+              \${field.required ? 'required' : ''}
+              class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold"
+              style="
+                border: 1px solid \${styling.primaryColor};
+                background-color: \${styling.backgroundColor};
+                color: \${styling.textColor}
+              "
+            />
+            \${this.values[field.id] ? \`
+              <div class="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                <span class="text-green-600">✅</span>
+                <div class="flex-1">
+                  <div class="font-medium text-green-800 text-sm">
+                    \${this.values[field.id].name}
+                  </div>
+                  <div class="text-green-600 text-xs">
+                    \${(this.values[field.id].size / 1024 / 1024).toFixed(2)} MB
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  \${this.values[field.id].data ? \`
+                    <button
+                      type="button"
+                      onclick="this.closest('.magnet-widget').downloadFile('\${field.id}')"
+                      class="text-blue-600 hover:text-blue-800 text-xs bg-blue-50 px-2 py-1 rounded"
+                      title="Download file"
+                    >
+                      📥 Download
+                    </button>
+                  \` : ''}
+                  <button
+                    type="button"
+                    onclick="this.closest('.magnet-widget').shadowRoot.querySelector('#\${field.id}').value = ''; this.closest('.magnet-widget').shadowRoot.querySelector('#\${field.id}').dispatchEvent(new Event('change')); this.closest('.magnet-widget').shadowRoot.querySelector('.file-preview').remove();"
+                    class="text-green-600 hover:text-green-800"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            \` : ''}
           </div>
         \`;
       case 'slider':
@@ -1516,6 +1568,28 @@ class MagnetWidget extends HTMLElement {
           console.log('MagnetWidget: Select changed:', input.id, '=', this.values[input.id]);
           this.updateResultPanel(magnet, magnetId, userId, baseUrl);
         });
+      } else if (input.type === 'file') {
+        // For file uploads, listen to change event
+        input.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            // Convert file to base64 for storage
+            const reader = new FileReader();
+            reader.onload = () => {
+              const base64Data = reader.result;
+              this.values[input.id] = {
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                lastModified: file.lastModified,
+                data: base64Data // Store actual file content
+              };
+              console.log('MagnetWidget: File uploaded:', input.id, '=', this.values[input.id]);
+              this.updateResultPanel(magnet, magnetId, userId, baseUrl);
+            };
+            reader.readAsDataURL(file);
+          }
+        });
       } else {
         // For text, number inputs
         input.addEventListener('input', (e) => {
@@ -2014,13 +2088,13 @@ class MagnetWidget extends HTMLElement {
         const leadTitle = magnet.type === "quiz" ? "Quiz Complete!" :
                          magnet.type === "checklist" ? "Checklist Progress Saved!" :
                          magnet.type === "assessment" ? "Assessment Complete!" :
-                         magnet.type === "document" ? "Document Ready!" :
+                         magnet.type === "document" ? "Document Uploaded!" :
                          "Ready to Continue!";
         
         const leadDescription = magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
                               magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
                               magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
-                              magnet.type === "document" ? "We'll customize your document based on your inputs." :
+                              magnet.type === "document" ? "We will see your document and will contact you again soon." :
                               "We'll process your information and get back to you.";
         
         return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
@@ -2120,16 +2194,58 @@ class MagnetWidget extends HTMLElement {
                       '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
                       '<span class="text-sm opacity-90" style="color: #FFFFFF;">' + value + '</span>' +
                       '</div>';
-      } else if (typeof value === 'string' && value.trim() === '') {
-        summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
-                      '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
-                      '<span class="text-sm opacity-90" style="color: #FFFFFF;">Not provided</span>' +
-                      '</div>';
-      }
+              } else if (typeof value === 'string' && value.trim() === '') {
+          summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                        '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                        '<span class="text-sm opacity-90" style="color: #FFFFFF;">Not provided</span>' +
+                        '</div>';
+        } else if (typeof value === 'object' && value !== null && value.name) {
+          // Handle file uploads for document magnets
+          summaryHtml += '<div class="flex justify-between items-center py-2 border-b border-gray-100">' +
+                        '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
+                        '<div class="flex items-center gap-2">' +
+                        '<span class="text-sm opacity-90" style="color: #FFFFFF;">📄 ' + value.name + ' (' + (value.size / 1024 / 1024).toFixed(2) + ' MB)</span>' +
+                        (value.data ? '<button onclick="this.closest(\'.magnet-widget\').downloadFile(\'' + field.id + '\')" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">📥</button>' : '') +
+                        '</div>' +
+                        '</div>';
+        }
     });
     
     summaryHtml += '</div>';
     return summaryHtml;
+  }
+
+  downloadFile(fieldId) {
+    const fileData = this.values[fieldId];
+    if (!fileData || !fileData.data) {
+      alert('File data not available for download');
+      return;
+    }
+    
+    try {
+      // Convert base64 to blob and download
+      const base64Data = fileData.data;
+      const byteCharacters = atob(base64Data.split(',')[1]);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: fileData.type });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileData.name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading file:', error);
+      alert('Error downloading file. Please try again.');
+    }
   }
 
   renderCallToAction(magnet) {
@@ -2137,21 +2253,21 @@ class MagnetWidget extends HTMLElement {
                      magnet.type === "quiz" ? "Want to Learn More?" :
                      magnet.type === "checklist" ? "Continue Your Progress?" :
                      magnet.type === "assessment" ? "Get Detailed Analysis?" :
-                     magnet.type === "document" ? "Download Your Document?" :
+                     magnet.type === "document" ? "Document Uploaded!" :
                      "Ready to Continue?";
     
     const ctaDescription = magnet.type === "calculator" ? "Your calculation is complete! Use this information to make informed decisions." :
                           magnet.type === "quiz" ? "Your results are ready! Discover more insights and recommendations." :
                           magnet.type === "checklist" ? "Great progress! Continue with the remaining items to complete your checklist." :
                           magnet.type === "assessment" ? "Your assessment is complete! Get detailed recommendations and next steps." :
-                          magnet.type === "document" ? "Your document has been generated! Download it to get started." :
+                          magnet.type === "document" ? "We will see your document and will contact you again soon." :
                           "Your results are ready! Take the next step to continue.";
     
     const ctaButtonText = magnet.type === "calculator" ? "Get Started Now" :
                           magnet.type === "quiz" ? "Learn More" :
                           magnet.type === "checklist" ? "Continue" :
                           magnet.type === "assessment" ? "View Details" :
-                          magnet.type === "document" ? "Download" :
+                          magnet.type === "document" ? "Continue" :
                           "Continue";
     
     return '<div class="text-center">' +

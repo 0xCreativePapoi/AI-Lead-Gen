@@ -45,7 +45,7 @@ The response should be a valid JSON object with this structure:
   "fields": [
     {
       "id": "field_1",
-      "type": "number|text|select|checkbox|radio|slider",
+      "type": "number|text|select|checkbox|radio|slider|file",
       "label": "Field Label",
       "placeholder": "Optional placeholder",
       "required": true|false,
@@ -157,12 +157,13 @@ ASSESSMENTS:
 - Examples: business analysis, skills assessment, performance reviews
 
 DOCUMENTS:
-- Generate template-based tools with form fields
-- Use text and textarea fields for information collection
-- Include document generation logic
-- Use logic like: "document = 'Based on your inputs: ' + name + ' has ' + experience + ' years of experience in ' + field;"
-- Include resultDescription that explains what document will be generated
-- Examples: guides, ebooks, templates, reports
+- Generate document upload magnets with ONLY file upload fields
+- Do NOT include text fields for name, email, or contact information
+- Use file fields for document uploads (resume, business plan, etc.)
+- Use logic like: "if(uploaded_file) result = 'Document received successfully';"
+- Include resultDescription that explains what happens after document upload
+- Examples: resume review, business plan analysis, document consultation
+- Contact information will be collected through the selected lead capture form
 
 INTERACTIVE TOOLS:
 - Build dynamic tools with conditional logic and real-time updates
@@ -190,7 +191,7 @@ IMPORTANT:
         },
         {
           role: "user",
-          content: `Create a ${type} magnet based on this description: ${prompt}${type === "checklist" ? "\n\nIMPORTANT: For checklists, ensure ALL fields are type 'checkbox' with meaningful options. Each field should represent a category of tasks with multiple checkbox options." : ""}`
+          content: `Create a ${type} magnet based on this description: ${prompt}${type === "checklist" ? "\n\nIMPORTANT: For checklists, ensure ALL fields are type 'checkbox' with meaningful options. Each field should represent a category of tasks with multiple checkbox options." : ""}${type === "document" ? "\n\nIMPORTANT: For document magnets, include ONLY 'file' type fields for document uploads. Do NOT include any text fields for name, email, or contact information. Contact information will be collected through the selected lead capture form. Focus on document review and consultation services." : ""}`
         }
       ],
       temperature: 0.7,

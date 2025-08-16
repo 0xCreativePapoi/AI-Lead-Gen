@@ -27,7 +27,7 @@ interface MagnetConfig {
 
 interface MagnetField {
   id: string;
-  type: "number" | "text" | "select" | "checkbox" | "radio" | "slider";
+  type: "number" | "text" | "select" | "checkbox" | "radio" | "slider" | "file";
   label: string;
   placeholder?: string;
   required: boolean;
@@ -120,11 +120,11 @@ export default function CreateMagnetPage() {
       "Create a technology readiness assessment with infrastructure evaluation and migration planning"
     ],
     document: [
-      "Create a comprehensive digital marketing strategy guide with templates, checklists, and case studies for small businesses",
-      "Build a complete business plan template with financial projections, market analysis, and executive summary sections",
-      "Design an employee handbook with company policies, benefits information, and onboarding procedures",
-      "Make a customer onboarding guide with step-by-step instructions, FAQs, and troubleshooting tips",
-      "Create a social media content calendar template with posting schedules, content ideas, and engagement strategies"
+      "Create a document upload magnet for resume review and career advice",
+      "Build a document upload magnet for business plan analysis and feedback",
+      "Design a document upload magnet for marketing materials review and optimization",
+      "Make a document upload magnet for legal document consultation and advice",
+      "Create a document upload magnet for academic paper review and feedback"
     ],
     interactive: [
       "Create an interactive pricing calculator with dynamic feature selection and custom quote generation",
@@ -855,7 +855,7 @@ export default function CreateMagnetPage() {
                       generatedMagnet.type === "quiz" ? "Processing..." :
                       generatedMagnet.type === "assessment" ? "Processing..." :
                       generatedMagnet.type === "checklist" ? "Processing..." :
-                      generatedMagnet.type === "document" ? "Generating..." :
+                      generatedMagnet.type === "document" ? "Processing..." :
                       "Processing..."
                     ) : (
                       generatedMagnet.type === "calculator" ? "Test Calculation" :
@@ -908,7 +908,10 @@ export default function CreateMagnetPage() {
                           Lead Capture Enabled
                         </h4>
                         <p className="text-xs text-blue-700 dark:text-blue-300">
-                          Click "Continue" to capture leads and get personalized results
+                          {generatedMagnet.type === "document" 
+                            ? "Click 'Continue' to capture leads and upload documents"
+                            : "Click 'Continue' to capture leads and get personalized results"
+                          }
                         </p>
                       </div>
                     </div>
@@ -941,7 +944,10 @@ export default function CreateMagnetPage() {
                   Get Your Results
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400">
-                  We'll analyze your input and get back to you with personalized insights.
+                  {generatedMagnet?.type === "document" 
+                    ? "We will see your document and will contact you again soon."
+                    : "We'll analyze your input and get back to you with personalized insights."
+                  }
                 </p>
               </div>
               
