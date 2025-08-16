@@ -29,11 +29,20 @@ interface Lead {
       options?: string[];
     }>;
     rawInputs?: Record<string, any>;
+    // Contact info structure (newest)
+    contactInfo?: {
+      email?: string;
+      name?: string;
+      phone?: string;
+      [key: string]: any;
+    };
     // Common fields
     formType?: string;
     formId?: string;
     formName?: string;
     timestamp?: string;
+    // Magnet type information
+    magnetType?: string;
   };
   createdAt: string;
   magnet?: {
@@ -49,30 +58,68 @@ interface Lead {
 
 // Helper function to extract contact information from lead data
 const getLeadContactInfo = (lead: Lead) => {
-  // Try to get contact info from new structure first
-  if (lead.data.rawInputs) {
-    return {
-      name: lead.data.rawInputs.name || lead.data.rawInputs.fullName || "Anonymous",
-      email: lead.data.rawInputs.email || "No email",
-      phone: lead.data.rawInputs.phone || lead.data.rawInputs.phoneNumber
-    };
-  }
+  // Priority order for contact information:
+  // 1. contactInfo (newest structure)
+  // 2. inputs (legacy structure)
+  // 3. rawInputs (fallback structure)
   
-  // Fallback to legacy structure
-  if (lead.data.inputs) {
-    return {
-      name: lead.data.inputs.name || "Anonymous",
-      email: lead.data.inputs.email || "No email",
-      phone: lead.data.inputs.phone
-    };
-  }
-  
-  // Default fallback
-  return {
+  let contactInfo = {
     name: "Anonymous",
     email: "No email",
     phone: undefined
   };
+  
+  console.log('🔍 Processing lead data for contact info:', {
+    leadId: lead.id,
+    hasContactInfo: !!lead.data.contactInfo,
+    hasInputs: !!lead.data.inputs,
+    hasRawInputs: !!lead.data.rawInputs,
+    contactInfoData: lead.data.contactInfo,
+    inputsData: lead.data.inputs,
+    rawInputsData: lead.data.rawInputs
+  });
+  
+  // First, try to get contact info from contactInfo field (newest structure)
+  if (lead.data.contactInfo) {
+    contactInfo = {
+      name: lead.data.contactInfo.name || lead.data.contactInfo.fullName || contactInfo.name,
+      email: lead.data.contactInfo.email || contactInfo.email,
+      phone: lead.data.contactInfo.phone || lead.data.contactInfo.phoneNumber || contactInfo.phone
+    };
+    console.log('✅ Found contact info in contactInfo field:', contactInfo);
+  }
+  
+  // Then, try to get from inputs field (legacy structure)
+  if (lead.data.inputs) {
+    contactInfo = {
+      name: lead.data.inputs.name || lead.data.inputs.fullName || contactInfo.name,
+      email: lead.data.inputs.email || contactInfo.email,
+      phone: lead.data.inputs.phone || lead.data.inputs.phoneNumber || contactInfo.phone
+    };
+    console.log('✅ Found contact info in inputs field:', contactInfo);
+  }
+  
+  // Finally, try to get from rawInputs field (fallback structure)
+  if (lead.data.rawInputs) {
+    contactInfo = {
+      name: lead.data.rawInputs.name || lead.data.rawInputs.fullName || contactInfo.name,
+      email: lead.data.rawInputs.email || contactInfo.email,
+      phone: lead.data.rawInputs.phone || lead.data.rawInputs.phoneNumber || contactInfo.phone
+    };
+    console.log('✅ Found contact info in rawInputs field:', contactInfo);
+  }
+  
+  // Clean up the data - remove "Anonymous" if we have a real name, remove "No email" if we have a real email
+  if (contactInfo.name === "Anonymous" && (lead.data.contactInfo?.name || lead.data.inputs?.name || lead.data.rawInputs?.name)) {
+    contactInfo.name = lead.data.contactInfo?.name || lead.data.inputs?.name || lead.data.rawInputs?.name || "Anonymous";
+  }
+  
+  if (contactInfo.email === "No email" && (lead.data.contactInfo?.email || lead.data.inputs?.email || lead.data.rawInputs?.email)) {
+    contactInfo.email = lead.data.contactInfo?.email || lead.data.inputs?.email || lead.data.rawInputs?.email || "No email";
+  }
+  
+  console.log('🎯 Final extracted contact info:', contactInfo);
+  return contactInfo;
 };
 
 const statusBadge = (status: string) => {
@@ -110,6 +157,14 @@ export default function LeadsPage() {
   const { isLoaded, isSignedIn } = useUser();
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+
+  // Open detail modal function
+  const openDetailModal = (lead: Lead) => {
+    setSelectedLead(lead);
+    setDetailModalOpen(true);
+  };
 
   // CSV Export function
   const exportToCSV = async () => {
@@ -135,7 +190,7 @@ export default function LeadsPage() {
         "Email", 
         "Phone",
         "Lead Magnet",
-        "Form Type",
+        "Magnet Type",
         "Captured Date",
         "Status"
       ];
@@ -147,7 +202,7 @@ export default function LeadsPage() {
           contactInfo.email,
           contactInfo.phone || "",
           lead.magnet?.name || `Magnet ${lead.magnetId.substring(0, 8)}...`,
-          lead.data.formType || "lead_capture",
+          lead.data.magnetType ? lead.data.magnetType.charAt(0).toUpperCase() + lead.data.magnetType.slice(1) : "Unknown",
           new Date(lead.createdAt).toLocaleDateString(),
           "New" // Default status
         ];
@@ -306,8 +361,8 @@ export default function LeadsPage() {
               <TableRow className="bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white">
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Contact</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Lead Magnet</TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Responses</TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Form Type</TableCell>
+                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Magnet Type</TableCell>
+                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Detail</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Captured</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Status</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Actions</TableCell>
@@ -345,38 +400,43 @@ export default function LeadsPage() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="px-6 py-4 align-top min-w-[200px]">
-                      {lead.data.questionAnswers && lead.data.questionAnswers.length > 0 ? (
-                        <div className="space-y-1">
-                          <div className="text-xs text-gray-600 dark:text-gray-400">
-                            {lead.data.questionAnswers.length} response{lead.data.questionAnswers.length !== 1 ? 's' : ''}
-                          </div>
-                          {lead.data.questionAnswers.slice(0, 2).map((qa, index) => (
-                            <div key={index} className="text-xs">
-                              <span className="font-medium text-gray-700 dark:text-gray-300">
-                                {qa.question.length > 30 ? qa.question.substring(0, 30) + '...' : qa.question}:
-                              </span>
-                              <span className="text-gray-600 dark:text-gray-400 ml-1">
-                                {typeof qa.answer === 'string' && qa.answer.length > 20 
-                                  ? qa.answer.substring(0, 20) + '...' 
-                                  : String(qa.answer)}
-                              </span>
-                            </div>
-                          ))}
-                          {lead.data.questionAnswers.length > 2 && (
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                              +{lead.data.questionAnswers.length - 2} more...
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400 dark:text-gray-500">No responses</span>
-                      )}
+                    <TableCell className="px-6 py-4 align-middle min-w-[120px]">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">
+                          {lead.data.magnetType === 'calculator'}
+                          {lead.data.magnetType === 'quiz'}
+                          {lead.data.magnetType === 'checklist'}
+                          {lead.data.magnetType === 'assessment'}
+                          {lead.data.magnetType === 'document'}
+                          {lead.data.magnetType === 'interactive'}
+                          {!lead.data.magnetType && '❓'}
+                        </span>
+                        <Badge 
+                          color={lead.data.magnetType === 'calculator' ? 'primary' : 
+                                 lead.data.magnetType === 'quiz' ? 'warning' : 
+                                 lead.data.magnetType === 'assessment' ? 'success' : 
+                                 lead.data.magnetType === 'checklist' ? 'info' : 'light'} 
+                          size="sm"
+                        >
+                          {lead.data.magnetType ? lead.data.magnetType.charAt(0).toUpperCase() + lead.data.magnetType.slice(1) : 'Unknown'}
+                        </Badge>
+                      </div>
                     </TableCell>
-                    <TableCell className="px-6 py-4 align-top">
-                      <span className="font-medium text-gray-800 dark:text-white">
-                        {lead.data.formType || "lead_capture"}
-                      </span>
+                    <TableCell className="px-6 py-4 align-top min-w-[120px]">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => openDetailModal(lead)}
+                        className="flex items-center gap-2 px-3 py-2"
+                      >
+                        <span className="text-sm">📋</span>
+                        <span className="text-xs font-medium">
+                          {lead.data.questionAnswers && lead.data.questionAnswers.length > 0 
+                            ? `${lead.data.questionAnswers.length} responses`
+                            : 'View details'
+                          }
+                        </span>
+                      </Button>
                     </TableCell>
                     <TableCell className="px-6 py-4 align-top whitespace-nowrap">
                       <div className="font-medium text-gray-800 dark:text-white mb-1">
@@ -386,7 +446,7 @@ export default function LeadsPage() {
                         {new Date(lead.createdAt).toLocaleTimeString()}
                       </div>
                     </TableCell>
-                    <TableCell className="px-6 py-4 align-top">
+                    <TableCell className="px-6 py-4 align-middle">
                       <Badge color="success" size="sm">New</Badge>
                     </TableCell>
                     <TableCell className="px-6 py-4 align-top">
@@ -452,6 +512,162 @@ export default function LeadsPage() {
                   disabled={currentPage === totalPages}
                 >
                   Next
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Detail Modal */}
+        {detailModalOpen && selectedLead && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    Lead Details
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-400 mt-1">
+                    {selectedLead.magnet?.name || `Magnet ${selectedLead.magnetId.substring(0, 8)}...`}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDetailModalOpen(false)}
+                  className="p-2"
+                >
+                  ✕
+                </Button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Left Column - Contact Info */}
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        👤 Contact Information
+                      </h3>
+                      {(() => {
+                        const contactInfo = getLeadContactInfo(selectedLead);
+                        return (
+                          <div className="space-y-2">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">Name:</span>
+                              <span className="font-medium text-gray-900 dark:text-white">{contactInfo.name}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">Email:</span>
+                              <span className="font-medium text-gray-900 dark:text-white">{contactInfo.email}</span>
+                            </div>
+                            {contactInfo.phone && (
+                              <div className="flex justify-between">
+                                <span className="text-gray-600 dark:text-gray-400">Phone:</span>
+                                <span className="font-medium text-gray-900 dark:text-white">{contactInfo.phone}</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        📊 Lead Information
+                      </h3>
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600 dark:text-gray-400">Magnet Type:</span>
+                          <Badge 
+                            color={selectedLead.data.magnetType === 'calculator' ? 'primary' : 
+                                   selectedLead.data.magnetType === 'quiz' ? 'warning' : 
+                                   selectedLead.data.magnetType === 'assessment' ? 'success' : 
+                                   selectedLead.data.magnetType === 'checklist' ? 'info' : 'light'} 
+                            size="sm"
+                          >
+                            {selectedLead.data.magnetType ? selectedLead.data.magnetType.charAt(0).toUpperCase() + selectedLead.data.magnetType.slice(1) : 'Unknown'}
+                          </Badge>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600 dark:text-gray-400">Form:</span>
+                          <span className="font-medium text-gray-900 dark:text-white">{selectedLead.data.formName || 'Default Form'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600 dark:text-gray-400">Captured:</span>
+                          <span className="font-medium text-gray-900 dark:text-white">
+                            {new Date(selectedLead.createdAt).toLocaleDateString()} at {new Date(selectedLead.createdAt).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column - User Responses */}
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        💬 User Responses
+                      </h3>
+                      {selectedLead.data.questionAnswers && selectedLead.data.questionAnswers.length > 0 ? (
+                        <div className="space-y-3">
+                          {selectedLead.data.questionAnswers.map((qa, index) => (
+                            <div key={index} className="border-l-4 border-brand-500 pl-3">
+                              <div className="font-medium text-gray-900 dark:text-white text-sm mb-1">
+                                {qa.question}
+                              </div>
+                              <div className="text-gray-600 dark:text-gray-400 text-sm">
+                                {Array.isArray(qa.answer) ? qa.answer.join(', ') : String(qa.answer)}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : selectedLead.data.rawInputs ? (
+                        <div className="space-y-3">
+                          {Object.entries(selectedLead.data.rawInputs).map(([key, value]) => {
+                            // Skip contact info fields as they're shown above
+                            if (['name', 'email', 'phone', 'fullName', 'phoneNumber'].includes(key)) return null;
+                            
+                            return (
+                              <div key={key} className="border-l-4 border-brand-500 pl-3">
+                                <div className="font-medium text-gray-900 dark:text-white text-sm mb-1 capitalize">
+                                  {key.replace(/_/g, ' ')}
+                                </div>
+                                <div className="text-gray-600 dark:text-gray-400 text-sm">
+                                  {Array.isArray(value) ? value.join(', ') : String(value)}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="text-gray-500 dark:text-gray-400 text-sm">
+                          No responses recorded for this lead.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+                <Button
+                  variant="outline"
+                  onClick={() => setDetailModalOpen(false)}
+                >
+                  Close
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    // Here you could add export functionality or other actions
+                    setDetailModalOpen(false);
+                  }}
+                >
+                  OK
                 </Button>
               </div>
             </div>
