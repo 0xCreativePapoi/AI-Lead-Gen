@@ -688,6 +688,47 @@ class MagnetWidget extends HTMLElement {
       fontFamily: "Inter, sans-serif"
     };
     
+    // For document magnets, show a different layout
+    if (magnet.type === "document") {
+      return \`
+        <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+          <div class="flex items-center justify-center py-8">
+            <div class="max-w-4xl w-full px-4">
+              <div class="max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg-grid-cols-2 gap-8">
+                  <!-- Left Panel - Document Upload Only -->
+                  <div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="
+                    background-color: \${styling.backgroundColor};
+                    border-radius: \${styling.borderRadius}px;
+                    font-family: \${styling.fontFamily};
+                  ">
+                    <div class="text-center mb-8">
+                      <h1 class="text-3xl font-bold mb-2" style="color: \${styling.textColor}">
+                        \${magnet.title}
+                      </h1>
+                      <p class="text-sm opacity-70" style="color: \${styling.textColor}">
+                        \${magnet.description}
+                      </p>
+                    </div>
+
+                    <div class="space-y-6" id="magnet-form">
+                      \${this.renderFields(magnet, styling)}
+                    </div>
+                  </div>
+
+                  <!-- Right Panel - Results -->
+                  <div class="space-y-6">
+                    \${this.renderResults(magnet, magnetId, userId, baseUrl)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      \`;
+    }
+    
+    // For other magnet types, show normal layout
     return \`
       <div class="flex justify-center items-center bg-gray-50 min-h-screen">
         <div class="flex items-center justify-center py-8">
@@ -727,6 +768,25 @@ class MagnetWidget extends HTMLElement {
   }
 
   renderFields(magnet, styling) {
+    // For document magnets, only show file upload fields
+    if (magnet.type === "document") {
+      console.log('MagnetWidget: Document magnet detected, filtering fields');
+      console.log('MagnetWidget: All fields:', magnet.fields);
+      const fileFields = magnet.fields.filter(field => field.type === "file");
+      console.log('MagnetWidget: File fields only:', fileFields);
+      return fileFields.map(field => \`
+        <div>
+          <label class="block text-sm font-medium mb-2" style="color: \${styling.textColor}">
+            \${field.label}
+            \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
+          </label>
+          \${field.description ? \`<p class="text-xs opacity-60 mb-3" style="color: \${styling.textColor}">\${field.description}</p>\` : ''}
+          \${this.renderFieldInput(field, styling)}
+        </div>
+      \`).join('');
+    }
+    
+    // For other magnet types, show all fields
     return magnet.fields.map(field => \`
       <div>
         <label class="block text-sm font-medium mb-2" style="color: \${styling.textColor}">
@@ -782,12 +842,29 @@ class MagnetWidget extends HTMLElement {
         fields.forEach((field) => {
           const answer = this.values[field.id];
           if (answer !== undefined && answer !== null && answer !== '') {
-            questionAnswers.push({
-              question: field.label || 'Unknown Field',
-              answer: answer,
-              questionType: field.type || 'unknown',
-              options: field.options || []
-            });
+            // For document magnets, handle file fields properly
+            if (magnet.type === "document" && field.type === "file") {
+              questionAnswers.push({
+                question: field.label || 'Unknown Field',
+                answer: {
+                  fileName: answer.name,
+                  fileSize: answer.size,
+                  fileType: answer.type,
+                  lastModified: answer.lastModified,
+                  // Include file data for downloading
+                  fileData: answer.data
+                },
+                questionType: 'file',
+                options: field.options || []
+              });
+            } else {
+              questionAnswers.push({
+                question: field.label || 'Unknown Field',
+                answer: answer,
+                questionType: field.type || 'unknown',
+                options: field.options || []
+              });
+            }
           }
         });
       }
@@ -806,7 +883,9 @@ class MagnetWidget extends HTMLElement {
             contactInfo: contactInfo,
             magnetType: magnet.type,
             magnetTitle: magnet.title,
-            rawInputs: this.values // Keep raw inputs for backward compatibility
+            rawInputs: this.values, // Keep raw inputs for backward compatibility
+            // For document magnets, ensure files are included
+            files: magnet.type === "document" ? Object.values(this.values).filter(v => v && typeof v === 'object' && v.name) : undefined
           }
         })
       });
@@ -1088,7 +1167,33 @@ class MagnetWidget extends HTMLElement {
   renderLeadForm(selectedForm, magnet, styling) {
     // Determine button text and behavior based on gating strategy
     const isGateBefore = magnet.gatingStrategy?.type === "gate-before";
-    const buttonText = isGateBefore ? "Access Calculator" : "🔓 Unlock Results";
+    
+    // Dynamic button text based on magnet type
+    let buttonText;
+    if (isGateBefore) {
+      switch (magnet.type) {
+        case "calculator":
+          buttonText = "Access Calculator";
+          break;
+        case "quiz":
+          buttonText = "Access Quiz";
+          break;
+        case "assessment":
+          buttonText = "Access Assessment";
+          break;
+        case "checklist":
+          buttonText = "Access Checklist";
+          break;
+        case "document":
+          buttonText = "Access Document";
+          break;
+        default:
+          buttonText = "Access Magnet";
+      }
+    } else {
+      buttonText = "🔓 Unlock Results";
+    }
+    
     const buttonColor = isGateBefore ? (magnet.styling?.primaryColor || "#3B82F6") : ("#1F2937");
     
     return \`
@@ -1104,12 +1209,12 @@ class MagnetWidget extends HTMLElement {
               id="\${field.id}"
               placeholder="\${field.placeholder}"
               \${field.required ? 'required' : ''}
-              \${field.type === 'email' ? 'onchange="this.closest(\'.magnet-widget\').validateEmail(this)"' : ''}
+                             \${field.type === 'email' ? 'onchange="this.closest(\\'.magnet-widget\\').validateEmail(this)"' : ''}
               class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
               style="
                 border: 1px solid \${styling.primaryColor};
                 background-color: \${styling.backgroundColor};
-                color: #ffffff
+                color: #808080;
               "
             />
             \${field.type === 'email' ? \`
@@ -1610,8 +1715,12 @@ class MagnetWidget extends HTMLElement {
     
     console.log('MagnetWidget: Initial values after setup:', this.values);
     
-    // Add event listener for continue button (lead generation)
-    this.shadowRoot.addEventListener('magnet-continue', () => {
+    // Add event listener for continue button (lead generation) - use event delegation to prevent duplicates
+    // Remove any existing listener first
+    this.shadowRoot.removeEventListener('magnet-continue', this.handleMagnetContinue);
+    
+    // Store the handler function so we can remove it later
+    this.handleMagnetContinue = () => {
       console.log('MagnetWidget: Continue button clicked');
       
       // For gate-before access, we already have contact info, so just save question-answers
@@ -1622,7 +1731,10 @@ class MagnetWidget extends HTMLElement {
         console.log('MagnetWidget: Showing lead capture modal');
         this.showLeadCaptureModal();
       }
-    });
+    };
+    
+    // Add the new listener
+    this.shadowRoot.addEventListener('magnet-continue', this.handleMagnetContinue);
   }
 
   async handleLeadFormSubmit(magnet, magnetId, userId, baseUrl) {
@@ -1667,7 +1779,11 @@ class MagnetWidget extends HTMLElement {
           userId: userId,
           data: { 
             inputs: leadData,
-            contactInfo: leadData
+            contactInfo: leadData,
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            // For document magnets, ensure files are included
+            files: magnet.type === "document" ? Object.values(this.values).filter(v => v && typeof v === 'object' && v.name) : undefined
           }
         })
       });
@@ -1690,7 +1806,7 @@ class MagnetWidget extends HTMLElement {
           this.calculateResult(magnet);
           this.updateGatedResultsPanel(magnet, magnetId, userId, baseUrl);
         }
-      
+      }
     } catch (error) {
       console.error('Error submitting lead:', error);
       // Still unlock the magnet even if lead submission fails
@@ -1730,12 +1846,29 @@ class MagnetWidget extends HTMLElement {
         fields.forEach((field) => {
           const answer = this.values[field.id];
           if (answer !== undefined && answer !== null && answer !== '') {
-            questionAnswers.push({
-              question: field.label || 'Unknown Field',
-              answer: answer,
-              questionType: field.type || 'unknown',
-              options: field.options || []
-            });
+            // For document magnets, handle file fields properly
+            if (magnet.type === "document" && field.type === "file") {
+              questionAnswers.push({
+                question: field.label || 'Unknown Field',
+                answer: {
+                  fileName: answer.name,
+                  fileSize: answer.size,
+                  fileType: answer.type,
+                  lastModified: answer.lastModified,
+                  // Include file data for downloading
+                  fileData: answer.data
+                },
+                questionType: 'file',
+                options: field.options || []
+              });
+            } else {
+              questionAnswers.push({
+                question: field.label || 'Unknown Field',
+                answer: answer,
+                questionType: field.type || 'unknown',
+                options: field.options || []
+              });
+            }
           }
         });
       }
@@ -1767,6 +1900,8 @@ class MagnetWidget extends HTMLElement {
               phone: this.storedContactInfo.phone,
               company: this.storedContactInfo.company
             },
+            // For document magnets, ensure files are included
+            files: magnet.type === "document" ? Object.values(this.values).filter(v => v && typeof v === 'object' && v.name) : undefined,
             timestamp: new Date().toISOString()
             // NO isUpdate flag - this is the first and only save
           }
@@ -1890,6 +2025,13 @@ class MagnetWidget extends HTMLElement {
     this.isCalculating = true;
     
     try {
+      // Special handling for document magnets
+      if (magnet.type === "document") {
+        console.log('MagnetWidget: Document magnet detected, setting result to document uploaded');
+        this.result = "Document Uploaded Successfully";
+        return;
+      }
+      
       // Collect form values - use the already collected values from this.values
       // which are updated in real-time by the event listeners
       console.log('MagnetWidget: Using collected values for calculation:', this.values);
@@ -2101,6 +2243,21 @@ class MagnetWidget extends HTMLElement {
                               magnet.type === "document" ? "We will see your document and will contact you again soon." :
                               "We'll process your information and get back to you.";
         
+        // For document magnets without gating, show a different message without continue button
+        if (magnet.type === "document" && !this.isMagnetGated(magnet)) {
+          return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
+                 'background-color: ' + styling.resultBackgroundColor + ';' +
+                 'border-radius: ' + styling.borderRadius + 'px;' +
+                 'color: ' + styling.textColor + ';">' +
+                 '<div class="text-center mb-6">' +
+                 '<h3 class="text-2xl font-bold mb-2">' + leadTitle + '</h3>' +
+                 '<p class="text-sm opacity-90 mb-4">' + leadDescription + '</p>' +
+                 '</div>' +
+                 '<!-- Input Summary -->' +
+                 this.renderInputSummary(magnet) +
+                 '</div>';
+        }
+        
         return '<div class="bg-white dark-bg-gray-900 rounded-2xl shadow-theme-xs p-8" style="' +
                'background-color: ' + styling.resultBackgroundColor + ';' +
                'border-radius: ' + styling.borderRadius + 'px;' +
@@ -2113,7 +2270,7 @@ class MagnetWidget extends HTMLElement {
                this.renderInputSummary(magnet) +
                '<!-- Lead Generation Button -->' +
                '<div class="text-center mt-6">' +
-               '<button onclick="this.dispatchEvent(new CustomEvent(\'magnet-continue\', {bubbles: true, composed: true}))" ' +
+               '<button onclick="this.dispatchEvent(new CustomEvent(\\'magnet-continue\\', {bubbles: true, composed: true}))" ' +
                'class="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors w-full">' +
                'Continue' +
                '</button>' +
@@ -2209,7 +2366,7 @@ class MagnetWidget extends HTMLElement {
                         '<span class="text-sm opacity-75" style="color: #FFFFFF;">' + field.label + '</span>' +
                         '<div class="flex items-center gap-2">' +
                         '<span class="text-sm opacity-90" style="color: #FFFFFF;">📄 ' + value.name + ' (' + (value.size / 1024 / 1024).toFixed(2) + ' MB)</span>' +
-                        (value.data ? '<button onclick="this.closest(\'.magnet-widget\').downloadFile(\'' + field.id + '\')" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">📥</button>' : '') +
+                        (value.data ? '<button onclick="this.closest(\\'.magnet-widget\\').downloadFile(\\'' + field.id + '\\')" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">📥</button>' : '') +
                         '</div>' +
                         '</div>';
         }
