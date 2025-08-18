@@ -500,7 +500,7 @@ export default function LeadsPage() {
                           {lead.data.magnetType === 'checklist'}
                           {lead.data.magnetType === 'assessment'}
                           {lead.data.magnetType === 'document'}
-                          {lead.data.magnetType === 'interactive'}
+                          
                           {!lead.data.magnetType && '❓'}
                         </span>
                         <Badge 

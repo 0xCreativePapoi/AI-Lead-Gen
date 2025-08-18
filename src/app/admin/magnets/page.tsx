@@ -178,7 +178,7 @@ export default function MagnetsPage() {
               { id: "checklist", label: "Checklists", icon: "✅" },
               { id: "assessment", label: "Assessments", icon: "📊" },
               { id: "document", label: "Documents", icon: "📄" },
-              { id: "interactive", label: "Interactive Tools", icon: "⚡" }
+              
             ].map((filter) => (
               <button
                 key={filter.id}

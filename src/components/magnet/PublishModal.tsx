@@ -7,7 +7,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "interactive";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
   fields: any[];
   logic: any[];
   styling: any;

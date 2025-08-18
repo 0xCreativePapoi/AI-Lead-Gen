@@ -22,8 +22,8 @@ interface Template {
   };
 }
 
-const allCategories = ["All Categories", "Calculator", "Quiz", "Checklist", "Assessment", "Document", "Interactive"];
-const allTypes = ["All Types", "calculator", "quiz", "checklist", "assessment", "document", "interactive"];
+const allCategories = ["All Categories", "Calculator", "Quiz", "Checklist", "Assessment", "Document"];
+const allTypes = ["All Types", "calculator", "quiz", "checklist", "assessment", "document"];
 
 export default function PublicTemplatesPage() {
   const [category, setCategory] = useState("All Categories");
@@ -152,7 +152,7 @@ export default function PublicTemplatesPage() {
                       {tpl.type === 'checklist' && '✅'}
                       {tpl.type === 'assessment' && '📊'}
                       {tpl.type === 'document' && '📄'}
-                      {tpl.type === 'interactive' && '⚡'}
+                      
                     </span>
                   </div>
                 </div>

@@ -92,7 +92,7 @@ export default function LandingPage() {
                         {template.type === 'checklist' && '✅'}
                         {template.type === 'assessment' && '📊'}
                         {template.type === 'document' && '📄'}
-                        {template.type === 'interactive' && '⚡'}
+                        
                       </span>
                     </div>
                   </div>

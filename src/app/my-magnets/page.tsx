@@ -118,7 +118,7 @@ export default function MyMagnetsPage() {
                       {magnet.type === 'checklist' && '✅'}
                       {magnet.type === 'assessment' && '📊'}
                       {magnet.type === 'document' && '📄'}
-                      {magnet.type === 'interactive' && '⚡'}
+                      
                     </span>
                   </div>
                 </div>

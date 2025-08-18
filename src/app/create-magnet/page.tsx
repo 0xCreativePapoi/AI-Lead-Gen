@@ -24,7 +24,7 @@ const TEMPLATE_TYPES = [
   { value: "quiz", label: "Quiz/Assessment" },
   { value: "poll", label: "Poll/Survey" },
   { value: "document", label: "Document" },
-  { value: "interactive", label: "Interactive Tool" },
+  
 ];
 
 // Add types for template
