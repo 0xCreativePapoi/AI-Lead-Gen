@@ -54,7 +54,8 @@ export async function POST(request: Request) {
     
     // Generate embed code
     if (publishingOption === "embed" || publishingOption === "both") {
-      publishData.embedCode = `<iframe src="${baseUrl}/embed/${magnetId}" width="100%" height="600" frameborder="0" style="border: none; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);"></iframe>`;
+      publishData.embedCode = `<magnet-widget magnet-id="${magnetId}" user-id="${user.id}" base-url="${baseUrl}"></magnet-widget>
+<script src="${baseUrl}/api/magnets/widget.js"></script>`;
     }
     
     // Update magnet as published

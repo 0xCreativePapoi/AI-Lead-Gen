@@ -388,6 +388,9 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [showLeadForm, setShowLeadForm] = useState(false);
   const [storedContactInfo, setStoredContactInfo] = useState<any>(null); // Store contact info from gating
   const [emailValidation, setEmailValidation] = useState<{ isValid: boolean; message: string }>({ isValid: true, message: '' });
+  const [isSubmittingGating, setIsSubmittingGating] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
+  const [isSubmittingLead, setIsSubmittingLead] = useState(false);
 
   // Debug effect to track state changes
   useEffect(() => {
@@ -493,6 +496,11 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     try {
       // For gate-before access, DON'T save lead - just store contact info
       if (magnet.gatingStrategy?.type === "gate-before") {
+        setIsSubmittingGating(true);
+        
+        // Simulate a small delay to show loading state
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
         setStoredContactInfo(leadFormData);
         console.log('Stored contact info for gate-before access:', leadFormData);
         console.log('⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue');
@@ -501,6 +509,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         setIsGated(false);
         setShowLeadForm(false);
         
+        // Show success notification
+        showNotification('success', '🔓 Access granted! Complete the magnet and click continue to save your lead.');
+        
+        setIsSubmittingGating(false);
         return; // Don't save lead yet
       }
       
@@ -608,6 +620,12 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       // Use absolute URL to ensure it works with ngrok
       const baseUrl = window.location.origin;
       console.log('Base URL for API call:', baseUrl);
+      
+      // Set loading state for other gating strategies
+      if (magnet.gatingStrategy?.type === "gate-output" || magnet.gatingStrategy?.type === "no-gate" || !magnet.gatingStrategy?.type) {
+        setIsSubmittingLead(true);
+      }
+      
       const response = await fetch(`${baseUrl}/api/leads`, {
         method: 'POST',
         headers: {
@@ -647,12 +665,16 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           setShowLeadForm(false);
           setIsGated(false);
           console.log("Gate Output: Set isGated to false, showLeadForm to false");
-          // Calculate result immediately and set success message
+          // Calculate result immediately
           calculateResult();
-          setSuccessMessage(magnet.type === "document" 
-          ? "Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-          : "Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
-        );
+          
+          // Only set success message for non-calculator magnets
+          if (magnet.type !== "calculator") {
+            setSuccessMessage(magnet.type === "document" 
+              ? "Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+              : "Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
+            );
+          }
         }
         
         console.log('Lead data saved successfully:', leadFormData);
@@ -1037,6 +1059,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
   // Handle continue for gate-before access (contact info already provided)
   const handleGateBeforeContinue = async () => {
+    setIsContinuing(true);
     try {
       // Prepare question-answer pairs
       const questionAnswers: Array<{
@@ -1221,12 +1244,15 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     } catch (error) {
       console.error("Error saving question-answers:", error);
       showNotification('error', "We couldn't save your responses. Please try again or refresh the page.");
+    } finally {
+      setIsContinuing(false);
     }
   };
 
     // Handle lead form submission
   const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsSubmittingLead(true);
     
     // Check email validation before proceeding
     const emailInput = e.currentTarget.querySelector('input[name="email"]') as HTMLInputElement;
@@ -1344,6 +1370,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     } catch (error) {
       console.error("Error saving lead:", error);
       showNotification('error', "We couldn't save your information. Please check your connection and try again.");
+    } finally {
+      setIsSubmittingLead(false);
     }
   };
 
@@ -1429,10 +1457,24 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 ))}
                 <button
                   type="submit"
-                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
-                  style={{ backgroundColor: styling.primaryColor }}
+                  disabled={isSubmittingGating}
+                  className={`w-full px-4 py-2 text-white rounded-lg font-medium transition-all ${
+                    isSubmittingGating 
+                      ? 'bg-gray-400 cursor-not-allowed' 
+                      : 'bg-blue-600 hover:bg-blue-700'
+                  }`}
+                  style={{ 
+                    backgroundColor: isSubmittingGating ? '#9CA3AF' : styling.primaryColor 
+                  }}
                 >
-                  Access {magnet.type === "calculator" ? "Calculator" : magnet.type}
+                  {isSubmittingGating ? (
+                    <>
+                      <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Processing...
+                    </>
+                  ) : (
+                    `Access ${magnet.type === "calculator" ? "Calculator" : magnet.type}`
+                  )}
                 </button>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   We respect your privacy. Unsubscribe at any time.
@@ -1830,8 +1872,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                     OK
                   </button> */}
                 </div>
-              ) : (result !== null && result !== 0) && magnet.gatingStrategy?.type !== "gate-output" ? (
-                /* Show full results when unlocked or no gating, but not for gate-output magnets */
+              ) : (result !== null && result !== 0) && (magnet.gatingStrategy?.type !== "gate-output" || magnet.type === "calculator") ? (
+                /* Show full results when unlocked or no gating, or for calculator magnets even with gate-output */
                 <div className="text-center mb-6 mt-6">
                   <h3 className="text-2xl font-bold mb-2">
                     {magnet.type === "calculator" ? "Total Result" : 
@@ -1856,8 +1898,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   )}
                 </div>
               ) : (
-                // Show success message for gate-output magnets, otherwise show placeholder
-                successMessage && magnet.gatingStrategy?.type === "gate-output" ? (
+                // Show success message for gate-output magnets (except calculators), otherwise show placeholder
+                successMessage && magnet.gatingStrategy?.type === "gate-output" && magnet.type !== "calculator" ? (
                   <div className="text-center mb-6">
                     <div className="text-6xl mb-4">🎯</div>
                     <h3 className="text-xl font-semibold mb-2 text-white">
@@ -1948,92 +1990,85 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 </div>
               )}
 
-                            {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets */}
-              {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && (
+                            {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets or calculators */}
+              {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && magnet.type !== "calculator" && (
                 <div className="text-center">
-                  {magnet.type === "calculator" ? (
-                    // Calculator - Show results and proceed button
-                    <>
+                  {/* Non-calculator - Show continue button for lead generation */}
                   <h4 className="text-lg font-semibold mb-2 text-white">
-                        Ready to Proceed?
+                    {magnet.type === "quiz" ? "Quiz Complete!" :
+                     magnet.type === "checklist" ? "Checklist Progress Saved!" :
+                     magnet.type === "assessment" ? "Assessment Complete!" :
+                     magnet.type === "document" ? "Document Uploaded!" :
+                     "Ready to Continue!"}
                   </h4>
                   <p className="text-sm opacity-90 mb-4 text-white">
-                        Your calculation is complete! Use this information to make informed decisions.
+                    {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
+                     magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
+                     magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
+                     magnet.type === "document" ? "We will see your document and will contact you again soon." :
+                     "We'll process your information and get back to you."}
                   </p>
-                  <button 
-                    className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
-                  >
-                        Get Started Now
-                  </button>
-                    </>
-                  ) : (
-                    // Non-calculator - Show continue button for lead generation
-                    <>
-                      <h4 className="text-lg font-semibold mb-2 text-white">
-                        {magnet.type === "quiz" ? "Quiz Complete!" :
-                         magnet.type === "checklist" ? "Checklist Progress Saved!" :
-                         magnet.type === "assessment" ? "Assessment Complete!" :
-                         magnet.type === "document" ? "Document Uploaded!" :
-                         "Ready to Continue!"}
-                      </h4>
-                      <p className="text-sm opacity-90 mb-4 text-white">
-                        {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
-                         magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
-                         magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
-                         magnet.type === "document" ? "We will see your document and will contact you again soon." :
-                         "We'll process your information and get back to you."}
-                      </p>
-                      
-                      {/* Progress indicator */}
-                      {(() => {
-                        // For document magnets, only count file fields
-                        const fieldsToCount = magnet.type === "document" 
-                          ? magnet.fields?.filter(field => field.type === "file") || []
-                          : magnet.fields;
-                        
-                        const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
-                          ? ((magnet as any).questions || fieldsToCount || []).length
-                          : (fieldsToCount || []).length;
-                        
-                        const answeredQuestions = Object.keys(values).filter(key => {
-                          const value = values[key];
-                          if (Array.isArray(value)) return value.length > 0;
-                          return value !== undefined && value !== null && value !== '' && value !== 0;
-                        }).length;
-                        
-                        const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
-                        
-                        return (
-                          <div className="mb-4">
-                                                    <div className="flex justify-between items-center mb-2">
+                  
+                  {/* Progress indicator */}
+                  {(() => {
+                    // For document magnets, only count file fields
+                    const fieldsToCount = magnet.type === "document" 
+                      ? magnet.fields?.filter(field => field.type === "file") || []
+                      : magnet.fields;
+                    
+                    const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
+                      ? ((magnet as any).questions || fieldsToCount || []).length
+                      : (fieldsToCount || []).length;
+                    
+                    const answeredQuestions = Object.keys(values).filter(key => {
+                      const value = values[key];
+                      if (Array.isArray(value)) return value.length > 0;
+                      return value !== undefined && value !== null && value !== '' && value !== 0;
+                    }).length;
+                    
+                    const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+                    
+                    return (
+                      <div className="mb-4">
+                        <div className="flex justify-between items-center mb-2">
                           <span className="text-sm text-white opacity-75">
                             Progress: {answeredQuestions}/{totalQuestions} {magnet.type === "document" ? "files" : "questions"}
                           </span>
                           <span className="text-sm text-white opacity-75">{progress}%</span>
                         </div>
-                            <div className="w-full bg-gray-700 rounded-full h-2">
-                              <div 
-                                className="bg-green-500 h-2 rounded-full transition-all duration-300" 
-                                style={{ width: `${progress}%` }}
-                              ></div>
-                            </div>
-                            {progress < 100 && (
-                              <p className="text-xs text-yellow-300 mt-2 opacity-90">
-                                ⚠️ Complete all {magnet.type === "document" ? "file uploads" : "questions"} to proceed
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })()}
-                      
-                      <button 
-                        onClick={handleContinue}
-                        className="bg-black text-white font-medium py-3 px-6 rounded-lg hover:bg-gray-800 transition-colors"
-                      >
-                        Continue
-                      </button>
-                    </>
-                  )}
+                        <div className="w-full bg-gray-700 rounded-full h-2">
+                          <div 
+                            className="bg-green-500 h-2 rounded-full transition-all duration-300" 
+                            style={{ width: `${progress}%` }}
+                          ></div>
+                        </div>
+                        {progress < 100 && (
+                          <p className="text-xs text-yellow-300 mt-2 opacity-90">
+                            ⚠️ Complete all {magnet.type === "document" ? "file uploads" : "questions"} to proceed
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  
+                  <button 
+                    onClick={handleContinue}
+                    disabled={isContinuing}
+                    className={`font-medium py-3 px-6 rounded-lg transition-all ${
+                      isContinuing 
+                        ? 'bg-gray-400 cursor-not-allowed' 
+                        : 'bg-black hover:bg-gray-800'
+                    } text-white`}
+                  >
+                    {isContinuing ? (
+                      <>
+                        <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Processing...
+                      </>
+                    ) : (
+                      'Continue'
+                    )}
+                  </button>
                 </div>
               )}
             </div>
@@ -2139,9 +2174,21 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  disabled={isSubmittingLead}
+                  className={`flex-1 px-4 py-2 text-white rounded-lg transition-colors ${
+                    isSubmittingLead 
+                      ? 'bg-gray-400 cursor-not-allowed' 
+                      : 'bg-blue-600 hover:bg-blue-700'
+                  }`}
                 >
-                  Submit & Get Results
+                  {isSubmittingLead ? (
+                    <>
+                      <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Processing...
+                    </>
+                  ) : (
+                    'Submit & Get Results'
+                  )}
                 </button>
               </div>
             </form>

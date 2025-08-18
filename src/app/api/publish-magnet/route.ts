@@ -106,7 +106,7 @@ export async function POST(request: Request) {
     
     // Generate embed code with web component instead of iframe
     if (publishingOption === "embed" || publishingOption === "both") {
-      publishData.embedCode = `<magnet-widget magnet-id="${magnetId}" user-id="${user.id}"></magnet-widget>
+      publishData.embedCode = `<magnet-widget magnet-id="${magnetId}" user-id="${user.id}" base-url="${baseUrl}"></magnet-widget>
 <script src="${baseUrl}/api/magnets/widget.js"></script>`;
     }
     

@@ -1,5 +1,17 @@
 import { NextResponse } from "next/server";
 
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+      'Access-Control-Max-Age': '86400'
+    }
+  });
+}
+
 export async function GET() {
   const widgetScript = `
 class MagnetWidget extends HTMLElement {
@@ -19,14 +31,63 @@ class MagnetWidget extends HTMLElement {
     const magnetId = this.getAttribute('magnet-id');
     const userId = this.getAttribute('user-id');
     
-    // Determine the base URL - handle both localhost and production
-    let baseUrl = window.location.origin;
-    if (baseUrl === 'null' || baseUrl === 'file://') {
-      // If opened as file, default to localhost
-      baseUrl = 'http://localhost:3003';
+    // Determine the base URL - prioritize custom attribute, then detect from context
+    let baseUrl = this.getAttribute('base-url');
+    
+    if (!baseUrl) {
+      // Try to detect from script source first (most reliable for hosted scenarios)
+      const scripts = document.querySelectorAll('script[src*="widget.js"]');
+      if (scripts.length > 0) {
+        const scriptSrc = scripts[0].src;
+        try {
+          const url = new URL(scriptSrc);
+          baseUrl = url.origin;
+          console.log('MagnetWidget: Detected base URL from script source:', baseUrl);
+        } catch (e) {
+          console.warn('MagnetWidget: Could not parse script URL:', e);
+        }
+      }
     }
     
-    console.log('MagnetWidget: Base URL:', baseUrl);
+    if (!baseUrl) {
+      // Fallback to current page origin
+      baseUrl = window.location.origin;
+      console.log('MagnetWidget: Using current page origin as base URL:', baseUrl);
+    }
+    
+    // Handle special cases
+    if (baseUrl === 'null' || baseUrl === 'file://') {
+      // If opened as file or null origin, try to detect from script
+      const scripts = document.querySelectorAll('script[src*="widget.js"]');
+      if (scripts.length > 0) {
+        const scriptSrc = scripts[0].src;
+        try {
+          const url = new URL(scriptSrc);
+          baseUrl = url.origin;
+          console.log('MagnetWidget: Detected base URL from script (file:// case):', baseUrl);
+        } catch (e) {
+          // Final fallback for development
+          baseUrl = 'http://localhost:3003';
+          console.log('MagnetWidget: Using localhost fallback:', baseUrl);
+        }
+      } else {
+        // Final fallback for development
+        baseUrl = 'http://localhost:3003';
+        console.log('MagnetWidget: Using localhost fallback (no script found):', baseUrl);
+      }
+    }
+    
+    // Ensure base URL has proper protocol
+    if (baseUrl && !baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+      // Default to HTTPS for production, HTTP for localhost
+      if (baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1')) {
+        baseUrl = 'http://' + baseUrl;
+      } else {
+        baseUrl = 'https://' + baseUrl;
+      }
+    }
+    
+    console.log('MagnetWidget: Final Base URL:', baseUrl);
     console.log('MagnetWidget: Magnet ID:', magnetId);
     console.log('MagnetWidget: User ID:', userId);
     
@@ -527,7 +588,8 @@ class MagnetWidget extends HTMLElement {
         headers: {
           'Content-Type': 'application/json',
         },
-        mode: 'cors'
+        mode: 'cors',
+        credentials: 'omit'
       });
       
       console.log('MagnetWidget: Response status:', response.status);
@@ -535,6 +597,9 @@ class MagnetWidget extends HTMLElement {
       if (!response.ok) {
         if (response.status === 404) {
           this.showError('Magnet not found. Please check the magnet ID and try again.');
+        } else if (response.status === 0) {
+          // CORS or network error (often SSL/protocol issues)
+          throw new Error('Network error. This could be due to SSL protocol mismatch, CORS issues, or incorrect base URL. Please check: 1) The base URL is correct, 2) The server supports HTTPS if using HTTPS, 3) CORS is properly configured.');
         } else {
           throw new Error('HTTP ' + response.status + ': ' + response.statusText);
         }
@@ -562,7 +627,24 @@ class MagnetWidget extends HTMLElement {
       this.renderMagnet(magnet, magnetId, userId, baseUrl);
     } catch (error) {
       console.error('MagnetWidget: Error loading magnet:', error);
-      this.showError('Failed to load magnet: ' + error.message);
+      
+      let errorMessage = 'Failed to load magnet: ';
+      
+      if (error.message.includes('Failed to fetch')) {
+        if (baseUrl.includes('localhost')) {
+          errorMessage += 'Network error. Please check if your local server is running on ' + baseUrl;
+        } else {
+          errorMessage += 'Network error. This could be due to: 1) SSL protocol mismatch (try using HTTPS), 2) CORS configuration, 3) Server not accessible. Current base URL: ' + baseUrl;
+        }
+      } else if (error.message.includes('Network error')) {
+        errorMessage += error.message;
+      } else if (error.message.includes('SSL')) {
+        errorMessage += 'SSL protocol error. Please ensure the base URL uses the correct protocol (HTTP/HTTPS). Current: ' + baseUrl;
+      } else {
+        errorMessage += error.message;
+      }
+      
+      this.showError(errorMessage);
     }
   }
 
@@ -2473,11 +2555,14 @@ customElements.define('magnet-widget', MagnetWidget);
 
   return new NextResponse(widgetScript, {
     headers: {
-      'Content-Type': 'application/javascript',
-      'Cache-Control': 'public, max-age=3600',
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600, immutable',
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin'
     }
   });
 } 

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hosting Fix Test - Embed Code</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .error {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            color: #388e3c;
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .warning {
+            color: #f57c00;
+            background: #fff3e0;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        button {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+        .log {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+        .url-input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Hosting Fix Test - Embed Code</h1>
+        
+        <div class="test-section">
+            <h3>Current Environment Info</h3>
+            <div id="env-info"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Test 1: Base URL Detection</h3>
+            <p>Test how the widget detects the base URL:</p>
+            <button onclick="testBaseUrlDetection()">Test Base URL Detection</button>
+            <div id="base-url-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Test 2: Custom Base URL</h3>
+            <p>Test with a custom base URL (for hosting):</p>
+            <input type="text" id="custom-base-url" class="url-input" placeholder="https://yourdomain.com" value="https://yourdomain.com">
+            <button onclick="testCustomBaseUrl()">Test Custom Base URL</button>
+            <div id="custom-base-url-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Test 3: SSL/HTTPS Test</h3>
+            <p>Test SSL protocol handling:</p>
+            <button onclick="testSSLHandling()">Test SSL Handling</button>
+            <div id="ssl-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Test 4: Full Embed Code Test</h3>
+            <p>Test the complete embed code with custom base URL:</p>
+            <button onclick="testFullEmbed()">Test Full Embed</button>
+            <div id="full-embed-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Console Logs</h3>
+            <div id="console-log" class="log"></div>
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+    </div>
+
+    <script>
+        // Override console.log to capture logs
+        const originalLog = console.log;
+        const originalError = console.error;
+        const logElement = document.getElementById('console-log');
+
+        function addLog(message, type = 'log') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.style.color = type === 'error' ? '#d32f2f' : type === 'warn' ? '#f57c00' : '#333';
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logElement.appendChild(logEntry);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addLog(args.join(' '));
+        };
+
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addLog(args.join(' '), 'error');
+        };
+
+        console.warn = function(...args) {
+            addLog(args.join(' '), 'warn');
+        };
+
+        function clearLog() {
+            logElement.innerHTML = '';
+        }
+
+        // Display environment info
+        function displayEnvInfo() {
+            const envInfo = document.getElementById('env-info');
+            envInfo.innerHTML = `
+                <div class="success">
+                    <strong>Current Location:</strong> ${window.location.href}<br>
+                    <strong>Origin:</strong> ${window.location.origin}<br>
+                    <strong>Protocol:</strong> ${window.location.protocol}<br>
+                    <strong>Host:</strong> ${window.location.host}<br>
+                    <strong>User Agent:</strong> ${navigator.userAgent}
+                </div>
+            `;
+        }
+
+        function testBaseUrlDetection() {
+            const resultDiv = document.getElementById('base-url-result');
+            resultDiv.innerHTML = '<p>Testing...</p>';
+            
+            try {
+                // Simulate the widget's base URL detection logic
+                let baseUrl = window.location.origin;
+                
+                if (baseUrl === 'null' || baseUrl === 'file://') {
+                    baseUrl = 'http://localhost:3003';
+                }
+                
+                // Ensure proper protocol
+                if (baseUrl && !baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+                    if (baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1')) {
+                        baseUrl = 'http://' + baseUrl;
+                    } else {
+                        baseUrl = 'https://' + baseUrl;
+                    }
+                }
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        ✅ Base URL Detection Working<br>
+                        <strong>Detected:</strong> ${baseUrl}<br>
+                        <strong>Current Origin:</strong> ${window.location.origin}<br>
+                        <strong>Protocol:</strong> ${window.location.protocol}
+                    </div>
+                `;
+                
+                console.log('Base URL detection test completed:', baseUrl);
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Base URL Detection Failed<br>
+                        Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function testCustomBaseUrl() {
+            const resultDiv = document.getElementById('custom-base-url-result');
+            const customUrl = document.getElementById('custom-base-url').value;
+            
+            if (!customUrl) {
+                resultDiv.innerHTML = '<div class="warning">⚠️ Please enter a custom base URL</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<p>Testing...</p>';
+            
+            try {
+                // Test if the custom URL is valid
+                const url = new URL(customUrl);
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        ✅ Custom Base URL Valid<br>
+                        <strong>URL:</strong> ${customUrl}<br>
+                        <strong>Protocol:</strong> ${url.protocol}<br>
+                        <strong>Host:</strong> ${url.host}<br>
+                        <strong>Origin:</strong> ${url.origin}
+                    </div>
+                `;
+                
+                console.log('Custom base URL test completed:', customUrl);
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Custom Base URL Invalid<br>
+                        Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function testSSLHandling() {
+            const resultDiv = document.getElementById('ssl-result');
+            resultDiv.innerHTML = '<p>Testing...</p>';
+            
+            try {
+                const currentProtocol = window.location.protocol;
+                const isSecure = currentProtocol === 'https:';
+                
+                let recommendation = '';
+                if (isSecure) {
+                    recommendation = 'Current page is HTTPS. Ensure your server supports HTTPS and CORS is properly configured.';
+                } else {
+                    recommendation = 'Current page is HTTP. For production hosting, consider using HTTPS to avoid mixed content issues.';
+                }
+                
+                resultDiv.innerHTML = `
+                    <div class="${isSecure ? 'success' : 'warning'}">
+                        ${isSecure ? '✅' : '⚠️'} SSL Protocol Test<br>
+                        <strong>Current Protocol:</strong> ${currentProtocol}<br>
+                        <strong>Secure:</strong> ${isSecure ? 'Yes' : 'No'}<br>
+                        <strong>Recommendation:</strong> ${recommendation}
+                    </div>
+                `;
+                
+                console.log('SSL handling test completed:', { protocol: currentProtocol, isSecure });
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ SSL Test Failed<br>
+                        Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function testFullEmbed() {
+            const resultDiv = document.getElementById('full-embed-result');
+            const customUrl = document.getElementById('custom-base-url').value;
+            
+            if (!customUrl) {
+                resultDiv.innerHTML = '<div class="warning">⚠️ Please enter a custom base URL first</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<p>Testing...</p>';
+            
+            try {
+                // Generate embed code with custom base URL
+                const embedCode = `<magnet-widget magnet-id="test-magnet-id" user-id="test-user-id" base-url="${customUrl}"></magnet-widget>
+<script src="${customUrl}/api/magnets/widget.js"></script>`;
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        ✅ Full Embed Code Generated<br>
+                        <strong>Base URL:</strong> ${customUrl}<br>
+                        <strong>Embed Code:</strong><br>
+                        <pre style="background: #f0f0f0; padding: 10px; border-radius: 4px; font-size: 11px; overflow-x: auto;">${embedCode.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                    </div>
+                `;
+                
+                console.log('Full embed test completed:', { customUrl, embedCode });
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Full Embed Test Failed<br>
+                        Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-run basic tests
+        window.addEventListener('load', () => {
+            console.log('Hosting Fix Test Page Loaded');
+            console.log('Current origin:', window.location.origin);
+            console.log('User agent:', navigator.userAgent);
+            displayEnvInfo();
+        });
+    </script>
+</body>
+</html> 
