@@ -42,6 +42,13 @@ export default function MyMagnetsPage() {
 
     const fetchUserMagnets = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const response = await axios.get("/api/user-magnets");
         setUserMagnets(response.data.userMagnets);
       } catch (error) {

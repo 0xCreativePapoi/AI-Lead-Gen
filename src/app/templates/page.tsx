@@ -44,6 +44,13 @@ export default function TemplatesLibraryPage() {
 
     const fetchTemplates = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const response = await axios.get("/api/templates");
         setTemplates(response.data.templates);
       } catch (error) {

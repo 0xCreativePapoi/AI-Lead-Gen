@@ -94,6 +94,13 @@ export default function AdminTemplatesPage() {
     // Fetch user role from backend
     const fetchRole = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const res = await axios.get("/api/user/role");
         setRole(res.data.role);
       } catch {

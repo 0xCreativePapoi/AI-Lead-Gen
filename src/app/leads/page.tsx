@@ -343,6 +343,13 @@ export default function LeadsPage() {
     // Fetch user role from backend
     const fetchRole = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const res = await axios.get("/api/user/role");
         console.log(res.data);
         setRole(res.data.role);
@@ -373,6 +380,13 @@ export default function LeadsPage() {
       try {
         setLoading(true);
         
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         // Determine the period based on active tab
         let period = "all";
         if (activeTab === 1) period = "today";
@@ -392,6 +406,13 @@ export default function LeadsPage() {
 
     const fetchLeadCounts = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const response = await axios.put('/api/leads');
         setLeadCounts(response.data);
       } catch (error) {

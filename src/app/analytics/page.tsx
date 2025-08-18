@@ -103,6 +103,13 @@ const LeadsPerDayChart = ({ leadStats, timeRange }: { leadStats: any; timeRange:
   useEffect(() => {
     const fetchDailyLeads = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const response = await axios.patch(`/api/leads?period=${timeRange}`);
         const dailyData = response.data.dailyCounts || [];
         
@@ -131,20 +138,7 @@ const LeadsPerDayChart = ({ leadStats, timeRange }: { leadStats: any; timeRange:
         }
       } catch (error) {
         console.error("Error fetching daily leads:", error);
-        // Fallback to sample data if API fails
-        const dailyData = Array.from({ length: timeRange }, (_, i) => {
-          const baseLeads = leadStats.total > 0 ? Math.floor(leadStats.total / timeRange) : 0;
-          const randomVariation = Math.floor(Math.random() * 5) - 2;
-          return Math.max(0, baseLeads + randomVariation);
-        });
-
-        setChartData(prev => ({
-          ...prev,
-          series: [{
-            name: 'Leads',
-            data: dailyData
-          }]
-        }));
+        // Keep initial zeroed chart when API fails
       }
     };
 
@@ -169,97 +163,30 @@ const LeadsPerMagnetChart = () => {
     series: Array<{ name: string; data: number[] }>;
     options: any;
   }>({
-    series: [{
-      name: 'Leads',
-      data: [12, 8, 15] // Initial sample data for active magnets
-    }],
+    series: [{ name: 'Leads', data: [] }],
     options: {
-      chart: {
-        type: 'bar' as const,
-        fontFamily: "Outfit, sans-serif",
-        toolbar: {
-          show: false,
-        },
-        zoom: {
-          enabled: false,
-        },
-      },
+      chart: { type: 'bar' as const, fontFamily: "Outfit, sans-serif", toolbar: { show: false }, zoom: { enabled: false } },
       colors: ['#10B981'],
-      plotOptions: {
-        bar: {
-          horizontal: false,
-          columnWidth: '70%',
-          endingShape: 'rounded',
-          borderRadius: 4,
-        },
-      },
-      grid: {
-        borderColor: '#E5E7EB',
-        strokeDashArray: 5,
-        xaxis: {
-          lines: {
-            show: true,
-          },
-        },
-        yaxis: {
-          lines: {
-            show: true,
-          },
-        },
-      },
-      xaxis: {
-        categories: ['Active Calculator', 'Published Quiz', 'Live Ebook'], // Initial sample categories for active magnets
-        labels: {
-          style: {
-            colors: '#6B7280',
-            fontSize: '12px',
-          },
-          rotate: -45,
-          rotateAlways: false,
-        },
-        axisBorder: {
-          show: false,
-        },
-        axisTicks: {
-          show: false,
-        },
-      },
-      yaxis: {
-        labels: {
-          style: {
-            colors: '#6B7280',
-            fontSize: '12px',
-          },
-        },
-        axisBorder: {
-          show: false,
-        },
-        axisTicks: {
-          show: false,
-        },
-      },
-      tooltip: {
-        theme: 'light',
-        style: {
-          fontSize: '12px',
-        },
-        y: {
-          formatter: (val: number) => `${val} leads`,
-          title: {
-            formatter: () => 'Leads: '
-          }
-        },
-      },
-      legend: {
-        show: false,
-      },
-    },
+      plotOptions: { bar: { horizontal: false, columnWidth: '70%', endingShape: 'rounded', borderRadius: 4 } },
+      grid: { borderColor: '#E5E7EB', strokeDashArray: 5, xaxis: { lines: { show: true } }, yaxis: { lines: { show: true } } },
+      xaxis: { categories: [], labels: { style: { colors: '#6B7280', fontSize: '12px' }, rotate: -45, rotateAlways: false }, axisBorder: { show: false }, axisTicks: { show: false } },
+      yaxis: { labels: { style: { colors: '#6B7280', fontSize: '12px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+      tooltip: { theme: 'light', style: { fontSize: '12px' }, y: { formatter: (val: number) => `${val} leads`, title: { formatter: () => 'Leads: ' } } },
+      legend: { show: false }
+    }
   });
 
   // Fetch leads per magnet data
   useEffect(() => {
     const fetchLeadsPerMagnet = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         // Get leads with magnet information (same as leads page)
         const leadsResponse = await axios.get('/api/leads?page=1&limit=1000');
         const leads = leadsResponse.data.leads || [];
@@ -287,33 +214,21 @@ const LeadsPerMagnetChart = () => {
           leadCounts.push(magnetData.count);
         });
         
-        console.log('Magnet names from leads:', magnetNames);
-        console.log('Lead counts from leads:', leadCounts);
-        
-        // Only update if we have valid data
-        if (magnetNames.length > 0 && leadCounts.length > 0) {
-          setChartData(prev => ({
-            ...prev,
-            series: [{
-              name: 'Leads',
-              data: leadCounts
-            }],
-            options: {
-              ...prev.options,
-              xaxis: {
-                ...prev.options.xaxis,
-                categories: magnetNames
-              }
+        // Always set chart data, even with 0 values for new users
+        setChartData(prev => ({
+          ...prev,
+          series: [{ name: 'Leads', data: leadCounts }],
+          options: {
+            ...prev.options,
+            xaxis: {
+              ...prev.options.xaxis,
+              categories: magnetNames
             }
-          }));
-        } else {
-          console.log('No leads data found, keeping sample data');
-        }
+          }
+        }));
       } catch (error) {
+        // Keep default empty chart on error
         console.error("Error fetching leads per magnet:", error);
-        console.log('Error details:', error);
-        // Don't update chart data on error, keep the current sample data
-        console.log('Keeping current chart data due to error');
       }
     };
 
@@ -335,45 +250,25 @@ const LeadsPerMagnetChart = () => {
 
 // Lead Magnets Donut Chart Component
 const LeadMagnetsDonutChart = () => {
-  const [chartData, setChartData] = useState({
-    series: [12, 8, 15], // Sample data initially
-    options: {
-      chart: {
-        type: 'donut' as const,
-        fontFamily: "Outfit, sans-serif",
-      },
-      labels: ['Calculator', 'Quiz', 'Ebook'], // Sample labels initially
-      colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'],
-      legend: {
-        show: false,
-      },
-      dataLabels: {
-        enabled: false,
-      },
-      stroke: {
-        show: true,
-        width: 2,
-        colors: ["#fff"],
-      },
-      plotOptions: {
-        pie: {
-          donut: {
-            size: "70%",
-          },
-        },
-      },
-      tooltip: {
-        y: {
-          formatter: (val: number) => `${val} leads`,
-        },
-      },
-    },
-  });
+  const [chartData, setChartData] = useState<{
+    series: number[];
+    options: any;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
 
   // Fetch real lead magnet data
   useEffect(() => {
     const fetchLeadMagnetsData = async () => {
       try {
+        setLoading(true);
+        
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         // Get leads with magnet information (same as leads page)
         const leadsResponse = await axios.get('/api/leads?page=1&limit=1000');
         const leads = leadsResponse.data.leads || [];
@@ -406,25 +301,142 @@ const LeadMagnetsDonutChart = () => {
         
         // Only update if we have valid data
         if (magnetNames.length > 0 && leadCounts.length > 0) {
-          setChartData(prev => ({
+          setChartData({
             series: leadCounts,
             options: {
-              ...prev.options,
+              chart: {
+                type: 'donut' as const,
+                fontFamily: "Outfit, sans-serif",
+              },
               labels: magnetNames,
-              colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'].slice(0, magnetNames.length)
+              colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'].slice(0, magnetNames.length),
+              legend: {
+                show: false,
+              },
+              dataLabels: {
+                enabled: false,
+              },
+              stroke: {
+                show: true,
+                width: 2,
+                colors: ["#fff"],
+              },
+              plotOptions: {
+                pie: {
+                  donut: {
+                    size: "70%",
+                  },
+                },
+              },
+              tooltip: {
+                y: {
+                  formatter: (val: number) => `${val} leads`,
+                },
+              },
             }
-          }));
+          });
         } else {
-          console.log('No leads data found for donut chart, keeping sample data');
+          console.log('No leads data found for donut chart, setting empty chart');
+          setChartData({
+            series: [],
+            options: {
+              chart: {
+                type: 'donut' as const,
+                fontFamily: "Outfit, sans-serif",
+              },
+              labels: [],
+              colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'],
+              legend: {
+                show: false,
+              },
+              dataLabels: {
+                enabled: false,
+              },
+              stroke: {
+                show: true,
+                width: 2,
+                colors: ["#fff"],
+              },
+              plotOptions: {
+                pie: {
+                  donut: {
+                    size: "70%",
+                  },
+                },
+              },
+              tooltip: {
+                y: {
+                  formatter: (val: number) => `${val} leads`,
+                },
+              },
+            }
+          });
         }
       } catch (error) {
         console.error("Error fetching lead magnets data:", error);
-        console.log('Keeping sample data for donut chart due to error');
+        console.log('Setting empty chart for donut chart due to error');
+        setChartData({
+          series: [],
+          options: {
+            chart: {
+              type: 'donut' as const,
+              fontFamily: "Outfit, sans-serif",
+            },
+            labels: [],
+            colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'],
+            legend: {
+              show: false,
+            },
+            dataLabels: {
+              enabled: false,
+            },
+            stroke: {
+              show: true,
+              width: 2,
+              colors: ["#fff"],
+            },
+            plotOptions: {
+              pie: {
+                donut: {
+                  size: "70%",
+                },
+              },
+            },
+            tooltip: {
+              y: {
+                formatter: (val: number) => `${val} leads`,
+              },
+            },
+          }
+        });
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchLeadMagnetsData();
   }, []);
+
+  if (loading) {
+    return (
+      <div className="w-full flex items-center justify-center h-[220px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-2"></div>
+          <p className="text-sm text-gray-500">Loading chart data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!chartData) {
+    return (
+      <div className="w-full flex items-center justify-center h-[220px]">
+        <div className="text-center">
+          <p className="text-sm text-gray-500">No data available</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full flex flex-col items-center">
@@ -439,7 +451,7 @@ const LeadMagnetsDonutChart = () => {
         </div>
       </div>
       <div className="flex flex-wrap justify-center gap-4 mt-4">
-        {chartData.options.labels.map((label, index) => (
+        {chartData.options.labels.map((label: string, index: number) => (
           <div key={`${label}-${index}`} className="flex items-center gap-2 text-sm">
             <span 
               className="inline-block w-3 h-3 rounded-full" 
@@ -547,6 +559,13 @@ export default function DashboardPage() {
     // Fetch user role from backend
     const fetchRole = async () => {
       try {
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+        }
+        
         const res = await axios.get("/api/user/role");
         setRole(res.data.role);
         if (res.data.role !== "user") {
@@ -568,6 +587,14 @@ export default function DashboardPage() {
       
       try {
         setLoading(true);
+        
+        // First ensure user exists in database
+        try {
+          await axios.post('/api/users/ensure');
+        } catch (ensureError) {
+          console.warn("Failed to ensure user:", ensureError);
+          // Continue anyway, user might already exist
+        }
         
         // Fetch lead counts for different periods
         const [leadCountsResponse, magnetsResponse] = await Promise.all([

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Webhook & User Creation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #0056b3;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .error {
+            color: #dc3545;
+        }
+        .success {
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Webhook & User Creation</h1>
+    
+    <div class="container">
+        <h2>Test User Ensure Endpoint</h2>
+        <p>This will test if the user ensure endpoint is working and can create users in the database.</p>
+        <button class="button" onclick="testUserEnsure()">Test User Ensure</button>
+        <div id="userEnsureLog" class="log"></div>
+    </div>
+
+    <div class="container">
+        <h2>Test User Role Endpoint</h2>
+        <p>This will test if the user role endpoint is working (requires authentication).</p>
+        <button class="button" onclick="testUserRole()">Test User Role</button>
+        <div id="userRoleLog" class="log"></div>
+    </div>
+
+    <div class="container">
+        <h2>Test Leads Endpoint</h2>
+        <p>This will test if the leads endpoint is working (requires authentication).</p>
+        <button class="button" onclick="testLeads()">Test Leads</button>
+        <div id="leadsLog" class="log"></div>
+    </div>
+
+    <div class="container">
+        <h2>Test Templates Endpoint</h2>
+        <p>This will test if the templates endpoint is working (requires authentication).</p>
+        <button class="button" onclick="testTemplates()">Test Templates</button>
+        <div id="templatesLog" class="log"></div>
+    </div>
+
+    <script>
+        const baseUrl = window.location.origin;
+        
+        function log(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+            element.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+            element.scrollTop = element.scrollHeight;
+        }
+
+        async function testUserEnsure() {
+            const logElement = document.getElementById('userEnsureLog');
+            logElement.textContent = '';
+            
+            try {
+                log('userEnsureLog', 'Testing user ensure endpoint...');
+                
+                const response = await fetch(`${baseUrl}/api/users/ensure`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log('userEnsureLog', `Success! Response: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log('userEnsureLog', `Error ${response.status}: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log('userEnsureLog', `Network error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testUserRole() {
+            const logElement = document.getElementById('userRoleLog');
+            logElement.textContent = '';
+            
+            try {
+                log('userRoleLog', 'Testing user role endpoint...');
+                
+                const response = await fetch(`${baseUrl}/api/user/role`, {
+                    method: 'GET'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log('userRoleLog', `Success! Response: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log('userRoleLog', `Error ${response.status}: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log('userRoleLog', `Network error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testLeads() {
+            const logElement = document.getElementById('leadsLog');
+            logElement.textContent = '';
+            
+            try {
+                log('leadsLog', 'Testing leads endpoint...');
+                
+                const response = await fetch(`${baseUrl}/api/leads?page=1&limit=10`, {
+                    method: 'GET'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log('leadsLog', `Success! Response: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log('leadsLog', `Error ${response.status}: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log('leadsLog', `Network error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testTemplates() {
+            const logElement = document.getElementById('templatesLog');
+            logElement.textContent = '';
+            
+            try {
+                log('templatesLog', 'Testing templates endpoint...');
+                
+                const response = await fetch(`${baseUrl}/api/templates`, {
+                    method: 'GET'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log('templatesLog', `Success! Response: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    log('templatesLog', `Error ${response.status}: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log('templatesLog', `Network error: ${error.message}`, 'error');
+            }
+        }
+
+        // Log the base URL being used
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Test page loaded. Base URL:', baseUrl);
+            document.querySelectorAll('.log').forEach(log => {
+                log.textContent = `Base URL: ${baseUrl}\n`;
+            });
+        });
+    </script>
+</body>
+</html> 
