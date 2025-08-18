@@ -157,14 +157,14 @@ ASSESSMENTS:
 - Examples: business analysis, skills assessment, performance reviews
 
 DOCUMENTS:
-- Generate document upload magnets with ONLY file upload fields
-- Do NOT include text fields for name, email, or contact information
-- Use file fields for document uploads (resume, business plan, etc.)
-- Use logic like: "if(uploaded_file) result = 'Document received successfully';"
-- Include resultDescription that explains what happens after document upload
-- Examples: resume review, business plan analysis, document consultation
+- Generate VERY SIMPLE document magnet templates with NO fields
+- The admin will upload the actual document separately
+- Include ONLY basic styling and gating strategy setup
+- Use logic like: "if(true) result = 'Document available for download';"
+- Include resultDescription that explains what happens after document access
+- Examples: business plan template, marketing guide, financial workbook
 - Contact information will be collected through the selected lead capture form
-
+- DO NOT include any input fields - this is purely a document gating system
 
 
 IMPORTANT: 
@@ -185,7 +185,7 @@ IMPORTANT:
         },
         {
           role: "user",
-          content: `Create a ${type} magnet based on this description: ${prompt}${type === "checklist" ? "\n\nIMPORTANT: For checklists, ensure ALL fields are type 'checkbox' with meaningful options. Each field should represent a category of tasks with multiple checkbox options." : ""}${type === "document" ? "\n\nIMPORTANT: For document magnets, include ONLY 'file' type fields for document uploads. Do NOT include any text fields for name, email, or contact information. Contact information will be collected through the selected lead capture form. Focus on document review and consultation services." : ""}`
+          content: `Create a ${type} magnet based on this description: ${prompt}${type === "checklist" ? "\n\nIMPORTANT: For checklists, ensure ALL fields are type 'checkbox' with meaningful options. Each field should represent a category of tasks with multiple checkbox options." : ""}${type === "document" ? "\n\nIMPORTANT: For document magnets, create a VERY SIMPLE template with NO fields. This is a document gating system where the admin uploads the document. Include only basic styling and gating strategy setup. The document content will be uploaded separately by the admin." : ""}`
         }
       ],
       temperature: 0.7,

@@ -32,6 +32,16 @@ interface MagnetConfig {
   gatingStrategy?: GatingStrategy;
   leadForms?: LeadForm[];
   userId?: string; // Add userId property for standalone magnets
+  documentData?: {
+    title: string;
+    summary: string;
+    file: {
+      name: string;
+      size: number;
+      type: string;
+      data: string;
+    };
+  };
 }
 
 interface MagnetField {
@@ -1527,10 +1537,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         </div>
       )}
       
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className={`grid gap-8 ${magnet.type === "document" ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"}`}>
         {/* Left Panel - Input Fields */}
         <div 
-          className="bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8"
+          className={`bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8 ${magnet.type === "document" ? "max-w-4xl mx-auto" : ""}`}
           style={{
             backgroundColor: styling.backgroundColor,
             borderRadius: `${styling.borderRadius}px`,
@@ -1547,11 +1557,91 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           </div>
 
           <div className="space-y-6">
-            {/* For document magnets, only show file upload fields */}
-            {magnet.fields && magnet.fields.length > 0 ? (
-              magnet.fields
-                .filter(field => magnet.type === "document" ? field.type === "file" : true)
-                .map((field) => (
+            {/* For document magnets, show document preview instead of fields */}
+            {magnet.type === "document" && (() => {
+              // Debug logging
+              console.log("🔍 Document Magnet Debug:", {
+                magnetType: magnet.type,
+                hasDocumentData: !!magnet.documentData,
+                hasContentDocumentData: !!(magnet as any).content?.documentData,
+                documentData: magnet.documentData,
+                contentDocumentData: (magnet as any).content?.documentData,
+                fullMagnet: magnet
+              });
+              
+              // Try to get document data from different possible locations
+              const docData = magnet.documentData || (magnet as any).content?.documentData || (magnet as any).documentData;
+              
+              return docData ? (
+                <div className="text-center space-y-6">
+                  {/* Document Preview */}
+                  <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                    <div className="text-4xl mb-4">📄</div>
+                    <h3 className="text-xl font-semibold mb-2" style={{ color: styling.textColor }}>
+                      {docData.title || 'Document Title'}
+                    </h3>
+                    <p className="text-sm opacity-70 mb-4" style={{ color: styling.textColor }}>
+                      {docData.summary || 'Document description will appear here'}
+                    </p>
+                    <div className="flex items-center justify-center gap-2 text-xs opacity-60 mb-4" style={{ color: styling.textColor }}>
+                      <span>📎 {docData.file?.name || 'Document'}</span>
+                      <span>•</span>
+                      <span>{docData.file ? (docData.file.size / 1024 / 1024).toFixed(2) : '0'} MB</span>
+                    </div>
+                    
+                    {/* Download Button */}
+                    <button
+                      onClick={() => {
+                        if (docData?.file?.data) {
+                          // Create download link
+                          const link = document.createElement('a');
+                          link.href = docData.file.data;
+                          link.download = docData.file.name || 'document';
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                        }
+                      }}
+                      className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95"
+                      style={{ backgroundColor: styling.primaryColor }}
+                    >
+                      📥 Download Document
+                    </button>
+                  </div>
+                  
+                  {/* Gating Message - Only show if there's gating */}
+                  {magnet.gatingStrategy?.type !== "no-gate" && magnet.gatingStrategy?.ctaText && (
+                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                      <p className="text-blue-800 dark:text-blue-200 text-sm">
+                        {magnet.gatingStrategy.ctaText}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                // Fallback when no document data is found
+                <div className="text-center space-y-6">
+                  <div className="p-6 bg-red-50 dark:bg-red-900/20 rounded-lg border-2 border-dashed border-red-300 dark:border-red-600">
+                    <div className="text-4xl mb-4">⚠️</div>
+                    <h3 className="text-xl font-semibold mb-2 text-red-800 dark:text-red-200">
+                      Document Data Not Found
+                    </h3>
+                    <p className="text-sm text-red-600 dark:text-red-400 mb-4">
+                      This document magnet was created but the document data is missing. Please contact the administrator.
+                    </p>
+                    <div className="text-xs text-red-500 dark:text-red-400">
+                      <p>Debug Info:</p>
+                      <p>Magnet Type: {magnet.type}</p>
+                      <p>Has documentData: {!!magnet.documentData}</p>
+                      <p>Has content.documentData: {!!(magnet as any).content?.documentData}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+            {magnet.type !== "document" && (
+              magnet.fields && magnet.fields.length > 0 ? (
+                magnet.fields.map((field) => (
               <div key={field.id}>
                 <label className="block text-sm font-medium mb-2" style={{ color: styling.textColor }}>
                   {field.label}
@@ -1775,305 +1865,298 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 <div className="text-4xl mb-2">📝</div>
                 <p className="text-sm">No fields configured yet. Use the Customize panel to add content.</p>
               </div>
-            )}
+            )
+          )}
           </div>
         </div>
 
         {/* Right Panel - Results */}
-        <div className="space-y-6">
-          {/* Gate Output - Show lead form even when result is null */}
-          {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && isGated ? (
-            <div 
-              className="rounded-2xl p-8 text-white shadow-theme-xs relative"
-              style={{
-                backgroundColor: styling.resultBackgroundColor,
-                borderRadius: `${styling.borderRadius}px`
-              }}
-            >
-              <div className="text-center">
-                <div className="text-6xl mb-4">🔒</div>
-                <h3 className="text-2xl font-bold mb-2">
-                  Unlock Your Results
-                </h3>
-                <p className="text-sm opacity-90 mb-6">
-                  Enter your information to see your personalized results.
-                </p>
-                
-                {getSelectedLeadForm() ? (
-                  <form onSubmit={handleLeadFormSubmit} className="space-y-4 max-w-md mx-auto">
-                    {getSelectedLeadForm()!.fields.map((field) => (
-                      <div key={field.id}>
-                        <label className="block text-sm font-medium mb-1">
-                          {field.label}
-                          {field.required && <span className="text-red-500 ml-1">*</span>}
-                        </label>
-                        <input
-                          type={field.type}
-                          value={leadFormData[field.id] || ""}
-                          onChange={(e) => setLeadFormData({
-                            ...leadFormData,
-                            [field.id]: e.target.value
-                          })}
-                          placeholder={field.placeholder}
-                          required={field.required}
-                          className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
-                          style={{
-                            borderColor: styling.primaryColor,
-                            backgroundColor: styling.backgroundColor,
-                            color: styling.textColor
-                          }}
-                        />
-                      </div>
-                    ))}
-                    <button
-                      type="submit"
-                      className="w-full px-6 py-3 font-semibold rounded-lg transition-all duration-200 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95 mb-4 mt-2"
-                      style={{ 
-                        backgroundColor: "rgb(31, 41, 55)",
-                        border: 'none',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      🔓 Unlock Results
-                    </button>
-                  </form>
-                ) : (
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-                    <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                      Lead capture form not configured. Please contact the administrator.
+        {magnet.type !== "document" && (
+          <div className="space-y-6">
+            {/* Gate Output - Show lead form even when result is null */}
+            {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && isGated ? (
+              <div 
+                className="rounded-2xl p-8 text-white shadow-theme-xs relative"
+                style={{
+                  backgroundColor: styling.resultBackgroundColor,
+                  borderRadius: `${styling.borderRadius}px`
+                }}
+              >
+                <div className="text-center">
+                  <div className="text-6xl mb-4">🔒</div>
+                  <h3 className="text-2xl font-bold mb-2">
+                    Unlock Your Results
+                  </h3>
+                  <p className="text-sm opacity-90 mb-6">
+                    Enter your information to see your personalized results.
+                  </p>
+                  
+                  {getSelectedLeadForm() ? (
+                    <form onSubmit={handleLeadFormSubmit} className="space-y-4 max-w-md mx-auto">
+                      {getSelectedLeadForm()!.fields.map((field) => (
+                        <div key={field.id}>
+                          <label className="block text-sm font-medium mb-1">
+                            {field.label}
+                            {field.required && <span className="text-red-500 ml-1">*</span>}
+                          </label>
+                          <input
+                            type={field.type}
+                            value={leadFormData[field.id] || ""}
+                            onChange={(e) => setLeadFormData({
+                              ...leadFormData,
+                              [field.id]: e.target.value
+                            })}
+                            placeholder={field.placeholder}
+                            required={field.required}
+                            className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
+                            style={{
+                              borderColor: styling.primaryColor,
+                              backgroundColor: styling.backgroundColor,
+                              color: styling.textColor
+                            }}
+                          />
+                        </div>
+                      ))}
+                      <button
+                        type="submit"
+                        className="w-full px-6 py-3 font-semibold rounded-lg transition-all duration-200 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95 mb-4 mt-2"
+                        style={{ 
+                          backgroundColor: "rgb(31, 41, 55)",
+                          border: 'none',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        🔓 Unlock Results
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+                      <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                        Lead capture form not configured. Please contact the administrator.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div 
+                className="rounded-2xl p-8 text-white shadow-theme-xs relative"
+                style={{
+                  backgroundColor: styling.resultBackgroundColor,
+                  borderRadius: `${styling.borderRadius}px`
+                }}
+              >
+                {/* Result Section or Success Message */}
+                {successMessage ? (
+                  /* Show success message when lead is saved */
+                  <div className="text-center mb-6 mt-6">
+                    <div className="text-6xl mb-4">🎉</div>
+                    <h3 className="text-2xl font-bold mb-2 text-white">
+                      Success!
+                    </h3>
+                    <p className="text-sm opacity-90 text-white mb-4">
+                      {successMessage}
                     </p>
+                  </div>
+                ) : (result !== null && result !== 0) && (magnet.gatingStrategy?.type !== "gate-output" || magnet.type === "calculator") ? (
+                  /* Show full results when unlocked or no gating, or for calculator magnets even with gate-output */
+                  <div className="text-center mb-6 mt-6">
+                    <h3 className="text-2xl font-bold mb-2">
+                      {magnet.type === "calculator" ? "Total Result" : 
+                       magnet.type === "quiz" ? "Your Score" :
+                       magnet.type === "checklist" ? "Progress Summary" :
+                       magnet.type === "assessment" ? "Assessment Result" :
+                       magnet.type === "document" ? "Document Generated" :
+                       "Your Result"}
+                    </h3>
+                    <div className="text-4xl font-bold mb-2">
+                      {typeof result === 'number' ? result.toFixed(2) : result}
+                      {magnet.logic[0]?.resultUnit && magnet.type === "calculator" && (
+                        <span className="text-2xl font-normal ml-2 opacity-90">
+                          {magnet.logic[0].resultUnit}
+                        </span>
+                      )}
+                    </div>
+                    {magnet.logic[0]?.resultDescription && (
+                      <p className="text-sm opacity-90">
+                        {magnet.logic[0].resultDescription}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  // Show success message for gate-output magnets (except calculators), otherwise show placeholder
+                  successMessage && magnet.gatingStrategy?.type === "gate-output" && magnet.type !== "calculator" ? (
+                    <div className="text-center mb-6">
+                      <div className="text-6xl mb-4">🎯</div>
+                      <h3 className="text-xl font-semibold mb-2 text-white">
+                        Perfect! Your information has been captured.
+                      </h3>
+                      <p className="text-sm opacity-90 text-white">
+                        Our team will analyze your inputs and reach out with personalized insights within 24 hours.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="text-center mb-6">
+                      <div className="text-6xl mb-4">
+                        {magnet.type === "calculator" ? "🧮" :
+                         magnet.type === "quiz" ? "❓" :
+                         magnet.type === "checklist" ? "✅" :
+                         magnet.type === "assessment" ? "📊" :
+                         magnet.type === "document" ? "📄" :
+                         "⚡"}
+                      </div>
+                      <h3 className="text-xl font-semibold mb-2">
+                        {magnet.type === "calculator" ? "Ready to Calculate" :
+                         magnet.type === "quiz" ? "Ready to Take Quiz" :
+                         magnet.type === "checklist" ? "Ready to Start Checklist" :
+                         magnet.type === "assessment" ? "Ready for Assessment" :
+                         magnet.type === "document" ? "Ready to Generate Document" :
+                         "Ready to Get Started"}
+                      </h3>
+                      <p className="text-sm opacity-90">
+                        Fill in the details on the left to see your results here automatically.
+                      </p>
+                    </div>
+                  )
+                )}
+
+                {/* Input Summary - Show whenever there are values */}
+                {Object.keys(values).length > 0 && (
+                  <div className="mb-6">
+                    <h4 className="text-lg font-semibold mb-4 text-white">Your Inputs</h4>
+                    {Object.entries(values).map(([key, value]) => {
+                      const field = magnet.fields?.find(f => f.id === key);
+                      if (field && typeof value === 'number' && value > 0) {
+                        return (
+                          <div key={key} className="flex justify-between items-center py-2">
+                            <span className="text-sm opacity-75 text-white">{field.label}</span>
+                            <span className="text-sm opacity-90 text-white">
+                              {value}{field.unit && ` ${field.unit}`}
+                            </span>
+                          </div>
+                        );
+                      }
+                      if (field && Array.isArray(value) && value.length > 0) {
+                        return (
+                          <div key={key} className="flex justify-between items-center py-1">
+                            <span className="text-sm opacity-75 text-white">{field.label}</span>
+                            <span className="text-sm opacity-90 text-white">
+                              {value.length} selected
+                            </span>
+                          </div>
+                        );
+                      }
+                      if (field && typeof value === 'string' && value.trim() !== '') {
+                        return (
+                          <div key={key} className="flex justify-between items-center py-1">
+                            <span className="text-sm opacity-75 text-white">{field.label}</span>
+                            <span className="text-sm opacity-90 text-white">
+                              {value}
+                            </span>
+                          </div>
+                        );
+                      }
+                      if (field && field.type === 'file' && value && typeof value === 'object' && value.name) {
+                        return (
+                          <div key={key} className="flex justify-between items-center py-1">
+                            <span className="text-sm opacity-75 text-white">{field.label}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm opacity-90 text-white">
+                                📄 {value.name}
+                              </span>
+                              <span className="text-xs opacity-75 text-white">
+                                ({(value.size / 1024 / 1024).toFixed(2)} MB)
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+                )}
+
+                {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets or calculators */}
+                {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && magnet.type !== "calculator" && (
+                  <div className="text-center">
+                    {/* Non-calculator - Show continue button for lead generation */}
+                    <h4 className="text-lg font-semibold mb-2 text-white">
+                      {magnet.type === "quiz" ? "Quiz Complete!" :
+                       magnet.type === "checklist" ? "Checklist Progress Saved!" :
+                       magnet.type === "assessment" ? "Assessment Complete!" :
+                       "Ready to Continue!"}
+                    </h4>
+                    <p className="text-sm opacity-90 mb-4 text-white">
+                      {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
+                       magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
+                       magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
+                       "We'll process your information and get back to you."}
+                    </p>
+                    
+                    {/* Progress indicator */}
+                    {(() => {
+                      // For document magnets, only count file fields
+                      const fieldsToCount = magnet.fields;
+                      
+                      const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
+                        ? ((magnet as any).questions || fieldsToCount || []).length
+                        : (fieldsToCount || []).length;
+                      
+                      const answeredQuestions = Object.keys(values).filter(key => {
+                        const value = values[key];
+                        if (Array.isArray(value)) return value.length > 0;
+                        return value !== undefined && value !== null && value !== '' && value !== 0;
+                      }).length;
+                      
+                      const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+                      
+                      return (
+                        <div className="mb-4">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-sm text-white opacity-75">
+                              Progress: {answeredQuestions}/{totalQuestions} questions
+                            </span>
+                            <span className="text-sm text-white opacity-75">{progress}%</span>
+                          </div>
+                          <div className="w-full bg-gray-700 rounded-full h-2">
+                            <div 
+                              className="bg-green-500 h-2 rounded-full transition-all duration-300" 
+                              style={{ width: `${progress}%` }}
+                            ></div>
+                          </div>
+                          {progress < 100 && (
+                            <p className="text-xs text-yellow-300 mt-2 opacity-90">
+                              ⚠️ Complete all questions to proceed
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    
+                    <button 
+                      onClick={handleContinue}
+                      disabled={isContinuing}
+                      className={`font-medium py-3 px-6 rounded-lg transition-all ${
+                        isContinuing 
+                          ? 'bg-gray-400 cursor-not-allowed' 
+                          : 'bg-black hover:bg-gray-800'
+                      } text-white`}
+                    >
+                      {isContinuing ? (
+                        <>
+                          <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                          Processing...
+                        </>
+                      ) : (
+                        'Continue'
+                      )}
+                    </button>
                   </div>
                 )}
               </div>
-            </div>
-          ) : (
-            <div 
-              className="rounded-2xl p-8 text-white shadow-theme-xs relative"
-              style={{
-                backgroundColor: styling.resultBackgroundColor,
-                borderRadius: `${styling.borderRadius}px`
-              }}
-            >
-              {/* Result Section or Success Message */}
-              {successMessage ? (
-                /* Show success message when lead is saved */
-                <div className="text-center mb-6 mt-6">
-                  <div className="text-6xl mb-4">🎉</div>
-                  <h3 className="text-2xl font-bold mb-2 text-white">
-                    Success!
-                  </h3>
-                  <p className="text-sm opacity-90 text-white mb-4">
-                    {successMessage}
-                  </p>
-                  {/* <button 
-                    onClick={() => setSuccessMessage(null)}
-                    className="px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
-                  >
-                    OK
-                  </button> */}
-                </div>
-              ) : (result !== null && result !== 0) && (magnet.gatingStrategy?.type !== "gate-output" || magnet.type === "calculator") ? (
-                /* Show full results when unlocked or no gating, or for calculator magnets even with gate-output */
-                <div className="text-center mb-6 mt-6">
-                  <h3 className="text-2xl font-bold mb-2">
-                    {magnet.type === "calculator" ? "Total Result" : 
-                     magnet.type === "quiz" ? "Your Score" :
-                     magnet.type === "checklist" ? "Progress Summary" :
-                     magnet.type === "assessment" ? "Assessment Result" :
-                     magnet.type === "document" ? "Document Generated" :
-                     "Your Result"}
-                  </h3>
-                  <div className="text-4xl font-bold mb-2">
-                    {typeof result === 'number' ? result.toFixed(2) : result}
-                    {magnet.logic[0]?.resultUnit && magnet.type === "calculator" && (
-                      <span className="text-2xl font-normal ml-2 opacity-90">
-                        {magnet.logic[0].resultUnit}
-                      </span>
-                    )}
-                  </div>
-                  {magnet.logic[0]?.resultDescription && (
-                    <p className="text-sm opacity-90">
-                      {magnet.logic[0].resultDescription}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                // Show success message for gate-output magnets (except calculators), otherwise show placeholder
-                successMessage && magnet.gatingStrategy?.type === "gate-output" && magnet.type !== "calculator" ? (
-                  <div className="text-center mb-6">
-                    <div className="text-6xl mb-4">🎯</div>
-                    <h3 className="text-xl font-semibold mb-2 text-white">
-                      Perfect! Your information has been captured.
-                    </h3>
-                    <p className="text-sm opacity-90 text-white">
-                      Our team will analyze your inputs and reach out with personalized insights within 24 hours.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="text-center mb-6">
-                    <div className="text-6xl mb-4">
-                      {magnet.type === "calculator" ? "🧮" :
-                       magnet.type === "quiz" ? "❓" :
-                       magnet.type === "checklist" ? "✅" :
-                       magnet.type === "assessment" ? "📊" :
-                       magnet.type === "document" ? "📄" :
-                       "⚡"}
-                    </div>
-                    <h3 className="text-xl font-semibold mb-2">
-                      {magnet.type === "calculator" ? "Ready to Calculate" :
-                       magnet.type === "quiz" ? "Ready to Take Quiz" :
-                       magnet.type === "checklist" ? "Ready to Start Checklist" :
-                       magnet.type === "assessment" ? "Ready for Assessment" :
-                       magnet.type === "document" ? "Ready to Generate Document" :
-                       "Ready to Get Started"}
-                    </h3>
-                    <p className="text-sm opacity-90">
-                      Fill in the details on the left to see your results here automatically.
-                    </p>
-                  </div>
-                )
-              )}
-
-              {/* Input Summary - Show whenever there are values */}
-              {Object.keys(values).length > 0 && (
-                <div className="mb-6">
-                  <h4 className="text-lg font-semibold mb-4 text-white">Your Inputs</h4>
-                  {Object.entries(values).map(([key, value]) => {
-                    const field = magnet.fields?.find(f => f.id === key);
-                    if (field && typeof value === 'number' && value > 0) {
-                      return (
-                        <div key={key} className="flex justify-between items-center py-2">
-                          <span className="text-sm opacity-75 text-white">{field.label}</span>
-                          <span className="text-sm opacity-90 text-white">
-                            {value}{field.unit && ` ${field.unit}`}
-                          </span>
-                        </div>
-                      );
-                    }
-                    if (field && Array.isArray(value) && value.length > 0) {
-                      return (
-                        <div key={key} className="flex justify-between items-center py-1">
-                          <span className="text-sm opacity-75 text-white">{field.label}</span>
-                          <span className="text-sm opacity-90 text-white">
-                            {value.length} selected
-                          </span>
-                        </div>
-                      );
-                    }
-                    if (field && typeof value === 'string' && value.trim() !== '') {
-                      return (
-                        <div key={key} className="flex justify-between items-center py-1">
-                          <span className="text-sm opacity-75 text-white">{field.label}</span>
-                          <span className="text-sm opacity-90 text-white">
-                            {value}
-                          </span>
-                        </div>
-                      );
-                    }
-                    if (field && field.type === 'file' && value && typeof value === 'object' && value.name) {
-                      return (
-                        <div key={key} className="flex justify-between items-center py-1">
-                          <span className="text-sm opacity-75 text-white">{field.label}</span>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm opacity-90 text-white">
-                              📄 {value.name}
-                            </span>
-                            <span className="text-xs opacity-75 text-white">
-                              ({(value.size / 1024 / 1024).toFixed(2)} MB)
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })}
-                </div>
-              )}
-
-                            {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets or calculators */}
-              {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && magnet.type !== "calculator" && (
-                <div className="text-center">
-                  {/* Non-calculator - Show continue button for lead generation */}
-                  <h4 className="text-lg font-semibold mb-2 text-white">
-                    {magnet.type === "quiz" ? "Quiz Complete!" :
-                     magnet.type === "checklist" ? "Checklist Progress Saved!" :
-                     magnet.type === "assessment" ? "Assessment Complete!" :
-                     magnet.type === "document" ? "Document Uploaded!" :
-                     "Ready to Continue!"}
-                  </h4>
-                  <p className="text-sm opacity-90 mb-4 text-white">
-                    {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
-                     magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
-                     magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
-                     magnet.type === "document" ? "We will see your document and will contact you again soon." :
-                     "We'll process your information and get back to you."}
-                  </p>
-                  
-                  {/* Progress indicator */}
-                  {(() => {
-                    // For document magnets, only count file fields
-                    const fieldsToCount = magnet.type === "document" 
-                      ? magnet.fields?.filter(field => field.type === "file") || []
-                      : magnet.fields;
-                    
-                    const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
-                      ? ((magnet as any).questions || fieldsToCount || []).length
-                      : (fieldsToCount || []).length;
-                    
-                    const answeredQuestions = Object.keys(values).filter(key => {
-                      const value = values[key];
-                      if (Array.isArray(value)) return value.length > 0;
-                      return value !== undefined && value !== null && value !== '' && value !== 0;
-                    }).length;
-                    
-                    const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
-                    
-                    return (
-                      <div className="mb-4">
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-sm text-white opacity-75">
-                            Progress: {answeredQuestions}/{totalQuestions} {magnet.type === "document" ? "files" : "questions"}
-                          </span>
-                          <span className="text-sm text-white opacity-75">{progress}%</span>
-                        </div>
-                        <div className="w-full bg-gray-700 rounded-full h-2">
-                          <div 
-                            className="bg-green-500 h-2 rounded-full transition-all duration-300" 
-                            style={{ width: `${progress}%` }}
-                          ></div>
-                        </div>
-                        {progress < 100 && (
-                          <p className="text-xs text-yellow-300 mt-2 opacity-90">
-                            ⚠️ Complete all {magnet.type === "document" ? "file uploads" : "questions"} to proceed
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-                  
-                  <button 
-                    onClick={handleContinue}
-                    disabled={isContinuing}
-                    className={`font-medium py-3 px-6 rounded-lg transition-all ${
-                      isContinuing 
-                        ? 'bg-gray-400 cursor-not-allowed' 
-                        : 'bg-black hover:bg-gray-800'
-                    } text-white`}
-                  >
-                    {isContinuing ? (
-                      <>
-                        <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Processing...
-                      </>
-                    ) : (
-                      'Continue'
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Lead Capture Modal */}
