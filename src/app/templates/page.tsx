@@ -155,7 +155,7 @@ export default function TemplatesLibraryPage() {
             {filteredTemplates.map((tpl) => (
               <div
                 key={tpl.id}
-                className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] flex flex-col justify-between shadow-theme-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 min-h-[400px]"
+                className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] flex flex-col justify-between shadow-theme-xs min-h-[400px]"
               >
                 {/* Template Image */}
                 <div className="flex items-center justify-center h-48 bg-gradient-to-br from-brand-50 to-brand-100 dark:from-brand-900/20 dark:to-brand-800/20 rounded-t-2xl border-b border-gray-100 dark:border-gray-800">
