@@ -31,6 +31,11 @@ export default function MyMagnetsPage() {
   const [loading, setLoading] = useState(true);
   const [showPublishedLinks, setShowPublishedLinks] = useState(false);
   const [selectedMagnet, setSelectedMagnet] = useState<UserMagnet | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showUnpublishModal, setShowUnpublishModal] = useState(false);
+  const [magnetToDelete, setMagnetToDelete] = useState<UserMagnet | null>(null);
+  const [magnetToUnpublish, setMagnetToUnpublish] = useState<UserMagnet | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -67,6 +72,81 @@ export default function MyMagnetsPage() {
     console.log("Publish data:", magnet.magnetInfo?.publishData);
     setSelectedMagnet(magnet);
     setShowPublishedLinks(true);
+  };
+
+  const handleDelete = (magnet: UserMagnet) => {
+    setMagnetToDelete(magnet);
+    setShowDeleteModal(true);
+  };
+
+  const handleUnpublish = (magnet: UserMagnet) => {
+    setMagnetToUnpublish(magnet);
+    setShowUnpublishModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!magnetToDelete) return;
+    
+    try {
+      setActionLoading(true);
+      
+      // Delete the magnet from the database
+      await axios.delete(`/api/magnets/${magnetToDelete.magnetInfo?.id}`);
+      
+      // Remove from local state
+      setUserMagnets(prev => prev.filter(m => m.id !== magnetToDelete.id));
+      
+      // Close modal and reset
+      setShowDeleteModal(false);
+      setMagnetToDelete(null);
+      
+      // Show success message (you could add a toast here)
+      alert('Magnet deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting magnet:', error);
+      alert('Failed to delete magnet. Please try again.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const confirmUnpublish = async () => {
+    if (!magnetToUnpublish) return;
+    
+    try {
+      setActionLoading(true);
+      
+      // Unpublish the magnet
+      await axios.patch(`/api/magnets/${magnetToUnpublish.magnetInfo?.id}/unpublish`);
+      
+      // Update local state
+      setUserMagnets(prev => prev.map(m => {
+        if (m.id === magnetToUnpublish.id && m.magnetInfo) {
+          return {
+            ...m,
+            magnetInfo: {
+              ...m.magnetInfo,
+              published: false,
+              publishedAt: null,
+              publishData: {}
+            }
+          };
+        }
+        return m;
+      }));
+      
+      // Close modal and reset
+      setShowUnpublishModal(false);
+      setMagnetToUnpublish(null);
+      
+      // Show success message
+      alert('Magnet unpublished successfully!');
+    } catch (error) {
+      console.error('Error unpublishing magnet:', error);
+      alert('Failed to unpublish magnet. Please try again.');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   if (!isLoaded) {
@@ -178,6 +258,26 @@ export default function MyMagnetsPage() {
                     >
                       🔗
                       {magnet.magnetInfo?.published ? 'Published Links' : 'Not Published'}
+                    </Button>
+                  </div>
+                  
+                  {/* Action Buttons */}
+                  <div className="flex gap-2">
+                    {magnet.magnetInfo?.published && (
+                      <Button 
+                        variant="outline" 
+                        className="flex-1 text-orange-600 border-orange-600 hover:bg-orange-50"
+                        onClick={() => handleUnpublish(magnet)}
+                      >
+                        🚫 Unpublish
+                      </Button>
+                    )}
+                    <Button 
+                      variant="outline" 
+                      className="flex-1 text-red-600 border-red-600 hover:bg-red-50"
+                      onClick={() => handleDelete(magnet)}
+                    >
+                      🗑️ Delete
                     </Button>
                   </div>
                 </div>
@@ -341,6 +441,82 @@ export default function MyMagnetsPage() {
                 >
                   Close
                 </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteModal && magnetToDelete && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-md w-full mx-4">
+              <div className="p-6">
+                <div className="text-center mb-6">
+                  <div className="text-4xl mb-4">🗑️</div>
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Delete Magnet
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Are you sure you want to delete "<strong>{magnetToDelete.name}</strong>"? This action cannot be undone.
+                  </p>
+                </div>
+                
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowDeleteModal(false)}
+                    className="flex-1"
+                    disabled={actionLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={confirmDelete}
+                    className="flex-1 bg-red-600 hover:bg-red-700 border-red-600"
+                    disabled={actionLoading}
+                  >
+                    {actionLoading ? 'Deleting...' : 'Delete'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Unpublish Confirmation Modal */}
+        {showUnpublishModal && magnetToUnpublish && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl max-w-md w-full mx-4">
+              <div className="p-6">
+                <div className="text-center mb-6">
+                  <div className="text-4xl mb-4">🚫</div>
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                    Unpublish Magnet
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Are you sure you want to unpublish "<strong>{magnetToUnpublish.name}</strong>"? This will remove the standalone page and embed code.
+                  </p>
+                </div>
+                
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowUnpublishModal(false)}
+                    className="flex-1"
+                    disabled={actionLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={confirmUnpublish}
+                    className="flex-1 bg-orange-600 hover:bg-orange-700 border-orange-600"
+                    disabled={actionLoading}
+                  >
+                    {actionLoading ? 'Unpublishing...' : 'Unpublish'}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
