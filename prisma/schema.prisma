@@ -59,6 +59,43 @@ model Magnet {
   isPublic    Boolean  @default(false)
   publishedAt DateTime?
   publishData Json?    // stores publish information (URLs, embed codes, etc.)
+  quizResults QuizResult[]
+  quizQuestions QuizQuestion[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model QuizResult {
+  id          String   @id @default(uuid())
+  magnet      Magnet   @relation(fields: [magnetId], references: [id])
+  magnetId    String
+  name        String   // e.g., "Creative", "Analytical", "Social"
+  description String   // Result description
+  nextSteps   String   // What to do next for this result
+  color       String?  // Hex color for styling
+  order       Int      // Display order
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model QuizQuestion {
+  id          String   @id @default(uuid())
+  magnet      Magnet   @relation(fields: [magnetId], references: [id])
+  magnetId    String
+  question    String   // The question text
+  order       Int      // Question order
+  options     QuizOption[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model QuizOption {
+  id          String   @id @default(uuid())
+  question    QuizQuestion @relation(fields: [questionId], references: [id])
+  questionId  String
+  text        String   // Answer option text
+  scores      Json     // { "resultId": points } mapping
+  order       Int      // Option order
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

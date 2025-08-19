@@ -80,6 +80,115 @@ The response should be a valid JSON object with this structure:
     "showLogo": false,
     "logoUrl": "optional_logo_url",
     "theme": "red"
+  },
+  "quizConfig": {
+    "results": [
+      {
+        "id": "result_1",
+        "name": "Result Name",
+        "description": "Description of this result type",
+        "nextSteps": "What to do next with this result",
+        "color": "#3B82F6",
+        "order": 1
+      }
+    ],
+    "questions": [
+      {
+        "id": "question_1",
+        "question": "Question text?",
+        "order": 1,
+        "options": [
+          {
+            "id": "option_1_1",
+            "text": "Option text",
+            "scores": { "result_1": 2, "result_2": 1, "result_3": 0 },
+            "order": 1
+          }
+        ]
+      }
+    ],
+    "showProgressBar": true,
+    "allowBackNavigation": true,
+    "resultDisplayStyle": "detailed"
+  }
+}
+
+QUIZ EXAMPLE STRUCTURE:
+{
+  "id": "quiz_1",
+  "title": "What's Your Marketing Style?",
+  "description": "Discover your unique marketing approach and get personalized recommendations",
+  "type": "quiz",
+  "fields": [],
+  "logic": [],
+  "styling": {
+    "primaryColor": "#3B82F6",
+    "secondaryColor": "#DBEAFE",
+    "backgroundColor": "#FFFFFF",
+    "resultBackgroundColor": "#3B82F6",
+    "textColor": "#1F2937",
+    "borderRadius": 12,
+    "fontFamily": "Inter",
+    "showLogo": false,
+    "theme": "blue"
+  },
+  "quizConfig": {
+    "results": [
+      {
+        "id": "data_driven",
+        "name": "Data-Driven",
+        "description": "You prefer making decisions based on analytics and metrics",
+        "nextSteps": "Download our analytics toolkit and join our data-driven marketing webinar",
+        "color": "#3B82F6",
+        "order": 1
+      },
+      {
+        "id": "creative",
+        "name": "Creative",
+        "description": "You focus on innovative and artistic marketing approaches",
+        "nextSteps": "Get our creative marketing guide and access to our design resources",
+        "color": "#10B981",
+        "order": 2
+      },
+      {
+        "id": "relationship",
+        "name": "Relationship-Focused",
+        "description": "You prioritize building connections and community",
+        "nextSteps": "Join our community building workshop and networking events",
+        "color": "#F59E0B",
+        "order": 3
+      }
+    ],
+    "questions": [
+      {
+        "id": "work_style",
+        "question": "How do you approach marketing decisions?",
+        "order": 1,
+        "options": [
+          {
+            "id": "data_analysis",
+            "text": "Analyze data and metrics first",
+            "scores": { "data_driven": 3, "creative": 0, "relationship": 1 },
+            "order": 1
+          },
+          {
+            "id": "creative_intuition",
+            "text": "Follow creative intuition and trends",
+            "scores": { "data_driven": 0, "creative": 3, "relationship": 1 },
+            "order": 2
+          },
+          {
+            "id": "customer_feedback",
+            "text": "Listen to customer feedback and relationships",
+            "scores": { "data_driven": 1, "creative": 1, "relationship": 3 },
+            "order": 3
+          }
+        ]
+      }
+    ],
+    "showProgressBar": true,
+    "allowBackNavigation": true,
+    "resultDisplayStyle": "detailed"
   }
 }
 
@@ -137,6 +246,12 @@ QUIZZES:
 - Use logic like: "score = 0; if(answer1 === 'correct') score += 10; if(answer2 === 'correct') score += 10;"
 - Include resultDescription that interprets the score (e.g., "Expert Level", "Beginner Level")
 - Examples: personality tests, knowledge quizzes, skill assessments
+- IMPORTANT: For quizzes, include quizConfig with results, questions, and scoring matrix
+- Quiz structure should include:
+  - 3 result types (e.g., "Creative", "Analytical", "Social")
+  - 5-8 questions with 3-4 options each
+  - Scoring matrix where each option contributes points to different results
+  - Each result should have description and next steps
 
 CHECKLISTS:
 - Build progress-tracking tools with checkboxes

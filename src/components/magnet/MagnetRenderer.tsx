@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Button from "@/components/ui/button/Button";
+import QuizRenderer from "./QuizRenderer";
+import { QuizSubmission } from "@/types/quiz";
 
 interface GatingStrategy {
   type: "no-gate" | "gate-before" | "gate-output";
@@ -41,6 +43,31 @@ interface MagnetConfig {
       type: string;
       data: string;
     };
+  };
+  // Quiz-specific configuration
+  quizConfig?: {
+    results: Array<{
+      id: string;
+      name: string;
+      description: string;
+      nextSteps: string;
+      color?: string;
+      order: number;
+    }>;
+    questions: Array<{
+      id: string;
+      question: string;
+      order: number;
+      options: Array<{
+        id: string;
+        text: string;
+        scores: { [resultId: string]: number };
+        order: number;
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    resultDisplayStyle: 'simple' | 'detailed' | 'visual';
   };
 }
 
@@ -1978,7 +2005,30 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 </div>
               );
             })()}
-            {magnet.type !== "document" && (
+            
+            {/* Quiz Rendering */}
+            {magnet.type === "quiz" && magnet.quizConfig && (
+              <div className="max-w-4xl mx-auto">
+                <QuizRenderer
+                  config={magnet.quizConfig}
+                  onComplete={(submission: QuizSubmission) => {
+                    console.log('Quiz completed:', submission);
+                    // Handle quiz completion - save lead with quiz results
+                    if (onSubmit) {
+                      onSubmit(submission, submission.calculatedResult);
+                    }
+                  }}
+                  styling={{
+                    primaryColor: styling.primaryColor,
+                    backgroundColor: styling.backgroundColor,
+                    textColor: styling.textColor,
+                    buttonTextColor: styling.buttonTextColor
+                  }}
+                />
+              </div>
+            )}
+            
+            {magnet.type !== "document" && magnet.type !== "quiz" && (
               magnet.fields && magnet.fields.length > 0 ? (
                 magnet.fields.map((field) => (
               <div key={field.id}>

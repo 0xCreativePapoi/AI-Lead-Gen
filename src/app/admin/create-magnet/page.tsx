@@ -8,6 +8,9 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { useEffect } from "react";
 import Notification from "@/components/ui/Notification";
+import QuizBuilder from "@/components/magnet/QuizBuilder";
+import QuizRenderer from "@/components/magnet/QuizRenderer";
+import { QuizSubmission } from "@/types/quiz";
 
 interface MagnetConfig {
   id: string;
@@ -31,6 +34,30 @@ interface MagnetConfig {
       type: string;
       data: string;
     };
+  };
+  quizConfig?: {
+    results: Array<{
+      id: string;
+      name: string;
+      description: string;
+      nextSteps: string;
+      color?: string;
+      order: number;
+    }>;
+    questions: Array<{
+      id: string;
+      question: string;
+      order: number;
+      options: Array<{
+        id: string;
+        text: string;
+        scores: { [resultId: string]: number };
+        order: number;
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    resultDisplayStyle: 'simple' | 'detailed' | 'visual';
   };
 }
 
@@ -86,6 +113,7 @@ export default function CreateMagnetPage() {
   const [testResult, setTestResult] = useState<any>(null);
   const [showLeadCapture, setShowLeadCapture] = useState(false);
   const [storedContactInfo, setStoredContactInfo] = useState<any>(null);
+  const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
     title: string;
@@ -322,6 +350,21 @@ export default function CreateMagnetPage() {
         setShowLeadCapture(true);
       }, 2000);
     }
+  };
+
+  // Handle quiz configuration updates
+  const handleQuizConfigUpdate = (quizConfig: any) => {
+    setGeneratedMagnet(prev => prev ? {
+      ...prev,
+      quizConfig: quizConfig
+    } : null);
+    setShowQuizBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Quiz Updated!",
+      message: "Quiz configuration has been updated successfully!",
+      isVisible: true
+    });
   };
 
   // Handle continue for gate-before access (contact info already provided)
@@ -994,8 +1037,29 @@ export default function CreateMagnetPage() {
               
               {generatedMagnet ? (
                 <div className="space-y-4">
-                  {/* Test Inputs */}
-                  <div className="space-y-3">
+                  {/* Quiz Preview - Show actual quiz for quiz magnets */}
+                  {generatedMagnet.type === "quiz" && generatedMagnet.quizConfig ? (
+                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+                        🎯 Quiz Preview
+                      </h4>
+                      <QuizRenderer
+                        config={generatedMagnet.quizConfig}
+                        onComplete={(submission: QuizSubmission) => {
+                          console.log('Quiz completed in preview:', submission);
+                          // Don't save lead in preview mode
+                        }}
+                        styling={{
+                          primaryColor: generatedMagnet.styling?.primaryColor || '#3B82F6',
+                          backgroundColor: generatedMagnet.styling?.backgroundColor || '#ffffff',
+                          textColor: generatedMagnet.styling?.textColor || '#111827',
+                          buttonTextColor: generatedMagnet.styling?.textColor || '#ffffff'
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    /* Test Inputs for other magnet types */
+                    <div className="space-y-3">
                     {generatedMagnet.fields.map((field) => (
                       <div key={field.id}>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -1122,30 +1186,42 @@ export default function CreateMagnetPage() {
                       </div>
                     ))}
                   </div>
+                  )}
                   
-                  {/* Action Button */}
-                  <Button
-                    onClick={generatedMagnet.type === "calculator" ? testMagnet : handleContinue}
-                    disabled={isTesting || isSubmitting}
-                    variant="outline"
-                    className="w-full"
-                  >
-                    {isTesting || isSubmitting ? (
-                      generatedMagnet.type === "calculator" ? "Calculating..." :
-                      generatedMagnet.type === "quiz" ? "Processing..." :
-                      generatedMagnet.type === "assessment" ? "Processing..." :
-                      generatedMagnet.type === "checklist" ? "Processing..." :
-                      generatedMagnet.type === "document" ? "Processing..." :
-                      "Processing..."
-                    ) : (
-                      generatedMagnet.type === "calculator" ? "Test Calculation" :
-                      generatedMagnet.type === "quiz" ? "Continue" :
-                      generatedMagnet.type === "assessment" ? "Continue" :
-                      generatedMagnet.type === "checklist" ? "Continue" :
-                      generatedMagnet.type === "document" ? "Continue" :
-                      "Continue"
-                    )}
-                  </Button>
+                  {/* Action Button - Only for non-quiz magnets */}
+                  {generatedMagnet.type !== "quiz" && (
+                    <Button
+                      onClick={generatedMagnet.type === "calculator" ? testMagnet : handleContinue}
+                      disabled={isTesting || isSubmitting}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      {isTesting || isSubmitting ? (
+                        generatedMagnet.type === "calculator" ? "Calculating..." :
+                        generatedMagnet.type === "assessment" ? "Processing..." :
+                        generatedMagnet.type === "checklist" ? "Processing..." :
+                        generatedMagnet.type === "document" ? "Processing..." :
+                        "Processing..."
+                      ) : (
+                        generatedMagnet.type === "calculator" ? "Test Calculation" :
+                        generatedMagnet.type === "assessment" ? "Continue" :
+                        generatedMagnet.type === "checklist" ? "Continue" :
+                        generatedMagnet.type === "document" ? "Continue" :
+                        "Continue"
+                      )}
+                    </Button>
+                  )}
+                  
+                  {/* Quiz Builder Button for Quiz Magnets */}
+                  {generatedMagnet.type === "quiz" && (
+                    <Button
+                      onClick={() => setShowQuizBuilder(true)}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      🎯 Customize Quiz
+                    </Button>
+                  )}
                   
                   {/* Save Button */}
                   <Button
@@ -1179,8 +1255,8 @@ export default function CreateMagnetPage() {
                     </div>
                   )}
 
-                  {/* Lead Capture Info - For Non-Calculators */}
-                  {generatedMagnet.type !== "calculator" && (
+                  {/* Lead Capture Info - For Non-Calculators and Non-Quizzes */}
+                  {generatedMagnet.type !== "calculator" && generatedMagnet.type !== "quiz" && (
                     <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                       <div className="text-center">
                         <div className="text-2xl mb-2">📧</div>
@@ -1320,6 +1396,31 @@ export default function CreateMagnetPage() {
                   </Button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Quiz Builder Modal */}
+        {showQuizBuilder && generatedMagnet?.type === "quiz" && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  🎯 Quiz Builder - {generatedMagnet.title}
+                </h2>
+                <button
+                  onClick={() => setShowQuizBuilder(false)}
+                  className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <QuizBuilder
+                initialConfig={generatedMagnet.quizConfig}
+                onSave={handleQuizConfigUpdate}
+                onCancel={() => setShowQuizBuilder(false)}
+              />
             </div>
           </div>
         )}
