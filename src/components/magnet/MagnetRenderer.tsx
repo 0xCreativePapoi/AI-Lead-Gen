@@ -1731,10 +1731,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         </div>
       )}
       
-      <div className={`grid gap-8 ${magnet.type === "document" ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"}`}>
+      <div className={`grid gap-8 ${magnet.type === "document" || magnet.type === "quiz" ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"}`}>
         {/* Left Panel - Input Fields */}
         <div 
-          className={`bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8 ${magnet.type === "document" ? "max-w-4xl mx-auto" : ""}`}
+          className={`bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8 ${magnet.type === "document" || magnet.type === "quiz" ? "max-w-4xl mx-auto" : ""}`}
           style={{
             backgroundColor: styling.backgroundColor,
             borderRadius: `${styling.borderRadius}px`,
@@ -2259,8 +2259,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           </div>
         </div>
 
-        {/* Right Panel - Results */}
-        {magnet.type !== "document" && (
+        {/* Right Panel - Results - Hidden for Quiz Magnets */}
+        {magnet.type !== "document" && magnet.type !== "quiz" && (
         <div className="space-y-6">
           {/* Gate Output - Show lead form even when result is null */}
           {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && isGated ? (
@@ -2352,7 +2352,6 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 <div className="text-center mb-6 mt-6">
                   <h3 className="text-2xl font-bold mb-2">
                     {magnet.type === "calculator" ? "Total Result" : 
-                     magnet.type === "quiz" ? "Your Score" :
                      magnet.type === "checklist" ? "Progress Summary" :
                      magnet.type === "assessment" ? "Assessment Result" :
                      magnet.type === "document" ? "Document Generated" :
@@ -2388,7 +2387,6 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   <div className="text-center mb-6">
                     <div className="text-6xl mb-4">
                       {magnet.type === "calculator" ? "🧮" :
-                       magnet.type === "quiz" ? "❓" :
                        magnet.type === "checklist" ? "✅" :
                        magnet.type === "assessment" ? "📊" :
                        magnet.type === "document" ? "📄" :
@@ -2396,7 +2394,6 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                     </div>
                     <h3 className="text-xl font-semibold mb-2">
                       {magnet.type === "calculator" ? "Ready to Calculate" :
-                       magnet.type === "quiz" ? "Ready to Take Quiz" :
                        magnet.type === "checklist" ? "Ready to Start Checklist" :
                        magnet.type === "assessment" ? "Ready for Assessment" :
                        magnet.type === "document" ? "Ready to Generate Document" :
@@ -2470,13 +2467,11 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 <div className="text-center">
                   {/* Quiz/Assessment/Checklist - Show continue button for lead generation */}
                   <h4 className="text-lg font-semibold mb-2 text-white">
-                    {magnet.type === "quiz" ? "Quiz Complete!" :
-                     magnet.type === "checklist" ? "Checklist Progress Saved!" :
+                    {magnet.type === "checklist" ? "Checklist Progress Saved!" :
                      "Assessment Complete!"}
                   </h4>
                   <p className="text-sm opacity-90 mb-4 text-white">
-                    {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
-                     magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
+                    {magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
                      "We'll evaluate your assessment and provide recommendations."}
                   </p>
                   
@@ -2484,7 +2479,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   {(() => {
                     const fieldsToCount = magnet.fields;
                     
-                    const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
+                    const totalQuestions = magnet.type === "assessment" 
                       ? ((magnet as any).questions || fieldsToCount || []).length
                       : (fieldsToCount || []).length;
                     
