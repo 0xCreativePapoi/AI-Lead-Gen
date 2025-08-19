@@ -26,6 +26,7 @@ interface GatingStrategyProps {
   onGatingStrategyChange: (strategy: GatingStrategy) => void;
   leadForms: LeadForm[];
   onLeadFormChange: (formId: string) => void;
+  magnetType?: "calculator" | "quiz" | "checklist" | "assessment" | "document";
 }
 
 const gatingOptions = [
@@ -53,8 +54,14 @@ export default function GatingStrategy({
   gatingStrategy,
   onGatingStrategyChange,
   leadForms,
-  onLeadFormChange
+  onLeadFormChange,
+  magnetType
 }: GatingStrategyProps) {
+  // Filter gating options based on magnet type
+  const filteredGatingOptions = magnetType === "document" 
+    ? gatingOptions.filter(option => option.id !== "gate-before")
+    : gatingOptions;
+
   const handleStrategyChange = (strategyType: GatingStrategy["type"]) => {
     onGatingStrategyChange({
       type: strategyType,
@@ -81,11 +88,14 @@ export default function GatingStrategy({
           Lead Gating
         </h3>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-          Configure how you want to capture leads
+          {magnetType === "document" 
+            ? "Configure how you want to capture leads before document download"
+            : "Configure how you want to capture leads"
+          }
         </p>
         
         <div className="space-y-3">
-          {gatingOptions.map((option) => (
+          {filteredGatingOptions.map((option) => (
             <div key={option.id} className="flex items-start gap-3">
               <input
                 type="radio"

@@ -98,7 +98,7 @@ export default function UserMagnetCustomizationPage() {
     ],
     checklist: [
       "Create an SEO audit checklist with progress tracking and priority levels for website optimization",
-      "Build a product launch checklist with timeline tracking and team assignment features",
+      "Build a project launch checklist with timeline tracking and team assignment features",
       "Design a security audit checklist for small businesses with compliance requirements and risk assessment",
       "Make an employee onboarding checklist with task dependencies and completion tracking",
       "Create a content marketing checklist with editorial calendar integration and performance metrics"
@@ -119,7 +119,7 @@ export default function UserMagnetCustomizationPage() {
     ]
   };
 
-  // Sample lead forms for demonstration
+  // Sample lead forms
   const sampleLeadForms = [
     {
       id: "default-email",
@@ -140,7 +140,7 @@ export default function UserMagnetCustomizationPage() {
       fields: [
         {
           id: "name",
-          type: "text" as const,
+          type: "name" as const,
           label: "Full Name",
           placeholder: "Enter your full name",
           required: true
@@ -160,7 +160,7 @@ export default function UserMagnetCustomizationPage() {
       fields: [
         {
           id: "name",
-          type: "text" as const,
+          type: "name" as const,
           label: "Full Name",
           placeholder: "Enter your full name",
           required: true
@@ -177,7 +177,7 @@ export default function UserMagnetCustomizationPage() {
           type: "phone" as const,
           label: "Phone Number",
           placeholder: "Enter your phone number",
-          required: false
+          required: true
         }
       ]
     }
@@ -265,8 +265,26 @@ export default function UserMagnetCustomizationPage() {
   };
 
   const handleSubmit = async (data: Record<string, any>, result: any) => {
+    console.log("🚀 handleSubmit FUNCTION CALLED!");
+    console.log("🔍 handleSubmit called with data:", data);
+    console.log("🔍 handleSubmit called with result:", result);
+    console.log("🔍 handleSubmit - customizedMagnet:", customizedMagnet);
+    console.log("🔍 handleSubmit - customizedMagnet.id:", customizedMagnet?.id);
+    console.log("🔍 handleSubmit - params.id:", params.id);
+    
     // Check if magnet is published (has a real database ID, not template ID)
-    if (!customizedMagnet?.id || customizedMagnet.id === params.id || customizedMagnet.id.startsWith('template-')) {
+    const isPublished = customizedMagnet?.id && 
+                       customizedMagnet.id !== params.id && 
+                       !customizedMagnet.id.startsWith('template-') &&
+                       customizedMagnet.id.length > 20; // Real UUIDs are longer than template IDs
+    
+    console.log("🔍 handleSubmit - isPublished check:", isPublished);
+    console.log("🔍 handleSubmit - Magnet ID length:", customizedMagnet?.id?.length);
+    console.log("🔍 handleSubmit - Is template ID:", customizedMagnet?.id === params.id);
+    console.log("🔍 handleSubmit - Starts with template:", customizedMagnet?.id?.startsWith('template-'));
+    
+    if (!isPublished) {
+      console.log("❌ handleSubmit - Magnet not published, showing warning");
       setNotification({
         type: "warning",
         title: "Magnet Not Published",
@@ -276,9 +294,13 @@ export default function UserMagnetCustomizationPage() {
       return;
     }
     
-    // Only save leads if this is a lead form submission (not calculator results)
-    // Check if data contains lead form fields (email, name, phone, etc.)
-    const isLeadFormSubmission = data.email || data.name || data.phone;
+    // Check if this is a lead form submission by looking for lead form fields
+    const isLeadFormSubmission = data.email || data.name || data.phone || 
+                                Object.keys(data).some(key => ['email', 'name', 'phone'].includes(key));
+    
+    console.log("🔍 Is lead form submission:", isLeadFormSubmission);
+    console.log("🔍 Data keys:", Object.keys(data));
+    console.log("🔍 Data values:", data);
     
     if (!isLeadFormSubmission) {
       console.log("Calculator result - not saving as lead");
@@ -287,6 +309,18 @@ export default function UserMagnetCustomizationPage() {
     
     // Use the magnet ID (can be template ID or real magnet ID)
     const magnetId = customizedMagnet?.id || params.id;
+    
+    console.log("🔍 About to make API call to /api/leads");
+    console.log("🔍 API call data:", {
+      magnetId: magnetId,
+      data: {
+        inputs: data,
+        formType: "lead_capture",
+        magnetType: customizedMagnet?.type,
+        magnetTitle: customizedMagnet?.title,
+        timestamp: new Date().toISOString()
+      }
+    });
     
     try {
       console.log("Submitting lead with magnetId:", magnetId);
@@ -297,13 +331,38 @@ export default function UserMagnetCustomizationPage() {
         data: {
           inputs: data,
           formType: "lead_capture",
+          magnetType: customizedMagnet?.type,
+          magnetTitle: customizedMagnet?.title,
           timestamp: new Date().toISOString()
         }
       });
       
       console.log("Lead captured successfully:", response.data);
+      console.log("API response status:", response.status);
+      console.log("API response headers:", response.headers);
+      
+      // Show success notification
+      setNotification({
+        type: "success",
+        title: "Lead Captured",
+        message: "✅ Lead information saved successfully!",
+        isVisible: true
+      });
+      
     } catch (error: any) {
       console.error("Error saving lead:", error);
+      console.error("Error response:", error.response?.data);
+      console.error("Error status:", error.response?.status);
+      console.error("Error message:", error.message);
+      console.error("Full error object:", error);
+      
+      // Show error notification
+      setNotification({
+        type: "error",
+        title: "Lead Capture Failed",
+        message: `❌ Failed to save lead information: ${error.response?.data?.error || error.message}`,
+        isVisible: true
+      });
     }
   };
 
@@ -331,8 +390,33 @@ export default function UserMagnetCustomizationPage() {
       return;
     }
     
-    // Check if magnet has required fields
+    // Check if magnet has required content based on type
+    console.log("🔍 Publishing validation - magnet type:", customizedMagnet.type);
+    console.log("🔍 Publishing validation - customizedMagnet:", customizedMagnet);
+    
+    if (customizedMagnet.type === "document") {
+      console.log("🔍 Document magnet validation - documentData:", customizedMagnet.documentData);
+      console.log("🔍 Document magnet validation - file:", customizedMagnet.documentData?.file);
+      
+      // For document magnets, check if documentData exists
+      if (!customizedMagnet.documentData || !customizedMagnet.documentData.file) {
+        console.log("❌ Document magnet validation failed - missing documentData or file");
+        setNotification({
+          type: "warning",
+          title: "Document Magnet Configuration Incomplete",
+          message: "Please upload a document and set title/summary before publishing. Use the Document Editor panel to add content.",
+          isVisible: true
+        });
+        return;
+      }
+      console.log("✅ Document magnet validation passed");
+    } else {
+      console.log("🔍 Other magnet validation - fields:", customizedMagnet.fields);
+      console.log("🔍 Other magnet validation - fields length:", customizedMagnet.fields?.length);
+      
+      // For other magnet types, check if fields exist
     if (!customizedMagnet.fields || customizedMagnet.fields.length === 0) {
+        console.log("❌ Other magnet validation failed - missing fields");
       setNotification({
         type: "warning",
         title: "Magnet Configuration Incomplete",
@@ -340,6 +424,8 @@ export default function UserMagnetCustomizationPage() {
         isVisible: true
       });
       return;
+      }
+      console.log("✅ Other magnet validation passed");
     }
     
     try {
@@ -569,54 +655,54 @@ export default function UserMagnetCustomizationPage() {
                   
                   {/* AI Generator Card - Hidden for Document Magnets */}
                   {customizedMagnet?.type !== "document" && (
-                    <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
-                      <div className="flex items-center gap-3 mb-3">
-                        <span className="text-2xl">✨</span>
-                        <div>
-                          <h3 className="font-semibold text-gray-900 dark:text-white">
-                            {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
-                             customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
-                             customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
-                             customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
-                             "AI Magnet Generator"}
-                          </h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-300">
-                            Describe your changes in plain language
-                          </p>
-                        </div>
+                  <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="text-2xl">✨</span>
+                      <div>
+                        <h3 className="font-semibold text-gray-900 dark:text-white">
+                          {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
+                           customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
+                           customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
+                           customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
+                           "AI Magnet Generator"}
+                        </h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">
+                          Describe your changes in plain language
+                        </p>
                       </div>
-                      <textarea
-                        placeholder={customizedMagnet?.type === "calculator" 
-                          ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
-                          : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
-                          ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
-                          : customizedMagnet?.type === "checklist"
-                          ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
-                          : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
-                        }
-                        className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
-                        value={aiPrompt}
-                        onChange={(e) => setAiPrompt(e.target.value)}
-                      />
-                      <Button
-                        variant="primary"
-                        onClick={handleAIGeneration}
-                        disabled={aiGenerating}
-                        className="w-full mt-3 flex items-center justify-center gap-2"
-                      >
-                        {aiGenerating ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                            Generating...
-                          </>
-                        ) : (
-                          <>
-                            ✨
-                            Generate with AI
-                          </>
-                        )}
-                      </Button>
                     </div>
+                    <textarea
+                      placeholder={customizedMagnet?.type === "calculator" 
+                        ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
+                        : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
+                        ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
+                        : customizedMagnet?.type === "checklist"
+                        ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
+                        : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
+                      }
+                      className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                    />
+                    <Button
+                      variant="primary"
+                      onClick={handleAIGeneration}
+                      disabled={aiGenerating}
+                      className="w-full mt-3 flex items-center justify-center gap-2"
+                    >
+                      {aiGenerating ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          ✨
+                          Generate with AI
+                        </>
+                      )}
+                    </Button>
+                  </div>
                   )}
 
                   {/* Document Editor - Only for Document Magnets */}
@@ -736,27 +822,27 @@ export default function UserMagnetCustomizationPage() {
 
                   {/* Sample Prompts Section - Hidden for Document Magnets */}
                   {customizedMagnet?.type !== "document" && (
-                    <div className="mb-6">
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                        <span className="text-blue-500">💡</span>
-                        {customizedMagnet?.type === "calculator" ? "CALCULATOR PROMPTS" : 
-                         customizedMagnet?.type === "quiz" ? "QUIZ PROMPTS" :
-                         customizedMagnet?.type === "assessment" ? "ASSESSMENT PROMPTS" :
-                         customizedMagnet?.type === "checklist" ? "CHECKLIST PROMPTS" :
-                         "SAMPLE PROMPTS"}
-                      </h3>
-                      <div className="space-y-2">
-                        {getSamplePrompts().map((prompt: string, index: number) => (
-                          <button
-                            key={index}
-                            onClick={() => handlePromptClick(prompt)}
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                      <span className="text-blue-500">💡</span>
+                      {customizedMagnet?.type === "calculator" ? "CALCULATOR PROMPTS" : 
+                       customizedMagnet?.type === "quiz" ? "QUIZ PROMPTS" :
+                       customizedMagnet?.type === "assessment" ? "ASSESSMENT PROMPTS" :
+                       customizedMagnet?.type === "checklist" ? "CHECKLIST PROMPTS" :
+                       "SAMPLE PROMPTS"}
+                    </h3>
+                    <div className="space-y-2">
+                      {getSamplePrompts().map((prompt: string, index: number) => (
+                        <button
+                          key={index}
+                          onClick={() => handlePromptClick(prompt)}
                             className="w-full text-left text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2 px-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500 hover:border-transparent"
-                          >
-                            {prompt}
-                          </button>
-                        ))}
-                      </div>
+                        >
+                          {prompt}
+                        </button>
+                      ))}
                     </div>
+                  </div>
                   )}
 
                   {/* Color Selection Section */}
@@ -911,6 +997,7 @@ export default function UserMagnetCustomizationPage() {
                     onGatingStrategyChange={setGatingStrategy}
                     leadForms={sampleLeadForms}
                     onLeadFormChange={(formId) => setGatingStrategy(prev => ({ ...prev, leadFormId: formId }))}
+                    magnetType={customizedMagnet?.type}
                   />
                   
                   <div className="flex gap-2 mt-6">

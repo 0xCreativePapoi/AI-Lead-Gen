@@ -24,39 +24,25 @@ export default function StandaloneMagnetPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Sample lead forms for gating strategy
+  // Sample lead forms for gating strategy - matching the customize page
   const sampleLeadForms = [
     {
-      id: "basic-lead-form",
-      name: "Basic Lead Capture",
+      id: "default-email",
+      name: "Default Email Form",
       fields: [
         {
           id: "email",
           type: "email" as const,
           label: "Email Address",
-          placeholder: "Enter your email",
-          required: true
-        },
-        {
-          id: "name",
-          type: "text" as const,
-          label: "Full Name",
-          placeholder: "Enter your full name",
+          placeholder: "Enter your email address",
           required: true
         }
       ]
     },
     {
-      id: "detailed-lead-form",
-      name: "Detailed Lead Capture",
+      id: "name-email",
+      name: "Name & Email Form",
       fields: [
-        {
-          id: "email",
-          type: "email" as const,
-          label: "Email Address",
-          placeholder: "Enter your email",
-          required: true
-        },
         {
           id: "name",
           type: "text" as const,
@@ -65,18 +51,38 @@ export default function StandaloneMagnetPage() {
           required: true
         },
         {
-          id: "company",
+          id: "email",
+          type: "email" as const,
+          label: "Email Address",
+          placeholder: "Enter your email address",
+          required: true
+        }
+      ]
+    },
+    {
+      id: "phone-email",
+      name: "Phone & Email Form",
+      fields: [
+        {
+          id: "name",
           type: "text" as const,
-          label: "Company",
-          placeholder: "Enter your company name",
-          required: false
+          label: "Full Name",
+          placeholder: "Enter your full name",
+          required: true
+        },
+        {
+          id: "email",
+          type: "email" as const,
+          label: "Email Address",
+          placeholder: "Enter your email address",
+          required: true
         },
         {
           id: "phone",
           type: "phone" as const,
           label: "Phone Number",
           placeholder: "Enter your phone number",
-          required: false
+          required: true
         }
       ]
     }
@@ -99,12 +105,15 @@ export default function StandaloneMagnetPage() {
           // Use the customized config if available, otherwise use the original content
           const magnetConfig = magnetData.content || magnetData.config;
           console.log("Magnet config loaded:", magnetConfig);
+          console.log("Magnet type:", magnetConfig.type);
           console.log("Gating strategy:", magnetConfig.gatingStrategy);
+          console.log("Document data:", magnetConfig.documentData);
           
           setMagnet(magnetConfig);
           
           // Let MagnetRenderer handle gating strategy - no need to check here
           console.log("Magnet config loaded:", magnetConfig);
+          console.log("Magnet type:", magnetConfig.type);
           console.log("Gating strategy:", magnetConfig.gatingStrategy);
         } catch (err: any) {
           console.error("Error details:", err.response?.data || err.message);
@@ -162,9 +171,85 @@ export default function StandaloneMagnetPage() {
               gatingStrategy: magnet.gatingStrategy,
               leadForms: magnet.leadForms || sampleLeadForms
             }}
-            onSubmit={(data: any, result: any) => {
+            onSubmit={async (data: any, result: any) => {
               console.log("Lead submitted:", data);
               console.log("Result:", result);
+              
+              // For standalone magnets with gating, let MagnetRenderer handle lead capture
+              // This onSubmit is only for non-gated magnets or direct form submissions
+              if (magnet?.gatingStrategy?.type) {
+                console.log("Magnet has gating strategy, letting MagnetRenderer handle lead capture");
+                return;
+              }
+              
+              // Check if this is a lead form submission
+              const isLeadFormSubmission = data.email || data.name || data.phone || 
+                                        Object.keys(data).some(key => ['email', 'name', 'phone'].includes(key));
+              
+              if (!isLeadFormSubmission) {
+                console.log("Not a lead form submission, skipping save");
+                return;
+              }
+              
+              try {
+                console.log("Saving lead data to database...");
+                console.log("magnetData:", magnetData);
+                console.log("magnetData.id:", magnetData?.id);
+                console.log("magnetData.userId:", magnetData?.userId);
+                console.log("magnetData.content:", magnetData?.content);
+                console.log("magnetData.config:", magnetData?.config);
+                console.log("magnet:", magnet);
+                console.log("Complete magnetData object:", JSON.stringify(magnetData, null, 2));
+                
+                if (!magnetData?.id) {
+                  console.error("No magnet ID found in magnetData");
+                  alert("❌ Error: Magnet ID not found. Please try again.");
+                  return;
+                }
+                
+                // Check if we have a userId from the magnet owner
+                if (!magnetData?.userId) {
+                  console.error("No userId found in magnetData - this magnet may not have an owner");
+                  console.log("Will attempt to save lead with userId: null (anonymous lead)");
+                }
+                
+                const response = await axios.post("/api/leads", {
+                  magnetId: magnetData.id,
+                  userId: magnetData?.userId || null, // Explicitly set to null if undefined
+                  data: {
+                    inputs: data,
+                    formType: "lead_capture",
+                    magnetType: magnet.type || 'unknown',
+                    magnetTitle: magnet.title || 'Untitled Magnet',
+                    timestamp: new Date().toISOString()
+                  }
+                });
+                
+                console.log("Lead saved successfully:", response.data);
+                
+                // Show success message (you can add a notification system here if needed)
+                alert("✅ Lead captured successfully!");
+                
+              } catch (error: any) {
+                console.error("Failed to save lead:", error);
+                console.error("Error response:", error.response?.data);
+                
+                // Show more specific error messages
+                let errorMessage = "Failed to save lead";
+                if (error.response?.data?.details) {
+                  if (error.response.data.details.includes('Lead_userId_fkey')) {
+                    errorMessage = "Database error: Invalid user ID. Please contact support.";
+                  } else if (error.response.data.details.includes('prisma')) {
+                    errorMessage = "Database error: " + error.response.data.details;
+                  } else {
+                    errorMessage = error.response.data.details;
+                  }
+                } else if (error.response?.data?.error) {
+                  errorMessage = error.response.data.error;
+                }
+                
+                alert(`❌ ${errorMessage}`);
+              }
             }}
           />
         </div>

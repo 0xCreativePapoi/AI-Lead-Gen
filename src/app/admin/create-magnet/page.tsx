@@ -803,58 +803,58 @@ export default function CreateMagnetPage() {
               </div>
             ) : (
               // AI Prompt Interface (for other magnet types)
-              <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
-                <div className="flex items-center space-x-2 mb-4">
-                  <span className="text-2xl">✨</span>
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    Generate with AI
-                  </h2>
-                </div>
-                <p className="text-gray-600 dark:text-gray-300 mb-6">
-                  Create a custom {selectedType} using AI. Describe what you want to build.
-                </p>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Describe your {selectedType}
-                    </label>
-                    <textarea
-                      value={prompt}
-                      onChange={(e) => setPrompt(e.target.value)}
-                      placeholder={`e.g., ${samplePrompts[selectedType][0].substring(0, 60)}...`}
-                      className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
-                    />
-                  </div>
-
-                  {/* Sample Prompts */}
-                  <div>
-                    <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      Examples for {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}:
-                    </h4>
-                    <div className="space-y-2">
-                      {samplePrompts[selectedType].map((samplePrompt, index) => (
-                        <button
-                          key={index}
-                          onClick={() => setPrompt(samplePrompt)}
-                          className="block w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all duration-200 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                        >
-                          {samplePrompt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <Button
-                    onClick={generateMagnet}
-                    disabled={isGenerating || !prompt.trim()}
-                    variant="primary"
-                    className="w-full"
-                  >
-                    {isGenerating ? "Generating with AI..." : "Generate Magnet"}
-                  </Button>
-                </div>
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+              <div className="flex items-center space-x-2 mb-4">
+                <span className="text-2xl">✨</span>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  Generate with AI
+                </h2>
               </div>
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
+                Create a custom {selectedType} using AI. Describe what you want to build.
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Describe your {selectedType}
+                  </label>
+                  <textarea
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder={`e.g., ${samplePrompts[selectedType][0].substring(0, 60)}...`}
+                      className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
+                  />
+                </div>
+
+                {/* Sample Prompts */}
+                <div>
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    Examples for {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}:
+                  </h4>
+                  <div className="space-y-2">
+                    {samplePrompts[selectedType].map((samplePrompt, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setPrompt(samplePrompt)}
+                        className="block w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all duration-200 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                      >
+                        {samplePrompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                
+                <Button
+                  onClick={generateMagnet}
+                  disabled={isGenerating || !prompt.trim()}
+                  variant="primary"
+                  className="w-full"
+                >
+                  {isGenerating ? "Generating with AI..." : "Generate Magnet"}
+                </Button>
+              </div>
+            </div>
             )}
 
             {/* Generated Magnet Details */}
@@ -905,10 +905,10 @@ export default function CreateMagnetPage() {
                 </div>
               </div>
             )} */}
-        </div>
+          </div>
 
         {/* Right Side - Live Preview & Testing OR Document Magnet Preview */}
-        <div className="space-y-6">
+          <div className="space-y-6">
           {selectedType === "document" ? (
             // Document Magnet Preview (shows how it will look when saved)
             <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
@@ -991,7 +991,7 @@ export default function CreateMagnetPage() {
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Live Preview & Testing
               </h3>
-            
+              
               {generatedMagnet ? (
                 <div className="space-y-4">
                   {/* Test Inputs */}
@@ -1333,7 +1333,7 @@ export default function CreateMagnetPage() {
           onClose={() => setNotification(prev => ({ ...prev, isVisible: false }))}
         />
       </div>
-    </div>
+      </div>
     </div>
   );
 } 

@@ -365,7 +365,11 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   // Update isGated state when magnet prop changes
   useEffect(() => {
     console.log("MagnetRenderer - Magnet prop changed:", magnet);
+    console.log("MagnetRenderer - Magnet type:", magnet.type);
     console.log("MagnetRenderer - Gating strategy:", magnet.gatingStrategy);
+    console.log("MagnetRenderer - Document data:", magnet.documentData);
+    console.log("MagnetRenderer - Magnet fields:", magnet.fields);
+    console.log("MagnetRenderer - Magnet ID:", magnet.id);
     
     if (magnet.gatingStrategy?.type === "gate-output" || magnet.gatingStrategy?.type === "gate-before") {
       console.log("MagnetRenderer - Setting isGated to true for", magnet.gatingStrategy?.type);
@@ -403,6 +407,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [isSubmittingGating, setIsSubmittingGating] = useState(false);
   const [isContinuing, setIsContinuing] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
+  const [formValues, setFormValues] = useState<Record<string, any>>({});
+  const [formErrors, setFormErrors] = useState<Record<string, any>>({});
 
   // Debug effect to track state changes
   useEffect(() => {
@@ -413,6 +419,65 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
+  };
+
+  // Form validation for document magnets
+  const isFormValid = () => {
+    console.log("🔍 isFormValid called - magnet.gatingStrategy:", magnet.gatingStrategy);
+    console.log("🔍 isFormValid called - magnet.leadForms:", magnet.leadForms);
+    console.log("🔍 isFormValid called - formValues:", formValues);
+    
+    if (!magnet.gatingStrategy?.leadFormId || !magnet.leadForms) {
+      console.log("❌ isFormValid failed - no gating strategy or lead forms");
+      return false;
+    }
+    
+    const selectedForm = magnet.leadForms.find(form => form.id === magnet.gatingStrategy!.leadFormId);
+    if (!selectedForm) {
+      console.log("❌ isFormValid failed - no selected form found");
+      return false;
+    }
+    
+    console.log("🔍 Selected form:", selectedForm);
+    
+    const requiredFields = selectedForm.fields.filter(field => field.required);
+    console.log("🔍 Required fields:", requiredFields);
+    
+    const isValid = requiredFields.every(field => {
+      const value = formValues[field.id];
+      console.log("🔍 Checking field:", field.id, "value:", value, "required:", field.required);
+      
+      if (field.type === 'email') {
+        const emailValid = value && validateEmail(value);
+        console.log("🔍 Email validation for", field.id, ":", emailValid);
+        return emailValid;
+      }
+      const fieldValid = value && value.trim() !== '';
+      console.log("🔍 Field validation for", field.id, ":", fieldValid);
+      return fieldValid;
+    });
+    
+    console.log("🔍 isFormValid result:", isValid);
+    return isValid;
+  };
+
+  // Handle input changes for document magnet forms
+  const handleInputChange = (fieldId: string, value: string) => {
+    console.log("🔍 handleInputChange called - fieldId:", fieldId, "value:", value);
+    
+    setFormValues(prev => ({ ...prev, [fieldId]: value }));
+    
+    // Clear error for this field
+    setFormErrors(prev => ({ ...prev, [fieldId]: '' }));
+    
+    // Validate email in real-time
+    if (fieldId === 'email' && value) {
+      if (!validateEmail(value)) {
+        setFormErrors(prev => ({ ...prev, [fieldId]: 'Please enter a valid email address' }));
+      }
+    }
+    
+    console.log("🔍 Updated formValues:", { ...formValues, [fieldId]: value });
   };
 
   // Safety check for magnet object
@@ -505,8 +570,25 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       }
     }
 
+    // Prepare variables that will be used in the function
+    const baseUrl = window.location.origin;
+    const magnetId = magnet.id || magnet.title?.toLowerCase().replace(/\s+/g, '_') || 'unknown_magnet';
+    let finalMagnetId = magnetId;
+    
+    // For standalone magnets, we'll use a generated ID that the backend can handle
+    if (magnetId === 'unknown_magnet') {
+      // Generate a unique identifier for this standalone magnet
+      const standaloneId = `standalone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      console.log('Generated standalone magnet ID:', standaloneId);
+      finalMagnetId = standaloneId;
+    }
+    
     try {
-      // For gate-before access, DON'T save lead - just store contact info
+      console.log('🔍 handleLeadFormSubmit - Magnet type:', magnet.type);
+      console.log('🔍 handleLeadFormSubmit - Magnet gating strategy:', magnet.gatingStrategy?.type);
+      console.log('🔍 handleLeadFormSubmit - Magnet document data:', magnet.documentData);
+      
+      // For gate-before access, handle differently based on magnet type
       if (magnet.gatingStrategy?.type === "gate-before") {
         setIsSubmittingGating(true);
         
@@ -515,17 +597,99 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         
         setStoredContactInfo(leadFormData);
         console.log('Stored contact info for gate-before access:', leadFormData);
-        console.log('⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue');
+        
+        // For calculators and documents, save lead immediately since there's no continue button
+        if (magnet.type === "calculator" || magnet.type === "document") {
+          console.log('✅ Saving lead immediately for calculator/document with gate-before');
+          console.log('🔍 Document debug - magnet.type:', magnet.type);
+          console.log('🔍 Document debug - magnet.documentData:', magnet.documentData);
+          console.log('🔍 Document debug - magnet.fields:', magnet.fields);
+          
+          // Prepare question-answer pairs for immediate lead save
+          const questionAnswers: Array<{
+            question: string;
+            answer: any;
+            questionType: string;
+            options: string[];
+          }> = [];
+          
+          if (magnet.type === "document") {
+            // For documents, always save the lead regardless of documentData structure
+            console.log('Document with gate-before - saving lead with contact info');
+            console.log('🔍 Document questionAnswers before:', questionAnswers);
+            if (magnet.documentData && magnet.documentData.file) {
+              questionAnswers.push({
+                question: 'Document Upload',
+                answer: magnet.documentData.file.name,
+                questionType: 'file',
+                options: []
+              });
+            }
+            console.log('🔍 Document questionAnswers after:', questionAnswers);
+          } else if (magnet.type === "calculator") {
+            // For calculators, we'll save the lead with just the contact info
+            // The actual calculation results will be saved when user uses the calculator
+            console.log('Calculator with gate-before - saving lead with contact info only');
+          }
+          
+          // Save lead immediately for calculators and documents
+          const requestData = {
+            magnetId: finalMagnetId,
+            userId: magnet.userId || null,
+            data: {
+              inputs: leadFormData,
+              contactInfo: leadFormData,
+              formId: selectedForm.id,
+              formName: selectedForm.name,
+              questionAnswers: questionAnswers,
+              magnetType: magnet.type,
+              magnetTitle: magnet.title,
+              rawInputs: values,
+              timestamp: new Date().toISOString()
+            }
+          };
+          
+          console.log('Saving lead immediately for calculator/document:', requestData);
+          console.log('🔍 Document API call debug - magnetId:', finalMagnetId);
+          console.log('🔍 Document API call debug - magnetType:', magnet.type);
+          console.log('🔍 Document API call debug - questionAnswers length:', questionAnswers.length);
+          
+          const response = await fetch(`${baseUrl}/api/leads`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+          });
+          
+          if (!response.ok) {
+            let errorData: any = {};
+            try {
+              errorData = await response.json();
+            } catch (parseError) {
+              console.error('Failed to parse error response:', parseError);
+              errorData = { error: 'Failed to parse error response' };
+            }
+            console.error('❌ Document lead save failed:', response.status, errorData);
+            throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+          }
+          
+          console.log('✅ Lead saved successfully for calculator/document with gate-before');
+          console.log('🔍 Document response debug - status:', response.status);
+          console.log('🔍 Document response debug - ok:', response.ok);
+          // No success notifications needed - leads are saved silently
+        } else {
+          // For other magnet types (quiz, assessment, checklist), wait for user to complete and click continue
+          console.log('⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue');
+          showNotification('success', '🔓 Access granted! Complete the magnet and click continue to save your lead.');
+        }
         
         // Unlock the magnet
         setIsGated(false);
         setShowLeadForm(false);
         
-        // Show success notification
-        showNotification('success', '🔓 Access granted! Complete the magnet and click continue to save your lead.');
-        
         setIsSubmittingGating(false);
-        return; // Don't save lead yet
+        return; // Don't proceed with the regular lead save logic
       }
       
       // For other gating strategies, save lead immediately
@@ -538,19 +702,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         return;
       }
       
-      // Use the actual magnet ID from the prop
-      const magnetId = magnet.id || magnet.title?.toLowerCase().replace(/\s+/g, '_') || 'unknown_magnet';
-      console.log('Submitting lead for magnet ID:', magnetId);
-      
-      let finalMagnetId = magnetId;
-      
-      // For standalone magnets, we'll use a generated ID that the backend can handle
-      if (magnetId === 'unknown_magnet') {
-        // Generate a unique identifier for this standalone magnet
-        const standaloneId = `standalone-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        console.log('Generated standalone magnet ID:', standaloneId);
-        finalMagnetId = standaloneId;
-      }
+      // Use the magnet ID that was prepared at the top of the function
+      console.log('Submitting lead for magnet ID:', finalMagnetId);
       
       // Prepare question-answer pairs for gate-output magnets
       const questionAnswers: Array<{
@@ -575,19 +728,19 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           }
         });
       } else if (magnet.type === "document") {
-        // For document magnets, only process file fields
-        const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
-        fileFields.forEach((field: any) => {
-          const answer = values[field.id];
-          if (answer !== undefined && answer !== null) {
+        // For document magnets, process documentData instead of fields
+        console.log('🔍 Document lead capture - processing document type');
+        console.log('🔍 Document lead capture - documentData:', magnet.documentData);
+        console.log('🔍 Document lead capture - fields:', magnet.fields);
+        if (magnet.documentData && magnet.documentData.file) {
             questionAnswers.push({
-              question: field.label || 'Document Upload',
-              answer: answer,
-              questionType: field.type || 'file',
-              options: field.options || []
+            question: 'Document Upload',
+            answer: magnet.documentData.file.name,
+            questionType: 'file',
+            options: []
             });
           }
-        });
+        console.log('🔍 Document lead capture - questionAnswers:', questionAnswers);
       } else {
         // For other types, use fields array
         const fields = magnet.fields || [];
@@ -629,8 +782,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         return;
       }
       
-      // Use absolute URL to ensure it works with ngrok
-      const baseUrl = window.location.origin;
+      // Use the base URL that was prepared at the top of the function
       console.log('Base URL for API call:', baseUrl);
       
       // Set loading state for other gating strategies
@@ -667,7 +819,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       if (magnet.gatingStrategy?.type === "gate-output" || magnet.gatingStrategy?.type === "no-gate" || !magnet.gatingStrategy?.type) {
         // Submit lead data to parent component
         if (onSubmit) {
-          onSubmit(leadFormData, null);
+          console.log("🔍 Calling onSubmit with formValues:", formValues);
+          console.log("🔍 onSubmit function exists:", !!onSubmit);
+          console.log("🔍 onSubmit function type:", typeof onSubmit);
+          onSubmit(formValues, null);
+          console.log("🔍 onSubmit call completed");
+        } else {
+          console.log("❌ onSubmit prop is missing!");
         }
         
         // For Gate Output, calculate the result after lead submission
@@ -693,6 +851,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       }
     } catch (error) {
       console.error('Error saving lead data:', error);
+      console.error('🔍 Document error debug - error type:', typeof error);
+      console.error('🔍 Document error debug - error message:', error instanceof Error ? error.message : error);
       showNotification('error', "We encountered an issue saving your information. Please try again or contact support if the problem persists.");
     }
   };
@@ -950,7 +1110,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       setResult(calculatedResult);
       
       if (onSubmit) {
+        console.log("🔍 Calculator calling onSubmit with values:", values);
+        console.log("🔍 Calculator onSubmit function exists:", !!onSubmit);
+        console.log("🔍 Calculator onSubmit function type:", typeof onSubmit);
         onSubmit(values, calculatedResult);
+        console.log("🔍 Calculator onSubmit call completed");
+      } else {
+        console.log("❌ Calculator onSubmit prop is missing!");
       }
     } catch (error) {
       console.error("Error calculating result:", error);
@@ -1018,12 +1184,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         return answer !== undefined && answer !== null && answer !== '' && answer !== 0;
       });
     } else if (magnet.type === "document") {
-      // For document magnets, only check file fields
-      const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
-      return fileFields.every((field: any) => {
-        const answer = values[field.id];
-        return answer !== undefined && answer !== null;
-      });
+      // For document magnets, check if documentData exists (no fields to validate)
+      return magnet.documentData && magnet.documentData.file;
     } else {
       // For other types, check fields array
       const fields = magnet.fields || [];
@@ -1050,12 +1212,11 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         return answer === undefined || answer === null || answer === '' || answer === 0;
       });
     } else if (magnet.type === "document") {
-      // For document magnets, only check file fields
-      const fileFields = magnet.fields?.filter(field => field.type === "file") || [];
-      return fileFields.filter((field: any) => {
-        const answer = values[field.id];
-        return answer === undefined || answer === null;
-      });
+      // For document magnets, check if documentData is missing
+      if (!magnet.documentData || !magnet.documentData.file) {
+        return [{ id: 'document', label: 'Document Upload', type: 'file' }];
+      }
+      return [];
     } else {
       // For other types, check fields array
       const fields = magnet.fields || [];
@@ -1128,7 +1289,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       // Debug logging before API call
       console.log('handleGateBeforeContinue - Sending request data:', {
         magnetId: magnet.id || 'standalone-magnet',
-        userId: magnet.userId || 'anonymous-user',
+        userId: magnet.userId || null,
         data: {
           inputs: storedContactInfo,
           contactInfo: storedContactInfo,
@@ -1184,7 +1345,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           },
           body: JSON.stringify({
             magnetId: magnet.id || 'standalone-magnet',
-            userId: magnet.userId || 'anonymous-user',
+            userId: magnet.userId || null, // Send null instead of 'anonymous-user' string
             data: {
               // Contact information from initial form
               inputs: storedContactInfo,
@@ -1203,6 +1364,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 phone: storedContactInfo.phone,
                 company: storedContactInfo.company
               },
+              formType: "lead_capture",
               timestamp: new Date().toISOString()
               // NO isUpdate flag - this is the first and only save
             }
@@ -1352,13 +1514,15 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         },
         body: JSON.stringify({
           magnetId: magnet.id || 'standalone-magnet',
-          userId: magnet.userId || 'anonymous-user', // Include userId if available, otherwise anonymous
+          userId: magnet.userId || null, // Send null instead of 'anonymous-user' string
           data: {
             questionAnswers: questionAnswers,
             contactInfo: contactInfo,
             magnetType: magnet.type,
             magnetTitle: magnet.title,
-            rawInputs: values // Keep raw inputs for backward compatibility
+            rawInputs: values, // Keep raw inputs for backward compatibility
+            formType: "lead_capture",
+            timestamp: new Date().toISOString()
           }
         })
       });
@@ -1552,7 +1716,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         >
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold mb-2" style={{ color: styling.textColor }}>
-              Document
+              {magnet.title}
             </h1>
            
           </div>
@@ -1600,14 +1764,28 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                     {/* Download Button */}
                     <button
                       onClick={() => {
-                        if (docData?.file?.data) {
-                          // Create download link
-                          const link = document.createElement('a');
-                          link.href = docData.file.data;
-                          link.download = docData.file.name || 'document';
-                          document.body.appendChild(link);
-                          link.click();
-                          document.body.removeChild(link);
+                        // Check if magnet is published first
+                        const isInTemplatePage = window.location.pathname.includes('/magnet/');
+                        const isPublished = !isInTemplatePage && magnet.id && magnet.id.length > 20;
+                        
+                        if (!isPublished) {
+                          showNotification('warning', 'Please publish your magnet first before downloading. Click the "Publish" button to save it to My Magnets.');
+                          return;
+                        }
+                        
+                        // For gate-output, show the lead form
+                        if (magnet.gatingStrategy?.type === "gate-output") {
+                          setShowLeadForm(true);
+                        } else {
+                          // For no-gate, download directly
+                          if (docData?.file?.data) {
+                            const link = document.createElement('a');
+                            link.href = docData.file.data;
+                            link.download = docData.file.name || 'document';
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                          }
                         }
                       }}
                       className="px-6 py-3 font-semibold rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95"
@@ -1620,21 +1798,157 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                     </button>
                   </div>
                   
-                  {/* Gating Message - Only show if there's gating */}
-                  {magnet.gatingStrategy?.type !== "no-gate" && magnet.gatingStrategy?.ctaText && (
-                    <div 
-                      className="p-4 rounded-lg border transition-colors duration-200"
-                      style={{
-                        backgroundColor: styling.secondaryColor ? `${styling.secondaryColor}20` : '#dbeafe',
-                        borderColor: styling.borderColor || '#bfdbfe',
-                        color: styling.textColor || '#1e40af'
-                      }}
-                    >
-                      <p className="text-sm">
-                        {magnet.gatingStrategy.ctaText}
-                      </p>
-                    </div>
-                  )}
+                  {/* Lead Capture Form for Gate-Output */}
+                  {showLeadForm && magnet.gatingStrategy?.type === "gate-output" && (() => {
+                    const selectedForm = magnet.leadForms?.find(form => form.id === magnet.gatingStrategy!.leadFormId);
+                    
+                    if (!selectedForm) {
+                      return (
+                        <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                          <p className="text-red-800 dark:text-red-200 text-sm">
+                            Lead capture form not configured. Please contact the administrator.
+                          </p>
+                        </div>
+                      );
+                    }
+                    
+                    return (
+                      <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                        <h3 className="text-lg font-semibold mb-4" style={{ color: styling.textColor }}>
+                          Please provide your information to download
+                        </h3>
+                        
+                        <form onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (isFormValid()) {
+                            try {
+                              console.log("🔍 Document form submission - saving lead directly to database");
+                              
+                              // Save lead directly to database for documents
+                              const response = await fetch("/api/leads", {
+                                method: "POST",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                },
+                                body: JSON.stringify({
+                                  magnetId: magnet.id || 'standalone-document',
+                                  userId: magnet.userId || null,
+                                  data: {
+                                    inputs: formValues,
+                                    contactInfo: formValues,
+                                    formId: selectedForm.id,
+                                    formName: selectedForm.name,
+                                    questionAnswers: [{
+                                      question: 'Document Access',
+                                      answer: 'User requested document download',
+                                      questionType: 'text',
+                                      options: []
+                                    }],
+                                    magnetType: magnet.type,
+                                    magnetTitle: magnet.title,
+                                    rawInputs: formValues,
+                                    formType: "document_download",
+                                    timestamp: new Date().toISOString()
+                                  }
+                                })
+                              });
+                              
+                              if (!response.ok) {
+                                let errorData: any = {};
+                                try {
+                                  errorData = await response.json();
+                                } catch (parseError) {
+                                  console.error('Failed to parse error response:', parseError);
+                                  errorData = { error: 'Failed to parse error response' };
+                                }
+                                throw new Error(`Failed to save lead: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+                              }
+                              
+                              console.log("✅ Document lead saved successfully to database");
+                              
+                              // Download document
+                              if (docData?.file?.data) {
+                                const link = document.createElement('a');
+                                link.href = docData.file.data;
+                                link.download = docData.file.name || 'document';
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                              }
+                              
+                              // Reset form and hide
+                              setShowLeadForm(false);
+                              setFormValues({});
+                              setFormErrors({});
+                              
+                              // No success notification needed - lead is saved silently
+                              
+                            } catch (error) {
+                              console.error("❌ Error in document magnet form submission:", error);
+                              showNotification('error', '❌ Error saving lead data. Please try again.');
+                            }
+                          }
+                        }}>
+                          <div className="space-y-4">
+                            {selectedForm.fields.map((field) => (
+                              <div key={field.id}>
+                                <label className="block text-sm font-medium mb-2" style={{ color: styling.textColor }}>
+                                  {field.label} {field.required && <span className="text-red-500">*</span>}
+                                </label>
+                                <input
+                                  type={field.type === 'email' ? 'email' : 'text'}
+                                  value={formValues[field.id] || ''}
+                                  onChange={(e) => handleInputChange(field.id, e.target.value)}
+                                  className={`w-full px-3 py-2 border rounded-lg transition-colors duration-200 ${
+                                    formErrors[field.id] 
+                                      ? 'border-red-300 focus:border-red-500 focus:ring-red-200' 
+                                      : 'border-gray-300 focus:border-blue-500 focus:ring-blue-200'
+                                  }`}
+                                  style={{
+                                    backgroundColor: styling.backgroundColor || '#ffffff',
+                                    color: styling.textColor || '#111827'
+                                  }}
+                                  required={field.required}
+                                />
+                                {formErrors[field.id] && (
+                                  <p className="text-red-500 text-xs mt-1">{formErrors[field.id]}</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          
+                          <div className="flex gap-3 mt-6">
+                            <button
+                              type="submit"
+                              disabled={!isFormValid()}
+                              className="px-6 py-2 font-semibold rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                              style={{
+                                backgroundColor: isFormValid() ? (styling.primaryColor || '#2563eb') : '#9ca3af',
+                                color: styling.buttonTextColor || '#ffffff'
+                              }}
+                            >
+                              OK
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowLeadForm(false);
+                                setFormValues({});
+                                setFormErrors({});
+                              }}
+                              className="px-6 py-2 font-semibold rounded-lg border transition-colors duration-200"
+                              style={{
+                                borderColor: styling.borderColor || '#d1d5db',
+                                color: styling.textColor || '#111827'
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 // Fallback when no document data is found
@@ -1891,296 +2205,293 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 <p className="text-sm">No fields configured yet. Use the Customize panel to add content.</p>
               </div>
             )
-          )}
+            )}
           </div>
         </div>
 
         {/* Right Panel - Results */}
         {magnet.type !== "document" && (
-          <div className="space-y-6">
-            {/* Gate Output - Show lead form even when result is null */}
-            {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && isGated ? (
-              <div 
-                className="rounded-2xl p-8 text-white shadow-theme-xs relative"
-                style={{
-                  backgroundColor: styling.resultBackgroundColor,
-                  borderRadius: `${styling.borderRadius}px`
-                }}
-              >
-                <div className="text-center">
-                  <div className="text-6xl mb-4">🔒</div>
-                  <h3 className="text-2xl font-bold mb-2">
-                    Unlock Your Results
-                  </h3>
-                  <p className="text-sm opacity-90 mb-6">
-                    Enter your information to see your personalized results.
-                  </p>
-                  
-                  {getSelectedLeadForm() ? (
-                    <form onSubmit={handleLeadFormSubmit} className="space-y-4 max-w-md mx-auto">
-                      {getSelectedLeadForm()!.fields.map((field) => (
-                        <div key={field.id}>
-                          <label className="block text-sm font-medium mb-1">
-                            {field.label}
-                            {field.required && <span className="text-red-500 ml-1">*</span>}
-                          </label>
-                          <input
-                            type={field.type}
-                            value={leadFormData[field.id] || ""}
-                            onChange={(e) => setLeadFormData({
-                              ...leadFormData,
-                              [field.id]: e.target.value
-                            })}
-                            placeholder={field.placeholder}
-                            required={field.required}
-                            className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
-                            style={{
-                              borderColor: styling.primaryColor,
-                              backgroundColor: styling.backgroundColor,
-                              color: styling.textColor
-                            }}
-                          />
-                        </div>
-                      ))}
-                      <button
-                        type="submit"
-                        className="w-full px-6 py-3 font-semibold rounded-lg transition-all duration-200 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95 mb-4 mt-2"
-                        style={{ 
-                          backgroundColor: "rgb(31, 41, 55)",
-                          border: 'none',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        🔓 Unlock Results
-                      </button>
-                    </form>
-                  ) : (
-                    <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-                      <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                        Lead capture form not configured. Please contact the administrator.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div 
-                className="rounded-2xl p-8 text-white shadow-theme-xs relative"
-                style={{
-                  backgroundColor: styling.resultBackgroundColor,
-                  borderRadius: `${styling.borderRadius}px`
-                }}
-              >
-                {/* Result Section or Success Message */}
-                {successMessage ? (
-                  /* Show success message when lead is saved */
-                  <div className="text-center mb-6 mt-6">
-                    <div className="text-6xl mb-4">🎉</div>
-                    <h3 className="text-2xl font-bold mb-2 text-white">
-                      Success!
-                    </h3>
-                    <p className="text-sm opacity-90 text-white mb-4">
-                      {successMessage}
+        <div className="space-y-6">
+          {/* Gate Output - Show lead form even when result is null */}
+          {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && isGated ? (
+            <div 
+              className="rounded-2xl p-8 text-white shadow-theme-xs relative"
+              style={{
+                backgroundColor: styling.resultBackgroundColor,
+                borderRadius: `${styling.borderRadius}px`
+              }}
+            >
+              <div className="text-center">
+                <div className="text-6xl mb-4">🔒</div>
+                <h3 className="text-2xl font-bold mb-2">
+                  Unlock Your Results
+                </h3>
+                <p className="text-sm opacity-90 mb-6">
+                  Enter your information to see your personalized results.
+                </p>
+                
+                {getSelectedLeadForm() ? (
+                  <form onSubmit={handleLeadFormSubmit} className="space-y-4 max-w-md mx-auto">
+                    {getSelectedLeadForm()!.fields.map((field) => (
+                      <div key={field.id}>
+                        <label className="block text-sm font-medium mb-1">
+                          {field.label}
+                          {field.required && <span className="text-red-500 ml-1">*</span>}
+                        </label>
+                        <input
+                          type={field.type}
+                          value={leadFormData[field.id] || ""}
+                          onChange={(e) => setLeadFormData({
+                            ...leadFormData,
+                            [field.id]: e.target.value
+                          })}
+                          placeholder={field.placeholder}
+                          required={field.required}
+                          className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-opacity-50 outline-none transition-all"
+                          style={{
+                            borderColor: styling.primaryColor,
+                            backgroundColor: styling.backgroundColor,
+                            color: styling.textColor
+                          }}
+                        />
+                      </div>
+                    ))}
+                    <button
+                      type="submit"
+                      className="w-full px-6 py-3 font-semibold rounded-lg transition-all duration-200 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95 mb-4 mt-2"
+                      style={{ 
+                        backgroundColor: "rgb(31, 41, 55)",
+                        border: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🔓 Unlock Results
+                    </button>
+                  </form>
+                ) : (
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+                    <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                      Lead capture form not configured. Please contact the administrator.
                     </p>
                   </div>
-                ) : (result !== null && result !== 0) && (magnet.gatingStrategy?.type !== "gate-output" || magnet.type === "calculator") ? (
-                  /* Show full results when unlocked or no gating, or for calculator magnets even with gate-output */
-                  <div className="text-center mb-6 mt-6">
-                    <h3 className="text-2xl font-bold mb-2">
-                      {magnet.type === "calculator" ? "Total Result" : 
-                       magnet.type === "quiz" ? "Your Score" :
-                       magnet.type === "checklist" ? "Progress Summary" :
-                       magnet.type === "assessment" ? "Assessment Result" :
-                       magnet.type === "document" ? "Document Generated" :
-                       "Your Result"}
-                    </h3>
-                    <div className="text-4xl font-bold mb-2">
-                      {typeof result === 'number' ? result.toFixed(2) : result}
-                      {magnet.logic[0]?.resultUnit && magnet.type === "calculator" && (
-                        <span className="text-2xl font-normal ml-2 opacity-90">
-                          {magnet.logic[0].resultUnit}
-                        </span>
-                      )}
-                    </div>
-                    {magnet.logic[0]?.resultDescription && (
-                      <p className="text-sm opacity-90">
-                        {magnet.logic[0].resultDescription}
-                      </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div 
+              className="rounded-2xl p-8 text-white shadow-theme-xs relative"
+              style={{
+                backgroundColor: styling.resultBackgroundColor,
+                borderRadius: `${styling.borderRadius}px`
+              }}
+            >
+              {/* Result Section or Success Message */}
+              {successMessage ? (
+                /* Show success message when lead is saved */
+                <div className="text-center mb-6 mt-6">
+                  <div className="text-6xl mb-4">🎉</div>
+                  <h3 className="text-2xl font-bold mb-2 text-white">
+                    Success!
+                  </h3>
+                  <p className="text-sm opacity-90 text-white mb-4">
+                    {successMessage}
+                  </p>
+                </div>
+              ) : (result !== null && result !== 0) && (magnet.gatingStrategy?.type !== "gate-output" || magnet.type === "calculator") ? (
+                /* Show full results when unlocked or no gating, or for calculator magnets even with gate-output */
+                <div className="text-center mb-6 mt-6">
+                  <h3 className="text-2xl font-bold mb-2">
+                    {magnet.type === "calculator" ? "Total Result" : 
+                     magnet.type === "quiz" ? "Your Score" :
+                     magnet.type === "checklist" ? "Progress Summary" :
+                     magnet.type === "assessment" ? "Assessment Result" :
+                     magnet.type === "document" ? "Document Generated" :
+                     "Your Result"}
+                  </h3>
+                  <div className="text-4xl font-bold mb-2">
+                    {typeof result === 'number' ? result.toFixed(2) : result}
+                    {magnet.logic[0]?.resultUnit && magnet.type === "calculator" && (
+                      <span className="text-2xl font-normal ml-2 opacity-90">
+                        {magnet.logic[0].resultUnit}
+                      </span>
                     )}
                   </div>
-                ) : (
-                  // Show success message for gate-output magnets (except calculators), otherwise show placeholder
-                  successMessage && magnet.gatingStrategy?.type === "gate-output" && magnet.type !== "calculator" ? (
-                    <div className="text-center mb-6">
-                      <div className="text-6xl mb-4">🎯</div>
-                      <h3 className="text-xl font-semibold mb-2 text-white">
-                        Perfect! Your information has been captured.
-                      </h3>
-                      <p className="text-sm opacity-90 text-white">
-                        Our team will analyze your inputs and reach out with personalized insights within 24 hours.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="text-center mb-6">
-                      <div className="text-6xl mb-4">
-                        {magnet.type === "calculator" ? "🧮" :
-                         magnet.type === "quiz" ? "❓" :
-                         magnet.type === "checklist" ? "✅" :
-                         magnet.type === "assessment" ? "📊" :
-                         magnet.type === "document" ? "📄" :
-                         "⚡"}
-                      </div>
-                      <h3 className="text-xl font-semibold mb-2">
-                        {magnet.type === "calculator" ? "Ready to Calculate" :
-                         magnet.type === "quiz" ? "Ready to Take Quiz" :
-                         magnet.type === "checklist" ? "Ready to Start Checklist" :
-                         magnet.type === "assessment" ? "Ready for Assessment" :
-                         magnet.type === "document" ? "Ready to Generate Document" :
-                         "Ready to Get Started"}
-                      </h3>
-                      <p className="text-sm opacity-90">
-                        Fill in the details on the left to see your results here automatically.
-                      </p>
-                    </div>
-                  )
-                )}
-
-                {/* Input Summary - Show whenever there are values */}
-                {Object.keys(values).length > 0 && (
-                  <div className="mb-6">
-                    <h4 className="text-lg font-semibold mb-4 text-white">Your Inputs</h4>
-                    {Object.entries(values).map(([key, value]) => {
-                      const field = magnet.fields?.find(f => f.id === key);
-                      if (field && typeof value === 'number' && value > 0) {
-                        return (
-                          <div key={key} className="flex justify-between items-center py-2">
-                            <span className="text-sm opacity-75 text-white">{field.label}</span>
-                            <span className="text-sm opacity-90 text-white">
-                              {value}{field.unit && ` ${field.unit}`}
-                            </span>
-                          </div>
-                        );
-                      }
-                      if (field && Array.isArray(value) && value.length > 0) {
-                        return (
-                          <div key={key} className="flex justify-between items-center py-1">
-                            <span className="text-sm opacity-75 text-white">{field.label}</span>
-                            <span className="text-sm opacity-90 text-white">
-                              {value.length} selected
-                            </span>
-                          </div>
-                        );
-                      }
-                      if (field && typeof value === 'string' && value.trim() !== '') {
-                        return (
-                          <div key={key} className="flex justify-between items-center py-1">
-                            <span className="text-sm opacity-75 text-white">{field.label}</span>
-                            <span className="text-sm opacity-90 text-white">
-                              {value}
-                            </span>
-                          </div>
-                        );
-                      }
-                      if (field && field.type === 'file' && value && typeof value === 'object' && value.name) {
-                        return (
-                          <div key={key} className="flex justify-between items-center py-1">
-                            <span className="text-sm opacity-75 text-white">{field.label}</span>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm opacity-90 text-white">
-                                📄 {value.name}
-                              </span>
-                              <span className="text-xs opacity-75 text-white">
-                                ({(value.size / 1024 / 1024).toFixed(2)} MB)
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    })}
-                  </div>
-                )}
-
-                {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets or calculators */}
-                {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && magnet.type !== "calculator" && (
-                  <div className="text-center">
-                    {/* Non-calculator - Show continue button for lead generation */}
-                    <h4 className="text-lg font-semibold mb-2 text-white">
-                      {magnet.type === "quiz" ? "Quiz Complete!" :
-                       magnet.type === "checklist" ? "Checklist Progress Saved!" :
-                       magnet.type === "assessment" ? "Assessment Complete!" :
-                       "Ready to Continue!"}
-                    </h4>
-                    <p className="text-sm opacity-90 mb-4 text-white">
-                      {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
-                       magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
-                       magnet.type === "assessment" ? "We'll evaluate your assessment and provide recommendations." :
-                       "We'll process your information and get back to you."}
+                  {magnet.logic[0]?.resultDescription && (
+                    <p className="text-sm opacity-90">
+                      {magnet.logic[0].resultDescription}
                     </p>
-                    
-                    {/* Progress indicator */}
-                    {(() => {
-                      // For document magnets, only count file fields
-                      const fieldsToCount = magnet.fields;
-                      
-                      const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
-                        ? ((magnet as any).questions || fieldsToCount || []).length
-                        : (fieldsToCount || []).length;
-                      
-                      const answeredQuestions = Object.keys(values).filter(key => {
-                        const value = values[key];
-                        if (Array.isArray(value)) return value.length > 0;
-                        return value !== undefined && value !== null && value !== '' && value !== 0;
-                      }).length;
-                      
-                      const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
-                      
+                  )}
+                </div>
+              ) : (
+                // Show success message for gate-output magnets (except calculators), otherwise show placeholder
+                successMessage && magnet.gatingStrategy?.type === "gate-output" && magnet.type !== "calculator" ? (
+                  <div className="text-center mb-6">
+                    <div className="text-6xl mb-4">🎯</div>
+                    <h3 className="text-xl font-semibold mb-2 text-white">
+                      Perfect! Your information has been captured.
+                    </h3>
+                    <p className="text-sm opacity-90 text-white">
+                      Our team will analyze your inputs and reach out with personalized insights within 24 hours.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center mb-6">
+                    <div className="text-6xl mb-4">
+                      {magnet.type === "calculator" ? "🧮" :
+                       magnet.type === "quiz" ? "❓" :
+                       magnet.type === "checklist" ? "✅" :
+                       magnet.type === "assessment" ? "📊" :
+                       magnet.type === "document" ? "📄" :
+                       "⚡"}
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2">
+                      {magnet.type === "calculator" ? "Ready to Calculate" :
+                       magnet.type === "quiz" ? "Ready to Take Quiz" :
+                       magnet.type === "checklist" ? "Ready to Start Checklist" :
+                       magnet.type === "assessment" ? "Ready for Assessment" :
+                       magnet.type === "document" ? "Ready to Generate Document" :
+                       "Ready to Get Started"}
+                    </h3>
+                    <p className="text-sm opacity-90">
+                      Fill in the details on the left to see your results here automatically.
+                    </p>
+                  </div>
+                )
+              )}
+
+              {/* Input Summary - Show whenever there are values */}
+              {Object.keys(values).length > 0 && (
+                <div className="mb-6">
+                  <h4 className="text-lg font-semibold mb-4 text-white">Your Inputs</h4>
+                  {Object.entries(values).map(([key, value]) => {
+                    const field = magnet.fields?.find(f => f.id === key);
+                    if (field && typeof value === 'number' && value > 0) {
                       return (
-                        <div className="mb-4">
-                          <div className="flex justify-between items-center mb-2">
-                            <span className="text-sm text-white opacity-75">
-                              Progress: {answeredQuestions}/{totalQuestions} questions
-                            </span>
-                            <span className="text-sm text-white opacity-75">{progress}%</span>
-                          </div>
-                          <div className="w-full bg-gray-700 rounded-full h-2">
-                            <div 
-                              className="bg-green-500 h-2 rounded-full transition-all duration-300" 
-                              style={{ width: `${progress}%` }}
-                            ></div>
-                          </div>
-                          {progress < 100 && (
-                            <p className="text-xs text-yellow-300 mt-2 opacity-90">
-                              ⚠️ Complete all questions to proceed
-                            </p>
-                          )}
+                        <div key={key} className="flex justify-between items-center py-2">
+                          <span className="text-sm opacity-75 text-white">{field.label}</span>
+                          <span className="text-sm opacity-90 text-white">
+                            {value}{field.unit && ` ${field.unit}`}
+                          </span>
                         </div>
                       );
-                    })()}
+                    }
+                    if (field && Array.isArray(value) && value.length > 0) {
+                      return (
+                        <div key={key} className="flex justify-between items-center py-1">
+                          <span className="text-sm opacity-75 text-white">{field.label}</span>
+                          <span className="text-sm opacity-90 text-white">
+                            {value.length} selected
+                          </span>
+                        </div>
+                      );
+                    }
+                    if (field && typeof value === 'string' && value.trim() !== '') {
+                      return (
+                        <div key={key} className="flex justify-between items-center py-1">
+                          <span className="text-sm opacity-75 text-white">{field.label}</span>
+                          <span className="text-sm opacity-90 text-white">
+                            {value}
+                          </span>
+                        </div>
+                      );
+                    }
+                    if (field && field.type === 'file' && value && typeof value === 'object' && value.name) {
+                      return (
+                        <div key={key} className="flex justify-between items-center py-1">
+                          <span className="text-sm opacity-75 text-white">{field.label}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm opacity-90 text-white">
+                              📄 {value.name}
+                            </span>
+                            <span className="text-xs opacity-75 text-white">
+                              ({(value.size / 1024 / 1024).toFixed(2)} MB)
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })}
+                </div>
+              )}
+
+                            {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets or calculators */}
+              {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && magnet.type !== "calculator" && (
+                <div className="text-center">
+                  {/* Quiz/Assessment/Checklist - Show continue button for lead generation */}
+                  <h4 className="text-lg font-semibold mb-2 text-white">
+                    {magnet.type === "quiz" ? "Quiz Complete!" :
+                     magnet.type === "checklist" ? "Checklist Progress Saved!" :
+                     "Assessment Complete!"}
+                  </h4>
+                  <p className="text-sm opacity-90 mb-4 text-white">
+                    {magnet.type === "quiz" ? "We'll analyze your responses and provide personalized insights." :
+                     magnet.type === "checklist" ? "We'll review your selections and send you a detailed analysis." :
+                     "We'll evaluate your assessment and provide recommendations."}
+                  </p>
+                  
+                  {/* Progress indicator */}
+                  {(() => {
+                    const fieldsToCount = magnet.fields;
                     
-                    <button 
-                      onClick={handleContinue}
-                      disabled={isContinuing}
-                      className={`font-medium py-3 px-6 rounded-lg transition-all ${
-                        isContinuing 
-                          ? 'bg-gray-400 cursor-not-allowed' 
-                          : 'bg-black hover:bg-gray-800'
-                      } text-white`}
-                    >
-                      {isContinuing ? (
-                        <>
-                          <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                          Processing...
-                        </>
-                      ) : (
-                        'Continue'
-                      )}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                    const totalQuestions = magnet.type === "quiz" || magnet.type === "assessment" 
+                      ? ((magnet as any).questions || fieldsToCount || []).length
+                      : (fieldsToCount || []).length;
+                    
+                    const answeredQuestions = Object.keys(values).filter(key => {
+                      const value = values[key];
+                      if (Array.isArray(value)) return value.length > 0;
+                      return value !== undefined && value !== null && value !== '' && value !== 0;
+                    }).length;
+                    
+                    const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+                    
+                    return (
+                      <div className="mb-4">
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm text-white opacity-75">
+                              Progress: {answeredQuestions}/{totalQuestions} questions
+                          </span>
+                          <span className="text-sm text-white opacity-75">{progress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-700 rounded-full h-2">
+                          <div 
+                            className="bg-green-500 h-2 rounded-full transition-all duration-300" 
+                            style={{ width: `${progress}%` }}
+                          ></div>
+                        </div>
+                        {progress < 100 && (
+                          <p className="text-xs text-yellow-300 mt-2 opacity-90">
+                              ⚠️ Complete all questions to proceed
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  
+                  <button 
+                    onClick={handleContinue}
+                    disabled={isContinuing}
+                    className={`font-medium py-3 px-6 rounded-lg transition-all ${
+                      isContinuing 
+                        ? 'bg-gray-400 cursor-not-allowed' 
+                        : 'bg-black hover:bg-gray-800'
+                    } text-white`}
+                  >
+                    {isContinuing ? (
+                      <>
+                        <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Processing...
+                      </>
+                    ) : (
+                      'Continue'
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         )}
       </div>
 

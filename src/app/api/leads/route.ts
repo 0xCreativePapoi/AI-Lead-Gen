@@ -56,9 +56,9 @@ export async function POST(request: Request) {
       });
     }
     
-    // For template leads or standalone magnets, create a temporary magnet record to save the lead
-    if (magnetId.startsWith('template-') || magnetId.includes('_') || magnetId === 'unknown_magnet' || magnetId.startsWith('standalone-') || !magnetId.includes('-')) {
-      console.log("Template/Standalone lead - creating temporary magnet record");
+    // For template leads only, create a temporary magnet record to save the lead
+    if (magnetId.startsWith('template-') || magnetId === 'unknown_magnet') {
+      console.log("Template lead - creating temporary magnet record");
       
       // Find the template to get its UUID
       let template = await prisma.template.findFirst({
@@ -145,7 +145,7 @@ export async function POST(request: Request) {
       } else {
         console.log("Template not found or couldn't create temporary magnet - logging lead without saving");
         
-        // For standalone magnets without templates, we can still return success
+        // For template magnets without templates, we can still return success
         // The lead data was received and processed, even if not saved to database
         return NextResponse.json({ 
           message: "Lead captured successfully (no database record)",
@@ -165,6 +165,8 @@ export async function POST(request: Request) {
     // Check if magnet exists
     console.log("Looking for magnet with ID:", magnetId);
     console.log("Magnet ID type:", typeof magnetId);
+    console.log("Magnet ID value:", magnetId);
+    console.log("Is this a standalone magnet?", !magnetId.startsWith('template-') && magnetId !== 'unknown_magnet');
     
     let magnet = null;
     try {
@@ -172,6 +174,14 @@ export async function POST(request: Request) {
         where: { id: magnetId }
       });
       console.log("Magnet found:", magnet ? "YES" : "NO");
+      if (magnet) {
+        console.log("Magnet details:", {
+          id: magnet.id,
+          name: magnet.name,
+          published: magnet.published,
+          userId: magnet.userId
+        });
+      }
     } catch (dbError) {
       console.error("Database error when looking for magnet:", dbError);
       return NextResponse.json({ error: "Database connection error" }, { 
