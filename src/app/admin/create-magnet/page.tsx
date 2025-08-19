@@ -708,50 +708,51 @@ export default function CreateMagnetPage() {
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Upload Document *
                     </label>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            const base64Data = reader.result as string;
-                            setUploadedDocument({
-                              name: file.name,
-                              size: file.size,
-                              type: file.type,
-                              data: base64Data
-                            });
-                          };
-                          reader.readAsDataURL(file);
-                        }
-                      }}
-                      className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand-500 file:text-white hover:file:bg-brand-600 cursor-pointer"
-                      required
-                    />
-                    
-                    {/* File Preview */}
-                    {uploadedDocument && (
-                      <div className="mt-3 flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                        <span className="text-green-600 dark:text-green-400">✅</span>
-                        <div className="flex-1">
-                          <div className="font-medium text-green-800 dark:text-green-200 text-sm">
-                            {uploadedDocument.name}
-                          </div>
-                          <div className="text-green-600 dark:text-green-400 text-xs">
-                            {(uploadedDocument.size / 1024 / 1024).toFixed(2)} MB
-                          </div>
+                    <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">
+                          <input
+                            type="file"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                // Check file size (50MB = 50 * 1024 * 1024 bytes)
+                                const maxSize = 50 * 1024 * 1024; // 50MB
+                                if (file.size > maxSize) {
+                                  alert(`File size too large. Maximum allowed size is 50MB. Current file size: ${(file.size / 1024 / 1024).toFixed(2)}MB`);
+                                  return;
+                                }
+                                
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  const base64Data = reader.result as string;
+                                  setUploadedDocument({
+                                    name: file.name,
+                                    size: file.size,
+                                    type: file.type,
+                                    data: base64Data
+                                  });
+                                };
+                                reader.readAsDataURL(file);
+                              }
+                            }}
+                            className="hidden"
+                            id="document-file-upload"
+                            accept=".pdf,.doc,.docx,.txt,.rtf"
+                          />
+                          <label htmlFor="document-file-upload" className="cursor-pointer">
+                            <div className="text-gray-600 dark:text-gray-400 mb-2">
+                              <span className="text-2xl">📎</span>
+                            </div>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              {uploadedDocument?.name 
+                                ? `Uploaded: ${uploadedDocument.name}`
+                                : "Click to upload document"
+                              }
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                              PDF, DOC, DOCX, TXT, RTF (Max 50MB)
+                            </p>
+                          </label>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setUploadedDocument(null)}
-                          className="text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    )}
                   </div>
 
                   {/* Create Document Magnet Button */}

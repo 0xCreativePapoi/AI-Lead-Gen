@@ -80,6 +80,8 @@ interface MagnetStyling {
   showLogo: boolean;
   logoUrl?: string;
   theme: string;
+  borderColor?: string;
+  buttonTextColor?: string;
 }
 
 interface MagnetRendererProps {
@@ -1423,9 +1425,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         )}
         
         <div 
-          className="rounded-2xl p-8 shadow-theme-xs"
+          className={`rounded-2xl shadow-theme-xs p-8 transition-colors duration-200 ${magnet.type === "document" ? "max-w-4xl mx-auto" : ""}`}
           style={{
-            backgroundColor: styling.backgroundColor,
+            backgroundColor: styling.backgroundColor || '#ffffff',
+            color: styling.textColor || '#111827',
             borderRadius: `${styling.borderRadius}px`,
             fontFamily: styling.fontFamily
           }}
@@ -1549,11 +1552,9 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         >
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold mb-2" style={{ color: styling.textColor }}>
-              {magnet.title}
+              Document
             </h1>
-            <p className="text-sm opacity-70" style={{ color: styling.textColor }}>
-              {magnet.description}
-            </p>
+           
           </div>
 
           <div className="space-y-6">
@@ -1575,13 +1576,20 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               return docData ? (
                 <div className="text-center space-y-6">
                   {/* Document Preview */}
-                  <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                  <div 
+                    className="p-6 rounded-lg border-2 border-dashed transition-colors duration-200"
+                    style={{
+                      backgroundColor: styling.backgroundColor || '#f9fafb',
+                      borderColor: styling.borderColor || '#d1d5db',
+                      color: styling.textColor || '#111827'
+                    }}
+                  >
                     <div className="text-4xl mb-4">📄</div>
                     <h3 className="text-xl font-semibold mb-2" style={{ color: styling.textColor }}>
-                      {docData.title || 'Document Title'}
+                      {magnet.title || 'Document Title'}
                     </h3>
                     <p className="text-sm opacity-70 mb-4" style={{ color: styling.textColor }}>
-                      {docData.summary || 'Document description will appear here'}
+                      {magnet.description || 'Document description will appear here'}
                     </p>
                     <div className="flex items-center justify-center gap-2 text-xs opacity-60 mb-4" style={{ color: styling.textColor }}>
                       <span>📎 {docData.file?.name || 'Document'}</span>
@@ -1602,8 +1610,11 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                           document.body.removeChild(link);
                         }
                       }}
-                      className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95"
-                      style={{ backgroundColor: styling.primaryColor }}
+                      className="px-6 py-3 font-semibold rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95"
+                      style={{ 
+                        backgroundColor: styling.primaryColor || '#2563eb',
+                        color: styling.buttonTextColor || '#ffffff'
+                      }}
                     >
                       📥 Download Document
                     </button>
@@ -1611,8 +1622,15 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   
                   {/* Gating Message - Only show if there's gating */}
                   {magnet.gatingStrategy?.type !== "no-gate" && magnet.gatingStrategy?.ctaText && (
-                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                      <p className="text-blue-800 dark:text-blue-200 text-sm">
+                    <div 
+                      className="p-4 rounded-lg border transition-colors duration-200"
+                      style={{
+                        backgroundColor: styling.secondaryColor ? `${styling.secondaryColor}20` : '#dbeafe',
+                        borderColor: styling.borderColor || '#bfdbfe',
+                        color: styling.textColor || '#1e40af'
+                      }}
+                    >
+                      <p className="text-sm">
                         {magnet.gatingStrategy.ctaText}
                       </p>
                     </div>
@@ -1621,15 +1639,22 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               ) : (
                 // Fallback when no document data is found
                 <div className="text-center space-y-6">
-                  <div className="p-6 bg-red-50 dark:bg-red-900/20 rounded-lg border-2 border-dashed border-red-300 dark:border-red-600">
+                  <div 
+                    className="p-6 rounded-lg border-2 border-dashed transition-colors duration-200"
+                    style={{
+                      backgroundColor: styling.backgroundColor ? `${styling.backgroundColor}20` : '#fef2f2',
+                      borderColor: styling.borderColor || '#fecaca',
+                      color: styling.textColor || '#dc2626'
+                    }}
+                  >
                     <div className="text-4xl mb-4">⚠️</div>
-                    <h3 className="text-xl font-semibold mb-2 text-red-800 dark:text-red-200">
+                    <h3 className="text-xl font-semibold mb-2">
                       Document Data Not Found
                     </h3>
-                    <p className="text-sm text-red-600 dark:text-red-400 mb-4">
+                    <p className="text-sm mb-4 opacity-80">
                       This document magnet was created but the document data is missing. Please contact the administrator.
                     </p>
-                    <div className="text-xs text-red-500 dark:text-red-400">
+                    <div className="text-xs opacity-60">
                       <p>Debug Info:</p>
                       <p>Magnet Type: {magnet.type}</p>
                       <p>Has documentData: {!!magnet.documentData}</p>

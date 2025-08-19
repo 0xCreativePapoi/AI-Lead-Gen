@@ -20,6 +20,16 @@ interface MagnetConfig {
   fields: any[];
   logic: any[];
   styling: any;
+  documentData?: {
+    title: string;
+    summary: string;
+    file: {
+      name: string;
+      size: number;
+      type: string;
+      data: string;
+    };
+  };
 }
 
 interface UserMagnet {
@@ -557,82 +567,197 @@ export default function UserMagnetCustomizationPage() {
                     Build
                   </h2>
                   
-                  {/* AI Generator Card */}
-                  <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
-                    <div className="flex items-center gap-3 mb-3">
-                      <span className="text-2xl">✨</span>
-                      <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
-                          {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
-                           customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
-                           customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
-                           customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
-                           customizedMagnet?.type === "document" ? "AI Document Generator" :
-                           "AI Magnet Generator"}
-                        </h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">
-                          Describe your changes in plain language
-                        </p>
+                  {/* AI Generator Card - Hidden for Document Magnets */}
+                  {customizedMagnet?.type !== "document" && (
+                    <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="text-2xl">✨</span>
+                        <div>
+                          <h3 className="font-semibold text-gray-900 dark:text-white">
+                            {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
+                             customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
+                             customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
+                             customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
+                             "AI Magnet Generator"}
+                          </h3>
+                          <p className="text-sm text-gray-600 dark:text-gray-300">
+                            Describe your changes in plain language
+                          </p>
+                        </div>
+                      </div>
+                      <textarea
+                        placeholder={customizedMagnet?.type === "calculator" 
+                          ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
+                          : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
+                          ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
+                          : customizedMagnet?.type === "checklist"
+                          ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
+                          : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
+                        }
+                        className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                        value={aiPrompt}
+                        onChange={(e) => setAiPrompt(e.target.value)}
+                      />
+                      <Button
+                        variant="primary"
+                        onClick={handleAIGeneration}
+                        disabled={aiGenerating}
+                        className="w-full mt-3 flex items-center justify-center gap-2"
+                      >
+                        {aiGenerating ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            Generating...
+                          </>
+                        ) : (
+                          <>
+                            ✨
+                            Generate with AI
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* Document Editor - Only for Document Magnets */}
+                  {customizedMagnet?.type === "document" && (
+                    <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="text-2xl">📄</span>
+                        <div>
+                          <h3 className="font-semibold text-gray-900 dark:text-white">
+                            Document Editor
+                          </h3>
+                          <p className="text-sm text-gray-600 dark:text-gray-300">
+                            Update your document file, title, and summary
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {/* Document Title */}
+                      <div className="mb-4">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Document Title
+                        </label>
+                        <input
+                          type="text"
+                          value={customizedMagnet?.title || ""}
+                          onChange={(e) => {
+                            if (!customizedMagnet) return;
+                            setCustomizedMagnet({
+                              ...customizedMagnet,
+                              title: e.target.value
+                            });
+                          }}
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+                          placeholder="Enter document title"
+                        />
+                      </div>
+
+                      {/* Document Summary */}
+                      <div className="mb-4">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Document Summary
+                        </label>
+                        <textarea
+                          value={customizedMagnet?.description || ""}
+                          onChange={(e) => {
+                            if (!customizedMagnet) return;
+                            setCustomizedMagnet({
+                              ...customizedMagnet,
+                              description: e.target.value
+                            });
+                          }}
+                          className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                          placeholder="Enter document description"
+                        />
+                      </div>
+
+                      {/* Document File Upload */}
+                      <div className="mb-4">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Document File
+                        </label>
+                        <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">
+                          <input
+                            type="file"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file && customizedMagnet) {
+                                // Check file size (50MB = 50 * 1024 * 1024 bytes)
+                                const maxSize = 50 * 1024 * 1024; // 50MB
+                                if (file.size > maxSize) {
+                                  alert(`File size too large. Maximum allowed size is 50MB. Current file size: ${(file.size / 1024 / 1024).toFixed(2)}MB`);
+                                  return;
+                                }
+                                
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  const base64Data = reader.result as string;
+                                  setCustomizedMagnet({
+                                    ...customizedMagnet,
+                                    documentData: {
+                                      title: customizedMagnet.title || file.name,
+                                      summary: customizedMagnet.description || "",
+                                      file: {
+                                        name: file.name,
+                                        size: file.size,
+                                        type: file.type,
+                                        data: base64Data
+                                      }
+                                    }
+                                  } as MagnetConfig);
+                                };
+                                reader.readAsDataURL(file);
+                              }
+                            }}
+                            className="hidden"
+                            id="document-file-upload"
+                            accept=".pdf,.doc,.docx,.txt,.rtf"
+                          />
+                          <label htmlFor="document-file-upload" className="cursor-pointer">
+                            <div className="text-gray-600 dark:text-gray-400 mb-2">
+                              <span className="text-2xl">📎</span>
+                            </div>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              {customizedMagnet?.documentData?.file?.name 
+                                ? `Current: ${customizedMagnet.documentData.file.name}`
+                                : "Click to upload new document"
+                              }
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                              PDF, DOC, DOCX, TXT, RTF (Max 50MB)
+                            </p>
+                          </label>
+                        </div>
                       </div>
                     </div>
-                    <textarea
-                      placeholder={customizedMagnet?.type === "calculator" 
-                        ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
-                        : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
-                        ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
-                        : customizedMagnet?.type === "checklist"
-                        ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
-                        : customizedMagnet?.type === "document"
-                        ? "Describe how you want to modify this document magnet... (e.g., 'Change the color to blue, make the font larger, modify the upload requirements')"
-                        : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
-                      }
-                      className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
-                      value={aiPrompt}
-                      onChange={(e) => setAiPrompt(e.target.value)}
-                    />
-                    <Button
-                      variant="primary"
-                      onClick={handleAIGeneration}
-                      disabled={aiGenerating}
-                      className="w-full mt-3 flex items-center justify-center gap-2"
-                    >
-                      {aiGenerating ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          ✨
-                          Generate with AI
-                        </>
-                      )}
-                    </Button>
-                  </div>
+                  )}
 
-                  {/* Sample Prompts Section */}
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                      <span className="text-blue-500">💡</span>
-                      {customizedMagnet?.type === "calculator" ? "CALCULATOR PROMPTS" : 
-                       customizedMagnet?.type === "quiz" ? "QUIZ PROMPTS" :
-                       customizedMagnet?.type === "assessment" ? "ASSESSMENT PROMPTS" :
-                       customizedMagnet?.type === "checklist" ? "CHECKLIST PROMPTS" :
-                       customizedMagnet?.type === "document" ? "DOCUMENT PROMPTS" :
-                       "SAMPLE PROMPTS"}
-                    </h3>
-                    <div className="space-y-2">
-                      {getSamplePrompts().map((prompt: string, index: number) => (
-                        <button
-                          key={index}
-                          onClick={() => handlePromptClick(prompt)}
-                          className="w-full text-left text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2 px-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
+                  {/* Sample Prompts Section - Hidden for Document Magnets */}
+                  {customizedMagnet?.type !== "document" && (
+                    <div className="mb-6">
+                      <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        <span className="text-blue-500">💡</span>
+                        {customizedMagnet?.type === "calculator" ? "CALCULATOR PROMPTS" : 
+                         customizedMagnet?.type === "quiz" ? "QUIZ PROMPTS" :
+                         customizedMagnet?.type === "assessment" ? "ASSESSMENT PROMPTS" :
+                         customizedMagnet?.type === "checklist" ? "CHECKLIST PROMPTS" :
+                         "SAMPLE PROMPTS"}
+                      </h3>
+                      <div className="space-y-2">
+                        {getSamplePrompts().map((prompt: string, index: number) => (
+                          <button
+                            key={index}
+                            onClick={() => handlePromptClick(prompt)}
+                            className="w-full text-left text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2 px-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500 hover:border-transparent"
+                          >
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Color Selection Section */}
                   <div className="mb-6">
@@ -876,11 +1001,6 @@ export default function UserMagnetCustomizationPage() {
           </div>
         </div>
       )}
-
-
-
-
-
       {/* Publish Modal */}
       <PublishModal
         isOpen={showPublishModal}
