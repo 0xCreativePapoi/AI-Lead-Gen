@@ -50,7 +50,12 @@ export default function LandingPage() {
         <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 dark:text-white mb-4">Turn Visitors Into Leads With <span className="text-brand-500">AI-Powered Magnets</span></h1>
         <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">Create quizzes, calculators, polls, and more—instantly, with AI. Capture more leads and grow your business, no coding required.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/signup"><Button variant="primary" size="md">Get Started Free</Button></Link>
+            <SignedIn>
+              <Link href="/templates"><Button variant="primary" size="md">Get Started Free</Button></Link>
+            </SignedIn>
+            <SignedOut>
+              <Link href="/signup"><Button variant="primary" size="md">Get Started Free</Button></Link>
+            </SignedOut>
             <Link href="#templates"><Button variant="outline" size="md">View Templates</Button></Link>
           </div>
         {/* )} */}
