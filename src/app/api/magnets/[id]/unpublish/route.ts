@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
 
-export async function PATCH(
+export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { userId } = await auth();
     
     if (!userId) {
@@ -19,11 +20,9 @@ export async function PATCH(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     
-    const magnetId = params.id;
-    
     // Find the magnet and verify ownership
     const magnet = await prisma.magnet.findUnique({
-      where: { id: magnetId },
+      where: { id: id },
       include: { user: true }
     });
     
@@ -38,7 +37,7 @@ export async function PATCH(
     
     // Unpublish the magnet
     await prisma.magnet.update({
-      where: { id: magnetId },
+      where: { id: id },
       data: {
         published: false,
         publishedAt: null,

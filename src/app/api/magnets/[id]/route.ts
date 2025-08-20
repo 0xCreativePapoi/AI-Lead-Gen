@@ -51,9 +51,10 @@ export async function GET(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { userId } = await auth();
     
     if (!userId) {
@@ -66,7 +67,7 @@ export async function DELETE(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     
-    const magnetId = params.id;
+    const magnetId = id;
     
     // Find the magnet and verify ownership
     const magnet = await prisma.magnet.findUnique({
