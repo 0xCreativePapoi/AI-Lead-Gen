@@ -81,14 +81,6 @@ export async function POST(request: Request) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`;
     
     console.log("Base URL:", baseUrl);
-    console.log("🔍 Magnet details:", {
-      id: magnet.id,
-      name: magnet.name,
-      description: magnet.description,
-      type: (magnet.config as any)?.type,
-      hasMultiStepFormConfig: !!(magnet.config as any)?.multiStepFormConfig
-    });
-    console.log("🔍 Magnet config keys:", Object.keys(magnet.config as any || {}));
     
     // Create a safe slug from the magnet name
     const safeName = magnet.name?.toLowerCase()
@@ -100,15 +92,7 @@ export async function POST(request: Request) {
     
     const magnetSlug = customUrl || (safeName ? `${safeName}-${user.id.slice(0, 8)}` : magnetId);
     
-    console.log("🔍 Generated slug:", magnetSlug);
-    console.log("🔍 Slug details:", {
-      customUrl,
-      magnetName: magnet.name,
-      safeName,
-      userIdSlice: user.id.slice(0, 8),
-      magnetId,
-      finalSlug: magnetSlug
-    });
+    console.log("Generated slug:", magnetSlug);
     
     const publishData = {
       magnetId,
@@ -121,7 +105,7 @@ export async function POST(request: Request) {
     // Generate standalone URL with unique user ID
     if (publishingOption === "standalone" || publishingOption === "both") {
       publishData.standaloneUrl = `${baseUrl}/p/${magnetSlug}`;
-      console.log("🔍 Generated standalone URL:", publishData.standaloneUrl);
+      console.log("Generated standalone URL:", publishData.standaloneUrl);
     }
     
     // Generate embed code with web component instead of iframe
@@ -134,7 +118,7 @@ export async function POST(request: Request) {
     
     // Update magnet as published
     const updatedMagnet = await prisma.magnet.update({
-      where: { id: magnetId },
+      where: { id: magnet.id },
       data: { 
         published: true,
         publishedAt: new Date(),
@@ -161,12 +145,6 @@ export async function POST(request: Request) {
       console.error("Error message:", error.message);
       console.error("Error stack:", error.stack);
     }
-    
-    // Log additional context
-    console.error("Request context:", {
-      userId: await auth().then(auth => auth.userId).catch(() => 'unknown'),
-      body: await request.json().catch(() => 'failed to parse body')
-    });
     
     return NextResponse.json({ 
       error: "Internal server error",
