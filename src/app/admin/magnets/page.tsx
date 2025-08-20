@@ -178,6 +178,7 @@ export default function MagnetsPage() {
               { id: "checklist", label: "Checklists", icon: "✅" },
               { id: "assessment", label: "Assessments", icon: "📊" },
               { id: "document", label: "Documents", icon: "📄" },
+              { id: "multistep-form", label: "Multi-Step Forms", icon: "📋" },  
               
             ].map((filter) => (
               <button

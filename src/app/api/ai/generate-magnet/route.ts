@@ -59,7 +59,7 @@ The response should be a valid JSON object with this structure:
   "id": "unique_id",
   "title": "Magnet Title",
   "description": "Description of what this magnet does",
-          "type": "calculator|quiz|checklist|assessment|document",
+          "type": "calculator|quiz|checklist|assessment|document|multistep-form",
   "fields": [
     {
       "id": "field_1",
@@ -129,6 +129,130 @@ The response should be a valid JSON object with this structure:
     "allowBackNavigation": true,
     "resultDisplayStyle": "detailed"
   }
+             }
+             
+             MULTI-STEP FORM EXAMPLE STRUCTURE:
+             {
+               "id": "multistep_form_1",
+               "title": "Customer Onboarding Survey",
+               "description": "Step-by-step customer onboarding process to understand needs and preferences",
+               "type": "multistep-form",
+               "fields": [],
+               "logic": [],
+               "styling": {
+                 "primaryColor": "#8B5CF6",
+                 "secondaryColor": "#EDE9FE",
+                 "backgroundColor": "#FFFFFF",
+                 "resultBackgroundColor": "#8B5CF6",
+                 "textColor": "#1F2937",
+                 "borderRadius": 12,
+                 "fontFamily": "Inter",
+                 "showLogo": false,
+                 "theme": "purple"
+               },
+               "multiStepFormConfig": {
+                 "steps": [
+                   {
+                     "id": "step_1",
+                     "order": 1,
+                     "title": "Welcome",
+                     "description": "Let's get started with some basic information about you",
+                     "fields": [
+                       {
+                         "id": "full_name",
+                         "type": "name",
+                         "label": "What's your full name?",
+                         "placeholder": "Enter your full name",
+                         "required": true
+                       },
+                       {
+                         "id": "email",
+                         "type": "email",
+                         "label": "What's your email address?",
+                         "placeholder": "Enter your email address",
+                         "required": true
+                       }
+                     ]
+                   },
+                   {
+                     "id": "step_2",
+                     "order": 2,
+                     "title": "Company Information",
+                     "description": "Tell us about your company and role",
+                     "fields": [
+                       {
+                         "id": "company_name",
+                         "type": "text",
+                         "label": "What company do you work for?",
+                         "placeholder": "Enter your company name",
+                         "required": false
+                       },
+                       {
+                         "id": "job_title",
+                         "type": "text",
+                         "label": "What's your job title?",
+                         "placeholder": "Enter your job title",
+                         "required": false
+                       },
+                       {
+                         "id": "company_size",
+                         "type": "select",
+                         "label": "How many employees does your company have?",
+                         "placeholder": "Select company size",
+                         "required": false,
+                         "options": ["1-10", "11-50", "51-200", "201-1000", "1000+"]
+                       }
+                     ]
+                   },
+                   {
+                     "id": "step_3",
+                     "order": 3,
+                     "title": "Goals & Challenges",
+                     "description": "Help us understand your current situation and goals",
+                     "fields": [
+                       {
+                         "id": "primary_goal",
+                         "type": "radio",
+                         "label": "What's your primary goal right now?",
+                         "required": true,
+                         "options": [
+                           "Increase sales and revenue",
+                           "Improve customer satisfaction",
+                           "Streamline operations",
+                           "Launch new products/services",
+                           "Other"
+                         ]
+                       },
+                       {
+                         "id": "biggest_challenge",
+                         "type": "textarea",
+                         "label": "What's your biggest challenge in achieving this goal?",
+                         "placeholder": "Describe your challenge in detail",
+                         "required": false
+                       }
+                     ]
+                   }
+                 ],
+                 "showProgressBar": true,
+                 "allowBackNavigation": true,
+                 "showStepNumbers": true,
+                 "navigationStyle": "buttons",
+                 "completionAction": {
+                   "type": "message",
+                   "message": "Thank you for completing our onboarding survey! We'll review your responses and get back to you within 24 hours with personalized recommendations.",
+                   "buttonText": "Submit Another Response"
+                 },
+                 "styling": {
+                   "primaryColor": "#8B5CF6",
+                   "backgroundColor": "#FFFFFF",
+                   "textColor": "#1F2937",
+                   "buttonTextColor": "#FFFFFF",
+                   "borderRadius": 12,
+                   "fontFamily": "Inter",
+                   "showLogo": false,
+                   "theme": "light"
+                 }
+               }
              }
              
              QUIZ EXAMPLE STRUCTURE:
@@ -485,6 +609,22 @@ ASSESSMENTS:
 - Include detailed resultDescription with recommendations
 - Examples: business analysis, skills assessment, performance reviews
 
+MULTI-STEP FORMS:
+- Create engaging step-by-step lead capture forms (like Typeform)
+- Use multiple steps with 1-3 fields per step for better UX
+- Include various field types: text, email, phone, select, radio, checkbox, textarea
+- Each step should have a clear title and description
+- Use conditional logic to show/hide fields based on previous answers
+- Include completion actions: thank you message or redirect URL
+- Examples: customer surveys, lead qualification, onboarding forms
+- IMPORTANT: For multi-step forms, include multiStepFormConfig with:
+  - 3-8 steps with meaningful progression
+  - 1-3 fields per step (don't overwhelm users)
+  - Mix of required and optional fields
+  - Clear step titles and descriptions
+  - Completion action (message or redirect)
+  - Professional styling and navigation
+
 DOCUMENTS:
 - Generate VERY SIMPLE document magnet templates with NO fields
 - The admin will upload the actual document separately
@@ -588,6 +728,10 @@ IMPORTANT:
       if (!magnetConfig.styling) {
         throw new Error("Invalid document configuration: missing styling");
       }
+    } else if (magnetConfig.type === "multistep-form") {
+      if (!magnetConfig.multiStepFormConfig || !magnetConfig.multiStepFormConfig.steps) {
+        throw new Error("Invalid multi-step form configuration: missing multiStepFormConfig or steps");
+      }
     } else {
       throw new Error(`Unknown magnet type: ${magnetConfig.type}`);
     }
@@ -615,4 +759,4 @@ IMPORTANT:
       details: errorMessage
     }, { status: 500 });
   }
-} 
+}

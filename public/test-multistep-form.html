@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Step Form Test</title>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #465fff 0%, #3641f5 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .header p {
+            margin: 10px 0 0 0;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 40px;
+        }
+        .step {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+        .step.active {
+            display: block;
+        }
+        .step h2 {
+            color: #1f2937;
+            margin-bottom: 8px;
+            font-size: 1.5rem;
+        }
+        .step p {
+            color: #6b7280;
+            margin-bottom: 32px;
+            font-size: 1rem;
+        }
+        .form-group {
+            margin-bottom: 24px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #374151;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s ease;
+            box-sizing: border-box;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #465fff;
+            box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.1);
+        }
+        .form-group .required {
+            color: #ef4444;
+            margin-left: 4px;
+        }
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 40px;
+            padding-top: 24px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: #465fff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #3641f5;
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            margin-bottom: 32px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #465fff 0%, #3641f5 100%);
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #d1d5db;
+            margin: 0 8px;
+            transition: all 0.3s ease;
+        }
+        .step-dot.active {
+            background: #465fff;
+            transform: scale(1.2);
+        }
+        .step-dot.completed {
+            background: #10b981;
+        }
+        .completion {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .completion h2 {
+            color: #10b981;
+            font-size: 2rem;
+            margin-bottom: 16px;
+        }
+        .completion p {
+            color: #6b7280;
+            font-size: 1.1rem;
+            margin-bottom: 32px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .radio-group,
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .radio-option,
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .radio-option:hover,
+        .checkbox-option:hover {
+            border-color: #465fff;
+            background: #f8fafc;
+        }
+        .radio-option input,
+        .checkbox-option input {
+            width: auto;
+            margin: 0;
+        }
+        .radio-option label,
+        .checkbox-option label {
+            margin: 0;
+            cursor: pointer;
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Multi-Step Form Demo</h1>
+            <p>Experience the power of step-by-step lead capture forms</p>
+        </div>
+        
+        <div class="content">
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            
+            <!-- Step Indicators -->
+            <div class="step-indicator" id="stepIndicator"></div>
+            
+            <!-- Step 1: Welcome -->
+            <div class="step active" id="step1">
+                <h2>Welcome! 👋</h2>
+                <p>Let's get started with some basic information about you</p>
+                
+                <div class="form-group">
+                    <label for="fullName">What's your full name? <span class="required">*</span></label>
+                    <input type="text" id="fullName" placeholder="Enter your full name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">What's your email address? <span class="required">*</span></label>
+                    <input type="email" id="email" placeholder="Enter your email address" required>
+                </div>
+            </div>
+            
+            <!-- Step 2: Company Info -->
+            <div class="step" id="step2">
+                <h2>Company Information 🏢</h2>
+                <p>Tell us about your company and role</p>
+                
+                <div class="form-group">
+                    <label for="companyName">What company do you work for?</label>
+                    <input type="text" id="companyName" placeholder="Enter your company name">
+                </div>
+                
+                <div class="form-group">
+                    <label for="jobTitle">What's your job title?</label>
+                    <input type="text" id="jobTitle" placeholder="Enter your job title">
+                </div>
+                
+                <div class="form-group">
+                    <label for="companySize">How many employees does your company have?</label>
+                    <select id="companySize">
+                        <option value="">Select company size</option>
+                        <option value="1-10">1-10 employees</option>
+                        <option value="11-50">11-50 employees</option>
+                        <option value="51-200">51-200 employees</option>
+                        <option value="201-1000">201-1000 employees</option>
+                        <option value="1000+">1000+ employees</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Step 3: Goals -->
+            <div class="step" id="step3">
+                <h2>Goals & Challenges 🎯</h2>
+                <p>Help us understand your current situation and goals</p>
+                
+                <div class="form-group">
+                    <label>What's your primary goal right now? <span class="required">*</span></label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="goal1" name="primaryGoal" value="Increase sales and revenue">
+                            <label for="goal1">Increase sales and revenue</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="goal2" name="primaryGoal" value="Improve customer satisfaction">
+                            <label for="goal2">Improve customer satisfaction</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="goal3" name="primaryGoal" value="Streamline operations">
+                            <label for="goal3">Streamline operations</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="goal4" name="primaryGoal" value="Launch new products/services">
+                            <label for="goal4">Launch new products/services</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="goal5" name="primaryGoal" value="Other">
+                            <label for="goal5">Other</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="challenge">What's your biggest challenge in achieving this goal?</label>
+                    <textarea id="challenge" rows="4" placeholder="Describe your challenge in detail"></textarea>
+                </div>
+            </div>
+            
+            <!-- Step 4: Preferences -->
+            <div class="step" id="step4">
+                <h2>Preferences & Interests ⭐</h2>
+                <p>Let us know what interests you most</p>
+                
+                <div class="form-group">
+                    <label>Which areas are you most interested in? (Select all that apply)</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="interest1" value="Marketing automation">
+                            <label for="interest1">Marketing automation</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="interest2" value="Customer analytics">
+                            <label for="interest2">Customer analytics</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="interest3" value="Sales optimization">
+                            <label for="interest3">Sales optimization</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="interest4" value="Process improvement">
+                            <label for="interest4">Process improvement</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="interest5" value="Team collaboration">
+                            <label for="interest5">Team collaboration</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="timeline">What's your timeline for implementation?</label>
+                    <select id="timeline">
+                        <option value="">Select timeline</option>
+                        <option value="Immediately">Immediately</option>
+                        <option value="Within 30 days">Within 30 days</option>
+                        <option value="Within 3 months">Within 3 months</option>
+                        <option value="Within 6 months">Within 6 months</option>
+                        <option value="More than 6 months">More than 6 months</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Completion -->
+            <div class="step" id="completion">
+                <div class="completion">
+                    <h2>🎉 Thank You!</h2>
+                    <p>Your form has been submitted successfully. We'll review your responses and get back to you within 24 hours with personalized recommendations.</p>
+                    <button class="btn btn-primary" onclick="resetForm()">Submit Another Response</button>
+                </div>
+            </div>
+            
+            <!-- Navigation -->
+            <div class="navigation" id="navigation">
+                <button class="btn btn-secondary" id="prevBtn" onclick="previousStep()" style="display: none;">← Previous</button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextStep()">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 4;
+        
+        // Initialize step indicators
+        function initStepIndicators() {
+            const indicator = document.getElementById('stepIndicator');
+            for (let i = 1; i <= totalSteps; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'step-dot';
+                dot.id = `dot${i}`;
+                indicator.appendChild(dot);
+            }
+            updateStepIndicators();
+        }
+        
+        // Update step indicators
+        function updateStepIndicators() {
+            for (let i = 1; i <= totalSteps; i++) {
+                const dot = document.getElementById(`dot${i}`);
+                if (i < currentStep) {
+                    dot.className = 'step-dot completed';
+                } else if (i === currentStep) {
+                    dot.className = 'step-dot active';
+                } else {
+                    dot.className = 'step-dot';
+                }
+            }
+        }
+        
+        // Update progress bar
+        function updateProgress() {
+            const progress = (currentStep / totalSteps) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+        
+        // Show step
+        function showStep(stepNumber) {
+            // Hide all steps
+            for (let i = 1; i <= totalSteps; i++) {
+                document.getElementById(`step${i}`).classList.remove('active');
+            }
+            
+            // Show current step
+            document.getElementById(`step${stepNumber}`).classList.add('active');
+            
+            // Update navigation
+            updateNavigation();
+            updateProgress();
+            updateStepIndicators();
+        }
+        
+        // Update navigation buttons
+        function updateNavigation() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            if (currentStep === 1) {
+                prevBtn.style.display = 'none';
+            } else {
+                prevBtn.style.display = 'block';
+            }
+            
+            if (currentStep === totalSteps) {
+                nextBtn.textContent = 'Complete Form';
+            } else {
+                nextBtn.textContent = 'Next →';
+            }
+        }
+        
+        // Validate current step
+        function validateStep() {
+            const currentStepElement = document.getElementById(`step${currentStep}`);
+            const requiredFields = currentStepElement.querySelectorAll('[required]');
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.style.borderColor = '#ef4444';
+                    isValid = false;
+                } else {
+                    field.style.borderColor = '#e5e7eb';
+                }
+            });
+            
+            return isValid;
+        }
+        
+        // Next step
+        function nextStep() {
+            if (!validateStep()) {
+                alert('Please fill in all required fields before proceeding.');
+                return;
+            }
+            
+            if (currentStep < totalSteps) {
+                currentStep++;
+                showStep(currentStep);
+            } else {
+                // Complete form
+                document.getElementById('completion').classList.add('active');
+                document.getElementById('navigation').style.display = 'none';
+                document.getElementById('stepIndicator').style.display = 'none';
+                document.getElementById('progressFill').style.width = '100%';
+                
+                // Log form data
+                console.log('Form completed!');
+                console.log('Form data:', {
+                    fullName: document.getElementById('fullName').value,
+                    email: document.getElementById('email').value,
+                    companyName: document.getElementById('companyName').value,
+                    jobTitle: document.getElementById('jobTitle').value,
+                    companySize: document.getElementById('companySize').value,
+                    primaryGoal: document.querySelector('input[name="primaryGoal"]:checked')?.value,
+                    challenge: document.getElementById('challenge').value,
+                    interests: Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value),
+                    timeline: document.getElementById('timeline').value
+                });
+            }
+        }
+        
+        // Previous step
+        function previousStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                showStep(currentStep);
+            }
+        }
+        
+        // Reset form
+        function resetForm() {
+            currentStep = 1;
+            document.getElementById('completion').classList.remove('active');
+            document.getElementById('navigation').style.display = 'flex';
+            document.getElementById('stepIndicator').style.display = 'flex';
+            
+            // Clear all form fields
+            document.querySelectorAll('input, select, textarea').forEach(field => {
+                field.value = '';
+                field.style.borderColor = '#e5e7eb';
+            });
+            
+            // Uncheck radio buttons and checkboxes
+            document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(field => {
+                field.checked = false;
+            });
+            
+            showStep(1);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initStepIndicators();
+            updateProgress();
+        });
+    </script>
+</body>
+</html> 

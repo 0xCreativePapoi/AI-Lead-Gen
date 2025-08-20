@@ -14,12 +14,15 @@ import { QuizSubmission } from "@/types/quiz";
 import AssessmentBuilder from "@/components/magnet/AssessmentBuilder";
 import AssessmentRenderer from "@/components/magnet/AssessmentRenderer";
 import { AssessmentSubmission } from "@/types/assessment";
+import MultiStepFormBuilder from "@/components/magnet/MultiStepFormBuilder";
+import MultiStepFormRenderer from "@/components/magnet/MultiStepFormRenderer";
+import { MultiStepFormResponse } from "@/types/multistep-form";
 
 interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "multistep-form";
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
@@ -86,6 +89,52 @@ interface MagnetConfig {
       showPercentage: boolean;
     };
   };
+  
+  // Multi-step form configuration
+  multiStepFormConfig?: {
+    steps: Array<{
+      id: string;
+      order: number;
+      title: string;
+      description?: string;
+      fields: Array<{
+        id: string;
+        type: "text" | "email" | "phone" | "name" | "select" | "radio" | "checkbox" | "textarea" | "number" | "url" | "date";
+        label: string;
+        placeholder?: string;
+        required: boolean;
+        description?: string;
+        options?: string[];
+        validation?: {
+          minLength?: number;
+          maxLength?: number;
+          pattern?: string;
+          min?: number;
+          max?: number;
+        };
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    showStepNumbers: boolean;
+    navigationStyle: "buttons" | "dots" | "progress";
+    completionAction: {
+      type: "message" | "redirect";
+      message?: string;
+      redirectUrl?: string;
+      buttonText?: string;
+    };
+    styling: {
+      primaryColor: string;
+      backgroundColor: string;
+      textColor: string;
+      buttonTextColor: string;
+      borderRadius: number;
+      fontFamily: string;
+      showLogo: boolean;
+      theme: "light" | "dark" | "auto";
+    };
+  };
 }
 
 interface MagnetField {
@@ -142,6 +191,7 @@ export default function CreateMagnetPage() {
   const [storedContactInfo, setStoredContactInfo] = useState<any>(null);
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
+  const [showMultiStepFormBuilder, setShowMultiStepFormBuilder] = useState(false);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
     title: string;
@@ -208,7 +258,13 @@ export default function CreateMagnetPage() {
       "Project management template download magnet",
       "Sales funnel blueprint download magnet"
     ],
-
+    "multistep-form": [
+      "Create a multi-step form for collecting detailed user information for a lead generation campaign.",
+      "Design a form to gather user preferences and demographics for targeted marketing.",
+      "Build a registration form for a new user onboarding process.",
+      "Make a survey form to collect feedback on a product or service.",
+      "Create a contact form for user inquiries and support."
+    ]
   };
 
   useEffect(() => {
@@ -720,6 +776,7 @@ export default function CreateMagnetPage() {
               { id: "checklist", label: "Checklists", icon: "✅" },
               { id: "assessment", label: "Assessments", icon: "📊" },
               { id: "document", label: "Documents", icon: "📄" },
+              { id: "multistep-form", label: "Multi-Step Forms", icon: "📋" },
       
             ].map((type) => (
               <button
@@ -914,7 +971,7 @@ export default function CreateMagnetPage() {
                   <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    placeholder={`e.g., ${samplePrompts[selectedType][0].substring(0, 60)}...`}
+                    placeholder={`e.g., ${samplePrompts[selectedType]?.[0]?.substring(0, 60) || 'Create a useful tool for your audience'}...`}
                       className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
                   />
                 </div>
@@ -925,7 +982,7 @@ export default function CreateMagnetPage() {
                     Examples for {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}:
                   </h4>
                   <div className="space-y-2">
-                    {samplePrompts[selectedType].map((samplePrompt, index) => (
+                    {samplePrompts[selectedType]?.map((samplePrompt, index) => (
                       <button
                         key={index}
                         onClick={() => setPrompt(samplePrompt)}
@@ -1125,6 +1182,25 @@ export default function CreateMagnetPage() {
                         }}
                       />
                     </div>
+                  ) : generatedMagnet.type === "multistep-form" && generatedMagnet.multiStepFormConfig ? (
+                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+                        📝 Multi-Step Form Preview
+                      </h4>
+                      <MultiStepFormRenderer
+                        config={generatedMagnet.multiStepFormConfig}
+                        onComplete={(responses: MultiStepFormResponse[]) => {
+                          console.log('Multi-step form completed in preview:', responses);
+                          // Don't save lead in preview mode
+                        }}
+                        styling={{
+                          primaryColor: generatedMagnet.styling?.primaryColor || '#10B981',
+                          backgroundColor: generatedMagnet.styling?.backgroundColor || '#ffffff',
+                          textColor: generatedMagnet.styling?.textColor || '#111827',
+                          buttonTextColor: generatedMagnet.styling?.textColor || '#ffffff'
+                        }}
+                      />
+                    </div>
                   ) : (
                     /* Test Inputs for other magnet types */
                     <div className="space-y-3">
@@ -1297,6 +1373,17 @@ export default function CreateMagnetPage() {
                       className="w-full"
                     >
                       📊 Customize Assessment
+                    </Button>
+                  )}
+                  
+                  {/* Multi-Step Form Builder Button for Multi-Step Form Magnets */}
+                  {generatedMagnet.type === "multistep-form" && (
+                    <Button
+                      onClick={() => setShowMultiStepFormBuilder(true)}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      📝 Customize Multi-Step Form
                     </Button>
                   )}
                   
@@ -1522,6 +1609,35 @@ export default function CreateMagnetPage() {
                 initialConfig={generatedMagnet.assessmentConfig}
                 onSave={handleAssessmentConfigUpdate}
                 onCancel={() => setShowAssessmentBuilder(false)}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Multi-Step Form Builder Modal */}
+        {showMultiStepFormBuilder && generatedMagnet?.type === "multistep-form" && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  📝 Multi-Step Form Builder - {generatedMagnet.title}
+                </h2>
+                <button
+                  onClick={() => setShowMultiStepFormBuilder(false)}
+                  className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <MultiStepFormBuilder
+                initialConfig={generatedMagnet.multiStepFormConfig}
+                onSave={(config) => {
+                  if (generatedMagnet) {
+                    setGeneratedMagnet({ ...generatedMagnet, multiStepFormConfig: config });
+                  }
+                }}
+                onCancel={() => setShowMultiStepFormBuilder(false)}
               />
             </div>
           </div>

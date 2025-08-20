@@ -18,7 +18,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "multistep-form";
   fields: any[];
   logic: any[];
   styling: any;
@@ -738,20 +738,23 @@ export default function UserMagnetCustomizationPage() {
                 🎨
                 Customize
               </Button>
-              <Button
-                variant="outline"
-                data-lead-gating-button
-                onClick={() => {
-                  if (showCustomization) {
-                    setShowCustomization(false);
-                  }
-                  setShowGatingSettings(!showGatingSettings);
-                }}
-                className="flex items-center gap-2"
-              >
-                🔒
-                Lead Gating
-              </Button>
+              {/* Lead Gating Button - Hidden for Multi-Step Forms */}
+              {customizedMagnet?.type !== "multistep-form" && (
+                <Button
+                  variant="outline"
+                  data-lead-gating-button
+                  onClick={() => {
+                    if (showCustomization) {
+                      setShowCustomization(false);
+                    }
+                    setShowGatingSettings(!showGatingSettings);
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  🔒
+                  Lead Gating
+                </Button>
+              )}
 
               <Button
                 variant="primary"
@@ -1148,7 +1151,7 @@ export default function UserMagnetCustomizationPage() {
                     onGatingStrategyChange={setGatingStrategy}
                     leadForms={sampleLeadForms}
                     onLeadFormChange={(formId) => setGatingStrategy(prev => ({ ...prev, leadFormId: formId }))}
-                    magnetType={customizedMagnet?.type}
+                    magnetType={customizedMagnet?.type === "multistep-form" ? "calculator" : customizedMagnet?.type}
                   />
                   
                   <div className="flex gap-2 mt-6">
@@ -1230,8 +1233,8 @@ export default function UserMagnetCustomizationPage() {
         </div>
       )}
 
-      {/* Lead Capture Status Display - When no panels are open */}
-      {!showCustomization && !showGatingSettings && (
+      {/* Lead Capture Status Display - When no panels are open - Hidden for Multi-Step Forms */}
+      {!showCustomization && !showGatingSettings && customizedMagnet?.type !== "multistep-form" && (
         <div className="max-w-4xl mx-auto px-6 py-4">
           <div className="bg-white dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
@@ -1264,7 +1267,7 @@ export default function UserMagnetCustomizationPage() {
         isOpen={showPublishModal}
         onClose={() => setShowPublishModal(false)}
         onPublish={handlePublish}
-        magnet={customizedMagnet}
+        magnet={customizedMagnet as any}
         gatingStrategy={gatingStrategy}
       />
       

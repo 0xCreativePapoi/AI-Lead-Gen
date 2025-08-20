@@ -6,6 +6,8 @@ import QuizRenderer from "./QuizRenderer";
 import { QuizSubmission } from "@/types/quiz";
 import AssessmentRenderer from "./AssessmentRenderer";
 import { AssessmentSubmission } from "@/types/assessment";
+import MultiStepFormRenderer from "./MultiStepFormRenderer";
+import { MultiStepFormResponse } from "@/types/multistep-form";
 
 interface GatingStrategy {
   type: "no-gate" | "gate-before" | "gate-output";
@@ -29,7 +31,7 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "multistep-form";
   fields: MagnetField[];
   logic: MagnetLogic[];
   styling: MagnetStyling;
@@ -93,6 +95,52 @@ interface MagnetConfig {
       showCorrectAnswers: boolean;
       showScore: boolean;
       showPercentage: boolean;
+    };
+  };
+  
+  // Multi-step form configuration
+  multiStepFormConfig?: {
+    steps: Array<{
+      id: string;
+      order: number;
+      title: string;
+      description?: string;
+      fields: Array<{
+        id: string;
+        type: "text" | "email" | "phone" | "name" | "select" | "radio" | "checkbox" | "textarea" | "number" | "url" | "date";
+        label: string;
+        placeholder?: string;
+        required: boolean;
+        description?: string;
+        options?: string[];
+        validation?: {
+          minLength?: number;
+          maxLength?: number;
+          pattern?: string;
+          min?: number;
+          max?: number;
+        };
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    showStepNumbers: boolean;
+    navigationStyle: "buttons" | "dots" | "progress";
+    completionAction: {
+      type: "message" | "redirect";
+      message?: string;
+      redirectUrl?: string;
+      buttonText?: string;
+    };
+    styling: {
+      primaryColor: string;
+      backgroundColor: string;
+      textColor: string;
+      buttonTextColor: string;
+      borderRadius: number;
+      fontFamily: string;
+      showLogo: boolean;
+      theme: "light" | "dark" | "auto";
     };
   };
 }
@@ -2065,10 +2113,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         </div>
       )}
       
-      <div className={`grid gap-8 ${magnet.type === "document" || magnet.type === "quiz" || magnet.type === "assessment" ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"}`}>
-        {/* Left Panel - Input Fields */}
-        <div 
-          className={`bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8 ${magnet.type === "document" || magnet.type === "quiz" || magnet.type === "assessment" ? "max-w-4xl mx-auto" : ""}`}
+      <div className={`grid gap-8 ${magnet.type === "document" || magnet.type === "quiz" || magnet.type === "assessment" || magnet.type === "multistep-form" ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"}`}>
+        {/* Left Column - Input Fields */}
+        <div
+          className={`bg-white dark:bg-gray-900 rounded-2xl shadow-theme-xs p-8 ${magnet.type === "document" || magnet.type === "quiz" || magnet.type === "assessment" || magnet.type === "multistep-form" ? "max-w-4xl mx-auto" : ""}`}
           style={{
             backgroundColor: styling.backgroundColor,
             borderRadius: `${styling.borderRadius}px`,
@@ -2393,7 +2441,29 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               </div>
             )}
             
-            {magnet.type !== "document" && magnet.type !== "quiz" && magnet.type !== "assessment" && (
+            {/* Multi-Step Form Rendering */}
+            {magnet.type === "multistep-form" && magnet.multiStepFormConfig && (
+              <div className="max-w-4xl mx-auto">
+                <MultiStepFormRenderer
+                  config={magnet.multiStepFormConfig}
+                  onComplete={async (responses: MultiStepFormResponse[]) => {
+                    console.log('Multi-step form completed:', responses);
+                    // Handle form completion - save lead with form responses
+                    if (onSubmit) {
+                      onSubmit(responses, responses);
+                    }
+                  }}
+                  styling={{
+                    primaryColor: styling.primaryColor,
+                    backgroundColor: styling.backgroundColor,
+                    textColor: styling.textColor,
+                    buttonTextColor: styling.buttonTextColor
+                  }}
+                />
+              </div>
+            )}
+            
+            {magnet.type !== "document" && magnet.type !== "quiz" && magnet.type !== "assessment" && magnet.type !== "multistep-form" && (
               magnet.fields && magnet.fields.length > 0 ? (
                 magnet.fields.map((field) => (
               <div key={field.id}>
@@ -2624,8 +2694,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           </div>
         </div>
 
-        {/* Right Panel - Results - Hidden for Quiz and Assessment Magnets */}
-        {magnet.type !== "document" && magnet.type !== "quiz" && magnet.type !== "assessment" && (
+        {/* Right Panel - Results - Hidden for Quiz, Assessment, Document, and Multi-Step Form Magnets */}
+        {magnet.type !== "document" && magnet.type !== "quiz" && magnet.type !== "assessment" && magnet.type !== "multistep-form" && (
         <div className="space-y-6">
           {/* Gate Output - Show lead form even when result is null */}
           {isMagnetGated() && magnet.gatingStrategy?.type === "gate-output" && isGated ? (
@@ -2716,11 +2786,17 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 /* Show full results when unlocked or no gating, or for calculator magnets even with gate-output */
                 <div className="text-center mb-6 mt-6">
                   <h3 className="text-2xl font-bold mb-2">
-                    {magnet.type === "calculator" ? "Total Result" : 
-                     magnet.type === "checklist" ? "Progress Summary" :
-                     magnet.type === "assessment" ? "Assessment Result" :
-                     magnet.type === "document" ? "Document Generated" :
-                     "Your Result"}
+                    {(() => {
+                      const type = magnet.type as string;
+                      switch (type) {
+                        case "calculator": return "Total Result";
+                        case "checklist": return "Progress Summary";
+                        case "assessment": return "Assessment Result";
+                        case "document": return "Document Generated";
+                        case "multistep-form": return "Form Completed";
+                        default: return "Your Result";
+                      }
+                    })()}
                   </h3>
                   <div className="text-4xl font-bold mb-2">
                     {typeof result === 'number' ? result.toFixed(2) : result}
@@ -2751,17 +2827,29 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 ) : (
                   <div className="text-center mb-6">
                     <div className="text-6xl mb-4">
-                      {magnet.type === "calculator" ? "🧮" :
-                       magnet.type === "checklist" ? "✅" :
-                       magnet.type === "assessment" ? "📊" :
-                       magnet.type === "document" ? "📄" :
-                       "⚡"}
+                      {(() => {
+                        const type = magnet.type as string;
+                        switch (type) {
+                          case "calculator": return "🧮";
+                          case "checklist": return "✅";
+                          case "assessment": return "📊";
+                          case "document": return "📄";
+                          case "multistep-form": return "📋";
+                          default: return "⚡";
+                        }
+                      })()}
                     </div>
                     <h3 className="text-xl font-semibold mb-2">
-                      {magnet.type === "calculator" ? "Ready to Calculate" :
-                       magnet.type === "checklist" ? "Ready to Start Checklist" :
-                       magnet.type === "document" ? "Ready to Generate Document" :
-                       "Ready to Get Started"}
+                      {(() => {
+                        const type = magnet.type as string;
+                        switch (type) {
+                          case "calculator": return "Ready to Calculate";
+                          case "checklist": return "Ready to Start Checklist";
+                          case "document": return "Ready to Generate Document";
+                          case "multistep-form": return "Ready to Complete Form";
+                          default: return "Ready to Get Started";
+                        }
+                      })()}
                     </h3>
                     <p className="text-sm opacity-90">
                       Fill in the details on the left to see your results here automatically.
