@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import Button from "@/components/ui/button/Button";
 import QuizRenderer from "./QuizRenderer";
 import { QuizSubmission } from "@/types/quiz";
+import AssessmentRenderer from "./AssessmentRenderer";
+import { AssessmentSubmission } from "@/types/assessment";
 
 interface GatingStrategy {
   type: "no-gate" | "gate-before" | "gate-output";
@@ -68,6 +70,30 @@ interface MagnetConfig {
     showProgressBar: boolean;
     allowBackNavigation: boolean;
     resultDisplayStyle: 'simple' | 'detailed' | 'visual';
+  };
+  
+  // Assessment-specific configuration
+  assessmentConfig?: {
+    questions: Array<{
+      id: string;
+      question: string;
+      order: number;
+      options: Array<{
+        id: string;
+        text: string;
+        isCorrect: boolean;
+        order: number;
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    resultDisplayStyle: 'simple' | 'detailed' | 'performance';
+    scoring: {
+      passingScore: number;
+      showCorrectAnswers: boolean;
+      showScore: boolean;
+      showPercentage: boolean;
+    };
   };
 }
 
@@ -1393,6 +1419,69 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     }
   };
 
+  // Handle lead capture from AssessmentRenderer
+  const handleLeadCaptureFromAssessment = async (leadData: any) => {
+    console.log('🔍 handleLeadCaptureFromAssessment called with:', leadData);
+    
+    // Check if magnet is published first
+    const isInTemplatePage = window.location.pathname.includes('/magnet/');
+    const isPublished = !isInTemplatePage && magnet.id && magnet.id.length > 20;
+    
+    if (!isPublished) {
+      console.log('❌ Magnet not published - blocking lead capture');
+      showNotification('warning', 'Please publish your magnet first before using it. Click the "Publish" button to save it to My Magnets.');
+      return;
+    }
+    
+    try {
+      // Save lead with assessment results
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          magnetId: magnet.id || 'standalone-assessment',
+          userId: magnet.userId || null,
+          data: {
+            inputs: leadData.contactInfo,
+            contactInfo: leadData.contactInfo,
+            formId: leadData.formId || 'assessment-lead-form',
+            formName: leadData.formName || 'Assessment Lead Capture',
+            questionAnswers: leadData.assessmentAnswers || [],
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: leadData.assessmentAnswers || [],
+            formType: "assessment_completion",
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+      
+      if (!response.ok) {
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch (parseError) {
+          console.error('Failed to parse error response:', parseError);
+          errorData = { error: 'Failed to parse error response' };
+        }
+        throw new Error(`Failed to save lead: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+      }
+      
+      console.log('✅ Lead saved successfully from assessment');
+      
+      // Notify AssessmentRenderer that lead was saved successfully
+      if (onSubmit) {
+        onSubmit(leadData.assessmentAnswers, leadData.calculatedResult);
+      }
+      
+    } catch (error) {
+      console.error('Error saving lead from assessment:', error);
+      showNotification('error', 'Failed to save lead data. Please try again.');
+    }
+  };
+
   // Handle continue for gate-before access (contact info already provided)
   const handleGateBeforeContinue = async () => {
     setIsContinuing(true);
@@ -2164,6 +2253,32 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   gatingStrategy={magnet.gatingStrategy}
                   leadForms={magnet.leadForms}
                   onLeadCapture={handleLeadCaptureFromQuiz}
+                />
+              </div>
+            )}
+            
+            {/* Assessment Rendering */}
+            {magnet.type === "assessment" && magnet.assessmentConfig && (
+              <div className="max-w-4xl mx-auto">
+                {/* Always show the assessment first - AssessmentRenderer will handle gating internally */}
+                <AssessmentRenderer
+                  config={magnet.assessmentConfig}
+                  onComplete={(submission: AssessmentSubmission) => {
+                    console.log('Assessment completed:', submission);
+                    // Handle assessment completion - save lead with assessment results
+                    if (onSubmit) {
+                      onSubmit(submission, submission);
+                    }
+                  }}
+                  styling={{
+                    primaryColor: styling.primaryColor,
+                    backgroundColor: styling.backgroundColor,
+                    textColor: styling.textColor,
+                    buttonTextColor: styling.buttonTextColor
+                  }}
+                  gatingStrategy={magnet.gatingStrategy}
+                  leadForms={magnet.leadForms}
+                  onLeadCapture={handleLeadCaptureFromAssessment}
                 />
               </div>
             )}

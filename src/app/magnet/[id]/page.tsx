@@ -12,6 +12,7 @@ import PublishResultsModal from "@/components/magnet/PublishResultsModal";
 import GatingStrategy from "@/components/magnet/GatingStrategy";
 import Notification from "@/components/ui/Notification";
 import QuizBuilder from "@/components/magnet/QuizBuilder";
+import AssessmentBuilder from "@/components/magnet/AssessmentBuilder";
 
 interface MagnetConfig {
   id: string;
@@ -56,6 +57,30 @@ interface MagnetConfig {
     allowBackNavigation: boolean;
     resultDisplayStyle: 'simple' | 'detailed' | 'visual';
   };
+  
+  // Assessment-specific configuration
+  assessmentConfig?: {
+    questions: Array<{
+      id: string;
+      question: string;
+      order: number;
+      options: Array<{
+        id: string;
+        text: string;
+        isCorrect: boolean;
+        order: number;
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    resultDisplayStyle: 'simple' | 'detailed' | 'performance';
+    scoring: {
+      passingScore: number;
+      showCorrectAnswers: boolean;
+      showScore: boolean;
+      showPercentage: boolean;
+    };
+  };
 }
 
 interface UserMagnet {
@@ -85,6 +110,7 @@ export default function UserMagnetCustomizationPage() {
   const [showPublishResultsModal, setShowPublishResultsModal] = useState(false);
   const [showGatingSettings, setShowGatingSettings] = useState(false);
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
+  const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
   const [publishData, setPublishData] = useState<any>(null);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
@@ -443,22 +469,38 @@ export default function UserMagnetCustomizationPage() {
         return;
       }
       console.log("✅ Document magnet validation passed");
-    } else if (customizedMagnet.type === "quiz") {
-      console.log("🔍 Quiz magnet validation - quizConfig:", customizedMagnet.quizConfig);
-      console.log("🔍 Quiz magnet validation - questions:", customizedMagnet.quizConfig?.questions);
-      
-      // For quiz magnets, check if quizConfig and questions exist
-      if (!customizedMagnet.quizConfig || !customizedMagnet.quizConfig.questions || customizedMagnet.quizConfig.questions.length === 0) {
-        console.log("❌ Quiz magnet validation failed - missing quizConfig or questions");
-        setNotification({
-          type: "warning",
-          title: "Quiz Magnet Configuration Incomplete",
-          message: "Please configure your quiz with questions and results before publishing. Use the Quiz Builder to add content.",
-          isVisible: true
-        });
-        return;
-      }
-      console.log("✅ Quiz magnet validation passed");
+           } else if (customizedMagnet.type === "quiz") {
+         console.log("🔍 Quiz magnet validation - quizConfig:", customizedMagnet.quizConfig);
+         console.log("🔍 Quiz magnet validation - questions:", customizedMagnet.quizConfig?.questions);
+         
+         // For quiz magnets, check if quizConfig and questions exist
+         if (!customizedMagnet.quizConfig || !customizedMagnet.quizConfig.questions || customizedMagnet.quizConfig.questions.length === 0) {
+           console.log("❌ Quiz magnet validation failed - missing quizConfig or questions");
+           setNotification({
+             type: "warning",
+             title: "Quiz Magnet Configuration Incomplete",
+             message: "Please configure your quiz with questions and results before publishing. Use the Quiz Builder to add content.",
+             isVisible: true
+           });
+           return;
+         }
+         console.log("✅ Quiz magnet validation passed");
+       } else if (customizedMagnet.type === "assessment") {
+         console.log("🔍 Assessment magnet validation - assessmentConfig:", customizedMagnet.assessmentConfig);
+         console.log("🔍 Assessment magnet validation - questions:", customizedMagnet.assessmentConfig?.questions);
+         
+         // For assessment magnets, check if assessmentConfig and questions exist
+         if (!customizedMagnet.assessmentConfig || !customizedMagnet.assessmentConfig.questions || customizedMagnet.assessmentConfig.questions.length === 0) {
+           console.log("❌ Assessment magnet validation failed - missing assessmentConfig or questions");
+           setNotification({
+             type: "warning",
+             title: "Assessment Magnet Configuration Incomplete",
+             message: "Please configure your assessment with questions and correct answers before publishing. Use the Assessment Builder to add content.",
+             isVisible: true
+           });
+           return;
+         }
+         console.log("✅ Assessment magnet validation passed");
     } else {
       console.log("🔍 Other magnet validation - fields:", customizedMagnet.fields);
       console.log("🔍 Other magnet validation - fields length:", customizedMagnet.fields?.length);
@@ -603,6 +645,23 @@ export default function UserMagnetCustomizationPage() {
       type: "success",
       title: "Quiz Updated!",
       message: "Quiz configuration has been updated successfully!",
+      isVisible: true
+    });
+  };
+
+  // Handle assessment configuration updates
+  const handleAssessmentConfigUpdate = (assessmentConfig: any) => {
+    if (customizedMagnet) {
+      setCustomizedMagnet(prev => prev ? {
+        ...prev,
+        assessmentConfig: assessmentConfig
+      } : null);
+    }
+    setShowAssessmentBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Assessment Updated!",
+      message: "Assessment configuration has been updated successfully!",
       isVisible: true
     });
   };
@@ -921,6 +980,19 @@ export default function UserMagnetCustomizationPage() {
                         </Button>
                       </div>
                     )}
+                    
+                    {/* Assessment Builder Button - Only for Assessment Magnets */}
+                    {customizedMagnet?.type === "assessment" && (
+                      <div className="mt-4">
+                        <Button
+                          onClick={() => setShowAssessmentBuilder(true)}
+                          variant="outline"
+                          className="w-full"
+                        >
+                          📊 Customize Assessment
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   )}
 
@@ -1225,6 +1297,31 @@ export default function UserMagnetCustomizationPage() {
               initialConfig={customizedMagnet.quizConfig}
               onSave={handleQuizConfigUpdate}
               onCancel={() => setShowQuizBuilder(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Assessment Builder Modal */}
+      {showAssessmentBuilder && customizedMagnet?.type === "assessment" && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                📊 Assessment Builder - {customizedMagnet.title}
+              </h2>
+              <button
+                onClick={() => setShowAssessmentBuilder(false)}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <AssessmentBuilder
+              initialConfig={customizedMagnet.assessmentConfig}
+              onSave={handleAssessmentConfigUpdate}
+              onCancel={() => setShowAssessmentBuilder(false)}
             />
           </div>
         </div>

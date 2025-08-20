@@ -61,6 +61,7 @@ model Magnet {
   publishData Json?    // stores publish information (URLs, embed codes, etc.)
   quizResults QuizResult[]
   quizQuestions QuizQuestion[]
+  assessmentQuestions AssessmentQuestion[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -95,6 +96,28 @@ model QuizOption {
   questionId  String
   text        String   // Answer option text
   scores      Json     // { "resultId": points } mapping
+  order       Int      // Option order
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AssessmentQuestion {
+  id          String   @id @default(uuid())
+  magnet      Magnet   @relation(fields: [magnetId], references: [id])
+  magnetId    String
+  question    String   // The question text
+  order       Int      // Question order
+  options     AssessmentOption[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AssessmentOption {
+  id          String   @id @default(uuid())
+  question    AssessmentQuestion @relation(fields: [questionId], references: [id])
+  questionId  String
+  text        String   // Answer option text
+  isCorrect   Boolean  // Whether this option is correct
   order       Int      // Option order
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

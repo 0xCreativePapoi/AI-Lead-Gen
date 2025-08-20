@@ -38,9 +38,11 @@ export async function POST(request: Request) {
     2. Add, remove, or modify fields
     3. Update calculation logic
     4. Change the title or description
-    ${originalMagnet.type === 'quiz' ? `5. For quizzes, you can modify quizConfig including results, questions, options, and scoring` : ''}
-    
-    IMPORTANT: For quiz magnets, preserve the quizConfig structure and ensure all quiz-specific properties are maintained.
+                     ${originalMagnet.type === 'quiz' ? `5. For quizzes, you can modify quizConfig including results, questions, options, and scoring` : ''}
+                 ${originalMagnet.type === 'assessment' ? `5. For assessments, you can modify assessmentConfig including questions, options, and scoring settings` : ''}
+                 
+                 IMPORTANT: For quiz magnets, preserve the quizConfig structure and ensure all quiz-specific properties are maintained.
+                 IMPORTANT: For assessment magnets, preserve the assessmentConfig structure and ensure all assessment-specific properties are maintained.
     
     Return only the JSON object, no additional text. The structure should match the original magnet but with the requested modifications.`;
 
@@ -71,17 +73,29 @@ export async function POST(request: Request) {
       // Try to parse the AI response as JSON
       customizedMagnet = JSON.parse(aiResponse);
       
-      // Ensure quiz magnets maintain their quizConfig structure
-      if (originalMagnet.type === 'quiz' && originalMagnet.quizConfig) {
-        if (!customizedMagnet.quizConfig) {
-          customizedMagnet.quizConfig = originalMagnet.quizConfig;
-        }
-        // Ensure all required quiz properties are preserved
-        customizedMagnet.quizConfig = {
-          ...originalMagnet.quizConfig,
-          ...customizedMagnet.quizConfig
-        };
-      }
+             // Ensure quiz magnets maintain their quizConfig structure
+       if (originalMagnet.type === 'quiz' && originalMagnet.quizConfig) {
+         if (!customizedMagnet.quizConfig) {
+           customizedMagnet.quizConfig = originalMagnet.quizConfig;
+         }
+         // Ensure all required quiz properties are preserved
+         customizedMagnet.quizConfig = {
+           ...originalMagnet.quizConfig,
+           ...customizedMagnet.quizConfig
+         };
+       }
+       
+       // Ensure assessment magnets maintain their assessmentConfig structure
+       if (originalMagnet.type === 'assessment' && originalMagnet.assessmentConfig) {
+         if (!customizedMagnet.assessmentConfig) {
+           customizedMagnet.assessmentConfig = originalMagnet.assessmentConfig;
+         }
+         // Ensure all required assessment properties are preserved
+         customizedMagnet.assessmentConfig = {
+           ...originalMagnet.assessmentConfig,
+           ...customizedMagnet.assessmentConfig
+         };
+       }
     } catch (error) {
       // If parsing fails, create a modified version manually
       customizedMagnet = {
@@ -104,10 +118,15 @@ export async function POST(request: Request) {
         customizedMagnet.styling = { ...customizedMagnet.styling, fontSize: "text-sm" };
       }
       
-      // For quiz magnets, ensure quizConfig is preserved
-      if (originalMagnet.type === 'quiz' && originalMagnet.quizConfig) {
-        customizedMagnet.quizConfig = originalMagnet.quizConfig;
-      }
+             // For quiz magnets, ensure quizConfig is preserved
+       if (originalMagnet.type === 'quiz' && originalMagnet.quizConfig) {
+         customizedMagnet.quizConfig = originalMagnet.quizConfig;
+       }
+       
+       // For assessment magnets, ensure assessmentConfig is preserved
+       if (originalMagnet.type === 'assessment' && originalMagnet.assessmentConfig) {
+         customizedMagnet.assessmentConfig = originalMagnet.assessmentConfig;
+       }
     }
     
     return NextResponse.json({ 

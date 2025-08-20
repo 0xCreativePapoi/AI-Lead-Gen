@@ -39,36 +39,74 @@ export async function POST(request: Request) {
       template 
     });
   } catch (err) {
-    console.error("API error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    console.error("❌ Templates API error:", err);
+    console.error("❌ Error details:", {
+      message: err instanceof Error ? err.message : 'Unknown error',
+      stack: err instanceof Error ? err.stack : undefined,
+      type: typeof err
+    });
+    return NextResponse.json({ 
+      error: "Internal server error", 
+      details: err instanceof Error ? err.message : 'Unknown error'
+    }, { status: 500 });
   }
 }
 
 export async function GET(request: Request) {
   try {
+    console.log("🔍 Templates API GET called");
+    
+    // Test database connection
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      console.log("✅ Database connection successful");
+    } catch (dbError) {
+      console.error("❌ Database connection failed:", dbError);
+      throw new Error(`Database connection failed: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`);
+    }
+    
     const { searchParams } = new URL(request.url);
     const isPublic = searchParams.get("public") === "true";
     const limit = searchParams.get("limit");
     
+    console.log("🔍 Request params:", { isPublic, limit });
+    
     // If requesting public templates, allow unauthenticated access
     if (isPublic) {
-      const templates = await prisma.template.findMany({
-        where: {
-          isPublic: true
-        },
-        include: {
-          user: {
-            select: {
-              name: true,
-              email: true
-            }
-          }
-        },
-        orderBy: { createdAt: "desc" },
-        ...(limit && { take: parseInt(limit) })
-      });
+      console.log("🔍 Fetching public templates...");
       
-      return NextResponse.json({ templates });
+      try {
+        const templates = await prisma.template.findMany({
+          where: {
+            isPublic: true
+          },
+          include: {
+            user: {
+              select: {
+                name: true,
+                email: true
+              }
+            }
+          },
+          orderBy: { createdAt: "desc" },
+          ...(limit && { take: parseInt(limit) })
+        });
+        
+        console.log("🔍 Found templates:", templates.length);
+        
+        return NextResponse.json({ templates });
+      } catch (dbError: any) {
+        console.error("❌ Database error fetching templates:", dbError);
+        
+        // If it's a table missing error, return empty templates instead of crashing
+        if (dbError?.message && typeof dbError.message === 'string' && 
+            dbError.message.includes('relation') && dbError.message.includes('does not exist')) {
+          console.log("⚠️ Database tables missing, returning empty templates");
+          return NextResponse.json({ templates: [] });
+        }
+        
+        throw dbError;
+      }
     }
     
     // For authenticated requests, require user authentication

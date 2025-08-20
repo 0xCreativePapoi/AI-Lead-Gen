@@ -7,29 +7,47 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// Check if OpenAI API key is configured
+if (!process.env.OPENAI_API_KEY) {
+  console.error("❌ OPENAI_API_KEY environment variable is not set");
+}
+
 export async function POST(request: Request) {
   try {
+    console.log("🔍 AI Generate Magnet API called");
+    
     const { userId } = await auth();
+    console.log("🔍 User ID from auth:", userId);
     
     if (!userId) {
+      console.log("❌ No user ID found");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     
     const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    console.log("🔍 User found:", user ? { id: user.id, role: user.role } : "NOT FOUND");
     
     if (!user || user.role !== "admin") {
+      console.log("❌ User not admin:", user?.role);
       return NextResponse.json({ error: "Admin access required" }, { status: 403 });
     }
     
     const body = await request.json();
     const { prompt, type = "calculator" } = body;
     
+    console.log("🔍 Request body:", { prompt, type });
+    
     if (!prompt) {
+      console.log("❌ No prompt provided");
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
     }
     
+    console.log("🔍 Calling OpenAI API...");
+    
     // Call OpenAI to generate magnet configuration
-    const completion = await openai.chat.completions.create({
+    let completion;
+    try {
+      completion = await openai.chat.completions.create({
       model: "gpt-4",
       messages: [
         {
@@ -111,86 +129,170 @@ The response should be a valid JSON object with this structure:
     "allowBackNavigation": true,
     "resultDisplayStyle": "detailed"
   }
-}
-
-QUIZ EXAMPLE STRUCTURE:
-{
-  "id": "quiz_1",
-  "title": "What's Your Marketing Style?",
-  "description": "Discover your unique marketing approach and get personalized recommendations",
-  "type": "quiz",
-  "fields": [],
-  "logic": [],
-  "styling": {
-    "primaryColor": "#3B82F6",
-    "secondaryColor": "#DBEAFE",
-    "backgroundColor": "#FFFFFF",
-    "resultBackgroundColor": "#3B82F6",
-    "textColor": "#1F2937",
-    "borderRadius": 12,
-    "fontFamily": "Inter",
-    "showLogo": false,
-    "theme": "blue"
-  },
-  "quizConfig": {
-    "results": [
-      {
-        "id": "data_driven",
-        "name": "Data-Driven",
-        "description": "You prefer making decisions based on analytics and metrics",
-        "nextSteps": "Download our analytics toolkit and join our data-driven marketing webinar",
-        "color": "#3B82F6",
-        "order": 1
-      },
-      {
-        "id": "creative",
-        "name": "Creative",
-        "description": "You focus on innovative and artistic marketing approaches",
-        "nextSteps": "Get our creative marketing guide and access to our design resources",
-        "color": "#10B981",
-        "order": 2
-      },
-      {
-        "id": "relationship",
-        "name": "Relationship-Focused",
-        "description": "You prioritize building connections and community",
-        "nextSteps": "Join our community building workshop and networking events",
-        "color": "#F59E0B",
-        "order": 3
-      }
-    ],
-    "questions": [
-      {
-        "id": "work_style",
-        "question": "How do you approach marketing decisions?",
-        "order": 1,
-        "options": [
-          {
-            "id": "data_analysis",
-            "text": "Analyze data and metrics first",
-            "scores": { "data_driven": 3, "creative": 0, "relationship": 1 },
-            "order": 1
-          },
-          {
-            "id": "creative_intuition",
-            "text": "Follow creative intuition and trends",
-            "scores": { "data_driven": 0, "creative": 3, "relationship": 1 },
-            "order": 2
-          },
-          {
-            "id": "customer_feedback",
-            "text": "Listen to customer feedback and relationships",
-            "scores": { "data_driven": 1, "creative": 1, "relationship": 3 },
-            "order": 3
-          }
-        ]
-      }
-    ],
-    "showProgressBar": true,
-    "allowBackNavigation": true,
-    "resultDisplayStyle": "detailed"
-  }
-}
+             }
+             
+             QUIZ EXAMPLE STRUCTURE:
+             {
+               "id": "quiz_1",
+               "title": "What's Your Marketing Style?",
+               "description": "Discover your unique marketing approach and get personalized recommendations",
+               "type": "quiz",
+               "fields": [],
+               "logic": [],
+               "styling": {
+                 "primaryColor": "#3B82F6",
+                 "secondaryColor": "#DBEAFE",
+                 "backgroundColor": "#FFFFFF",
+                 "resultBackgroundColor": "#3B82F6",
+                 "textColor": "#1F2937",
+                 "borderRadius": 12,
+                 "fontFamily": "Inter",
+                 "showLogo": false,
+                 "theme": "blue"
+               },
+               "quizConfig": {
+                 "results": [
+                   {
+                     "id": "data_driven",
+                     "name": "Data-Driven",
+                     "description": "You prefer making decisions based on analytics and metrics",
+                     "nextSteps": "Download our analytics toolkit and join our data-driven marketing webinar",
+                     "color": "#3B82F6",
+                     "order": 1
+                   },
+                   {
+                     "id": "creative",
+                     "name": "Creative",
+                     "description": "You focus on innovative and artistic marketing approaches",
+                     "nextSteps": "Get our creative marketing guide and access to our design resources",
+                     "color": "#10B981",
+                     "order": 2
+                   },
+                   {
+                     "id": "relationship",
+                     "name": "Relationship-Focused",
+                     "description": "You prioritize building connections and community",
+                     "nextSteps": "Join our community building workshop and networking events",
+                     "color": "#F59E0B",
+                     "order": 3
+                   }
+                 ],
+                 "questions": [
+                   {
+                     "id": "work_style",
+                     "question": "How do you approach marketing decisions?",
+                     "order": 1,
+                     "options": [
+                       {
+                         "id": "data_analysis",
+                         "text": "Analyze data and metrics first",
+                         "scores": { "data_driven": 3, "creative": 0, "relationship": 1 },
+                         "order": 1
+                       },
+                       {
+                         "id": "creative_intuition",
+                         "text": "Follow creative intuition and trends",
+                         "scores": { "data_driven": 0, "creative": 3, "relationship": 1 },
+                         "order": 2
+                       },
+                       {
+                         "id": "customer_feedback",
+                         "text": "Listen to customer feedback and relationships",
+                         "scores": { "data_driven": 1, "creative": 1, "relationship": 3 },
+                         "order": 3
+                       }
+                     ]
+                   }
+                 ],
+                 "showProgressBar": true,
+                 "allowBackNavigation": true,
+                 "resultDisplayStyle": "detailed"
+               }
+             }
+             
+             ASSESSMENT EXAMPLE STRUCTURE:
+             {
+               "id": "assessment_1",
+               "title": "Digital Marketing Knowledge Test",
+               "description": "Test your knowledge of digital marketing concepts and best practices",
+               "type": "assessment",
+               "fields": [],
+               "logic": [],
+               "styling": {
+                 "primaryColor": "#10B981",
+                 "secondaryColor": "#D1FAE5",
+                 "backgroundColor": "#FFFFFF",
+                 "resultBackgroundColor": "#10B981",
+                 "textColor": "#1F2937",
+                 "borderRadius": 12,
+                 "fontFamily": "Inter",
+                 "showLogo": false,
+                 "theme": "green"
+               },
+               "assessmentConfig": {
+                 "questions": [
+                   {
+                     "id": "seo_question",
+                     "question": "What does SEO stand for?",
+                     "order": 1,
+                     "options": [
+                       {
+                         "id": "seo_correct",
+                         "text": "Search Engine Optimization",
+                         "isCorrect": true,
+                         "order": 1
+                       },
+                       {
+                         "id": "seo_wrong1",
+                         "text": "Social Engine Optimization",
+                         "isCorrect": false,
+                         "order": 2
+                       },
+                       {
+                         "id": "seo_wrong2",
+                         "text": "Search Engine Organization",
+                         "isCorrect": false,
+                         "order": 3
+                       }
+                     ]
+                   },
+                   {
+                     "id": "ppc_question",
+                     "question": "Which platform is best for B2B lead generation?",
+                     "order": 2,
+                     "options": [
+                       {
+                         "id": "ppc_wrong1",
+                         "text": "Instagram",
+                         "isCorrect": false,
+                         "order": 1
+                       },
+                       {
+                         "id": "ppc_correct",
+                         "text": "LinkedIn",
+                         "isCorrect": true,
+                         "order": 2
+                       },
+                       {
+                         "id": "ppc_wrong2",
+                         "text": "TikTok",
+                         "isCorrect": false,
+                         "order": 3
+                       }
+                     ]
+                   }
+                 ],
+                 "showProgressBar": true,
+                 "allowBackNavigation": true,
+                 "resultDisplayStyle": "performance",
+                 "scoring": {
+                   "passingScore": 70,
+                   "showCorrectAnswers": true,
+                   "showScore": true,
+                   "showPercentage": true
+                 }
+               }
+             }
 
 CHECKLIST EXAMPLE STRUCTURE:
 {
@@ -246,12 +348,19 @@ QUIZZES:
 - Use logic like: "score = 0; if(answer1 === 'correct') score += 10; if(answer2 === 'correct') score += 10;"
 - Include resultDescription that interprets the score (e.g., "Expert Level", "Beginner Level")
 - Examples: personality tests, knowledge quizzes, skill assessments
-- IMPORTANT: For quizzes, include quizConfig with results, questions, and scoring matrix
-- Quiz structure should include:
-  - 3 result types (e.g., "Creative", "Analytical", "Social")
-  - 5-8 questions with 3-4 options each
-  - Scoring matrix where each option contributes points to different results
-  - Each result should have description and next steps
+               - IMPORTANT: For quizzes, include quizConfig with results, questions, and scoring matrix
+               - Quiz structure should include:
+                 - 3 result types (e.g., "Creative", "Analytical", "Social")
+                 - 5-8 questions with 3-4 options each
+                 - Scoring matrix where each option contributes points to different results
+                 - Each result should have description and next steps
+               
+               - IMPORTANT: For assessments, include assessmentConfig with questions and correct answers
+               - Assessment structure should include:
+                 - 5-10 questions with 3-4 options each
+                 - One correct answer per question (isCorrect: true)
+                 - Scoring configuration (passing score, display options)
+                 - Performance-based results (correct/incorrect count, percentage)
 
 CHECKLISTS:
 - Build progress-tracking tools with checkboxes
@@ -303,15 +412,23 @@ IMPORTANT:
           content: `Create a ${type} magnet based on this description: ${prompt}${type === "checklist" ? "\n\nIMPORTANT: For checklists, ensure ALL fields are type 'checkbox' with meaningful options. Each field should represent a category of tasks with multiple checkbox options." : ""}${type === "document" ? "\n\nIMPORTANT: For document magnets, create a VERY SIMPLE template with NO fields. This is a document gating system where the admin uploads the document. Include only basic styling and gating strategy setup. The document content will be uploaded separately by the admin." : ""}`
         }
       ],
-      temperature: 0.7,
-      max_tokens: 2000
-    });
+        temperature: 0.7,
+        max_tokens: 2000
+      });
+    } catch (openaiError) {
+      console.error("❌ OpenAI API error:", openaiError);
+      throw new Error(`OpenAI API error: ${openaiError instanceof Error ? openaiError.message : 'Unknown error'}`);
+    }
     
     const aiResponse = completion.choices[0]?.message?.content;
+    console.log("🔍 OpenAI response received, length:", aiResponse?.length);
     
     if (!aiResponse) {
+      console.log("❌ No response from OpenAI");
       throw new Error("No response from OpenAI");
     }
+    
+    console.log("🔍 AI Response preview:", aiResponse.substring(0, 200) + "...");
     
     // Parse the JSON response from AI
     let magnetConfig;
@@ -319,19 +436,55 @@ IMPORTANT:
       // Extract JSON from the response (in case AI wraps it in markdown)
       const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
+        console.log("🔍 Found JSON match, parsing...");
         magnetConfig = JSON.parse(jsonMatch[0]);
       } else {
+        console.log("🔍 No JSON match, trying direct parse...");
         magnetConfig = JSON.parse(aiResponse);
       }
+      console.log("🔍 Parsed magnet config:", { 
+        type: magnetConfig.type, 
+        title: magnetConfig.title,
+        hasFields: !!magnetConfig.fields,
+        hasLogic: !!magnetConfig.logic,
+        hasQuizConfig: !!magnetConfig.quizConfig,
+        hasAssessmentConfig: !!magnetConfig.assessmentConfig
+      });
     } catch (parseError) {
-      console.error("Error parsing AI response:", parseError);
-      console.log("AI Response:", aiResponse);
+      console.error("❌ Error parsing AI response:", parseError);
+      console.log("❌ AI Response:", aiResponse);
       throw new Error("Invalid JSON response from AI");
     }
     
-    // Validate the generated configuration
-    if (!magnetConfig.title || !magnetConfig.type || !magnetConfig.fields || !magnetConfig.logic) {
-      throw new Error("Invalid magnet configuration generated");
+    // Validate the generated configuration based on type
+    if (!magnetConfig.title || !magnetConfig.type) {
+      throw new Error("Invalid magnet configuration: missing title or type");
+    }
+    
+    // Validate based on magnet type
+    if (magnetConfig.type === "calculator") {
+      if (!magnetConfig.fields || !magnetConfig.logic) {
+        throw new Error("Invalid calculator configuration: missing fields or logic");
+      }
+    } else if (magnetConfig.type === "quiz") {
+      if (!magnetConfig.quizConfig || !magnetConfig.quizConfig.questions || !magnetConfig.quizConfig.results) {
+        throw new Error("Invalid quiz configuration: missing quizConfig, questions, or results");
+      }
+    } else if (magnetConfig.type === "assessment") {
+      if (!magnetConfig.assessmentConfig || !magnetConfig.assessmentConfig.questions) {
+        throw new Error("Invalid assessment configuration: missing assessmentConfig or questions");
+      }
+    } else if (magnetConfig.type === "checklist") {
+      if (!magnetConfig.fields) {
+        throw new Error("Invalid checklist configuration: missing fields");
+      }
+    } else if (magnetConfig.type === "document") {
+      // Documents don't need fields or logic - they're simple gating systems
+      if (!magnetConfig.styling) {
+        throw new Error("Invalid document configuration: missing styling");
+      }
+    } else {
+      throw new Error(`Unknown magnet type: ${magnetConfig.type}`);
     }
     
     // Add unique ID if not provided
