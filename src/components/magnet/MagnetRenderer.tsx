@@ -705,8 +705,49 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           console.log('🔍 Document response debug - status:', response.status);
           console.log('🔍 Document response debug - ok:', response.ok);
           // No success notifications needed - leads are saved silently
+        } else if (magnet.type === "quiz") {
+          // For quizzes with gate-before, save lead immediately since there's no continue button
+          console.log('✅ Saving lead immediately for quiz with gate-before');
+          
+          const requestData = {
+            magnetId: finalMagnetId,
+            userId: magnet.userId || null,
+            data: {
+              inputs: leadFormData,
+              contactInfo: leadFormData,
+              formId: selectedForm.id,
+              formName: selectedForm.name,
+              questionAnswers: [], // Will be filled when quiz is completed
+              magnetType: magnet.type,
+              magnetTitle: magnet.title,
+              rawInputs: values,
+              timestamp: new Date().toISOString()
+            }
+          };
+          
+          const response = await fetch(`${baseUrl}/api/leads`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+          });
+          
+          if (!response.ok) {
+            let errorData: any = {};
+            try {
+              errorData = await response.json();
+            } catch (parseError) {
+              console.error('Failed to parse error response:', parseError);
+              errorData = { error: 'Failed to parse error response' };
+            }
+            throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+          }
+          
+          console.log('✅ Lead saved successfully for quiz with gate-before');
+          // No success notifications needed - leads are saved silently
         } else {
-          // For other magnet types (quiz, assessment, checklist), wait for user to complete and click continue
+          // For other magnet types (assessment, checklist), wait for user to complete and click continue
           console.log('⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue');
           showNotification('success', '🔓 Access granted! Complete the magnet and click continue to save your lead.');
         }
@@ -855,15 +896,21 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           console.log("❌ onSubmit prop is missing!");
         }
         
-        // For Gate Output, calculate the result after lead submission
+        // For Gate Output, unlock the magnet after lead submission
         if (magnet.gatingStrategy?.type === "gate-output") {
-          console.log("Gate Output: Lead submitted, now calculating result");
+          console.log("Gate Output: Lead submitted, now unlocking magnet");
           // Hide the lead form and unlock the magnet
           setShowLeadForm(false);
           setIsGated(false);
           console.log("Gate Output: Set isGated to false, showLeadForm to false");
-          // Calculate result immediately
-          calculateResult();
+          
+          // For quizzes, we don't need to calculate result - just unlock to show the quiz
+          if (magnet.type === "quiz") {
+            console.log("Gate Output: Quiz magnet unlocked, quiz will now be displayed");
+          } else if (magnet.type === "calculator") {
+            // For calculators, calculate result immediately
+            calculateResult();
+          }
           
           // Only set success message for non-calculator magnets
           if (magnet.type !== "calculator") {
@@ -1200,8 +1247,21 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
   // Check if all questions are answered
   const checkAllQuestionsAnswered = () => {
-    if (magnet.type === "quiz" || magnet.type === "assessment") {
-      // For quizzes/assessments, check questions array if available, otherwise fields
+    if (magnet.type === "quiz") {
+      // For quizzes, check quizConfig questions
+      if (magnet.quizConfig && magnet.quizConfig.questions) {
+        return magnet.quizConfig.questions.every((question: any) => {
+          const answer = values[question.id];
+          if (question.type === 'checkbox') {
+            return Array.isArray(answer) && answer.length > 0;
+          }
+          return answer !== undefined && answer !== null && answer !== '' && answer !== 0;
+        });
+      }
+      // If no quizConfig, return true (no questions to validate)
+      return true;
+    } else if (magnet.type === "assessment") {
+      // For assessments, check questions array if available, otherwise fields
       const questions = (magnet as any).questions || magnet.fields || [];
       return questions.every((question: any) => {
         const answer = values[question.id];
@@ -1228,8 +1288,21 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
   // Get incomplete questions for better user feedback
   const getIncompleteQuestions = () => {
-    if (magnet.type === "quiz" || magnet.type === "assessment") {
-      // For quizzes/assessments, check questions array if available, otherwise fields
+    if (magnet.type === "quiz") {
+      // For quizzes, check quizConfig questions
+      if (magnet.quizConfig && magnet.quizConfig.questions) {
+        return magnet.quizConfig.questions.filter((question: any) => {
+          const answer = values[question.id];
+          if (question.type === 'checkbox') {
+            return !Array.isArray(answer) || answer.length === 0;
+          }
+          return answer === undefined || answer === null || answer === '' || answer === 0;
+        });
+      }
+      // If no quizConfig, return empty array (no questions to validate)
+      return [];
+    } else if (magnet.type === "assessment") {
+      // For assessments, check questions array if available, otherwise fields
       const questions = (magnet as any).questions || magnet.fields || [];
       return questions.filter((question: any) => {
         const answer = values[question.id];
@@ -1254,6 +1327,69 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         }
         return answer === undefined || answer === null || answer === '' || answer === 0;
       });
+    }
+  };
+
+  // Handle lead capture from QuizRenderer
+  const handleLeadCaptureFromQuiz = async (leadData: any) => {
+    console.log('🔍 handleLeadCaptureFromQuiz called with:', leadData);
+    
+    // Check if magnet is published first
+    const isInTemplatePage = window.location.pathname.includes('/magnet/');
+    const isPublished = !isInTemplatePage && magnet.id && magnet.id.length > 20;
+    
+    if (!isPublished) {
+      console.log('❌ Magnet not published - blocking lead capture');
+      showNotification('warning', 'Please publish your magnet first before using it. Click the "Publish" button to save it to My Magnets.');
+      return;
+    }
+    
+    try {
+      // Save lead with quiz results
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          magnetId: magnet.id || 'standalone-quiz',
+          userId: magnet.userId || null,
+          data: {
+            inputs: leadData.contactInfo,
+            contactInfo: leadData.contactInfo,
+            formId: leadData.formId || 'quiz-lead-form',
+            formName: leadData.formName || 'Quiz Lead Capture',
+            questionAnswers: leadData.quizAnswers || [],
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: leadData.quizAnswers || [],
+            formType: "quiz_completion",
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+      
+      if (!response.ok) {
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch (parseError) {
+          console.error('Failed to parse error response:', parseError);
+          errorData = { error: 'Failed to parse error response' };
+        }
+        throw new Error(`Failed to save lead: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+      }
+      
+      console.log('✅ Lead saved successfully from quiz');
+      
+      // Notify QuizRenderer that lead was saved successfully
+      if (onSubmit) {
+        onSubmit(leadData.quizAnswers, leadData.calculatedResult);
+      }
+      
+    } catch (error) {
+      console.error('Error saving lead from quiz:', error);
+      showNotification('error', 'Failed to save lead data. Please try again.');
     }
   };
 
@@ -2009,6 +2145,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             {/* Quiz Rendering */}
             {magnet.type === "quiz" && magnet.quizConfig && (
               <div className="max-w-4xl mx-auto">
+                {/* Always show the quiz first - QuizRenderer will handle gating internally */}
                 <QuizRenderer
                   config={magnet.quizConfig}
                   onComplete={(submission: QuizSubmission) => {
@@ -2024,6 +2161,9 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                     textColor: styling.textColor,
                     buttonTextColor: styling.buttonTextColor
                   }}
+                  gatingStrategy={magnet.gatingStrategy}
+                  leadForms={magnet.leadForms}
+                  onLeadCapture={handleLeadCaptureFromQuiz}
                 />
               </div>
             )}

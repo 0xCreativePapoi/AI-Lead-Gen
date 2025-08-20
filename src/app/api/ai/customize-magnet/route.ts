@@ -29,6 +29,7 @@ export async function POST(request: Request) {
     - Fields: ${JSON.stringify(originalMagnet.fields)}
     - Logic: ${JSON.stringify(originalMagnet.logic)}
     - Styling: ${JSON.stringify(originalMagnet.styling)}
+    ${originalMagnet.quizConfig ? `- Quiz Config: ${JSON.stringify(originalMagnet.quizConfig)}` : ''}
     
     The user wants to modify this magnet based on their description: "${prompt}"
     
@@ -37,6 +38,9 @@ export async function POST(request: Request) {
     2. Add, remove, or modify fields
     3. Update calculation logic
     4. Change the title or description
+    ${originalMagnet.type === 'quiz' ? `5. For quizzes, you can modify quizConfig including results, questions, options, and scoring` : ''}
+    
+    IMPORTANT: For quiz magnets, preserve the quizConfig structure and ensure all quiz-specific properties are maintained.
     
     Return only the JSON object, no additional text. The structure should match the original magnet but with the requested modifications.`;
 
@@ -66,6 +70,18 @@ export async function POST(request: Request) {
     try {
       // Try to parse the AI response as JSON
       customizedMagnet = JSON.parse(aiResponse);
+      
+      // Ensure quiz magnets maintain their quizConfig structure
+      if (originalMagnet.type === 'quiz' && originalMagnet.quizConfig) {
+        if (!customizedMagnet.quizConfig) {
+          customizedMagnet.quizConfig = originalMagnet.quizConfig;
+        }
+        // Ensure all required quiz properties are preserved
+        customizedMagnet.quizConfig = {
+          ...originalMagnet.quizConfig,
+          ...customizedMagnet.quizConfig
+        };
+      }
     } catch (error) {
       // If parsing fails, create a modified version manually
       customizedMagnet = {
@@ -76,16 +92,21 @@ export async function POST(request: Request) {
       
       // Apply some basic modifications based on common keywords
       if (prompt.toLowerCase().includes("blue")) {
-        customizedMagnet.styling = { ...customizedMagnet.styling, primaryColor: "blue" };
+        customizedMagnet.styling = { ...customizedMagnet.styling, primaryColor: "#3B82F6" };
       }
       if (prompt.toLowerCase().includes("green")) {
-        customizedMagnet.styling = { ...customizedMagnet.styling, primaryColor: "green" };
+        customizedMagnet.styling = { ...customizedMagnet.styling, primaryColor: "#10B981" };
       }
       if (prompt.toLowerCase().includes("larger") || prompt.toLowerCase().includes("bigger")) {
         customizedMagnet.styling = { ...customizedMagnet.styling, fontSize: "text-lg" };
       }
       if (prompt.toLowerCase().includes("smaller")) {
         customizedMagnet.styling = { ...customizedMagnet.styling, fontSize: "text-sm" };
+      }
+      
+      // For quiz magnets, ensure quizConfig is preserved
+      if (originalMagnet.type === 'quiz' && originalMagnet.quizConfig) {
+        customizedMagnet.quizConfig = originalMagnet.quizConfig;
       }
     }
     

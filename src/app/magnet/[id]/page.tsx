@@ -11,6 +11,7 @@ import PublishModal from "@/components/magnet/PublishModal";
 import PublishResultsModal from "@/components/magnet/PublishResultsModal";
 import GatingStrategy from "@/components/magnet/GatingStrategy";
 import Notification from "@/components/ui/Notification";
+import QuizBuilder from "@/components/magnet/QuizBuilder";
 
 interface MagnetConfig {
   id: string;
@@ -29,6 +30,31 @@ interface MagnetConfig {
       type: string;
       data: string;
     };
+  };
+  // Quiz-specific configuration
+  quizConfig?: {
+    results: Array<{
+      id: string;
+      name: string;
+      description: string;
+      nextSteps: string;
+      color?: string;
+      order: number;
+    }>;
+    questions: Array<{
+      id: string;
+      question: string;
+      order: number;
+      options: Array<{
+        id: string;
+        text: string;
+        scores: { [resultId: string]: number };
+        order: number;
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    resultDisplayStyle: 'simple' | 'detailed' | 'visual';
   };
 }
 
@@ -58,6 +84,7 @@ export default function UserMagnetCustomizationPage() {
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [showPublishResultsModal, setShowPublishResultsModal] = useState(false);
   const [showGatingSettings, setShowGatingSettings] = useState(false);
+  const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [publishData, setPublishData] = useState<any>(null);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
@@ -239,11 +266,17 @@ export default function UserMagnetCustomizationPage() {
     
     setAiGenerating(true);
     try {
+      console.log("🔍 AI Generation - Original magnet:", customizedMagnet);
+      console.log("🔍 AI Generation - Prompt:", aiPrompt);
+      
       const response = await axios.post("/api/ai/customize-magnet", {
         originalMagnet: customizedMagnet,
         prompt: aiPrompt,
         templateId: params.id
       });
+      
+      console.log("🔍 AI Generation - Response:", response.data);
+      console.log("🔍 AI Generation - Customized magnet:", response.data.customizedMagnet);
       
       setCustomizedMagnet(response.data.customizedMagnet);
       setAiPrompt("");
@@ -410,20 +443,36 @@ export default function UserMagnetCustomizationPage() {
         return;
       }
       console.log("✅ Document magnet validation passed");
+    } else if (customizedMagnet.type === "quiz") {
+      console.log("🔍 Quiz magnet validation - quizConfig:", customizedMagnet.quizConfig);
+      console.log("🔍 Quiz magnet validation - questions:", customizedMagnet.quizConfig?.questions);
+      
+      // For quiz magnets, check if quizConfig and questions exist
+      if (!customizedMagnet.quizConfig || !customizedMagnet.quizConfig.questions || customizedMagnet.quizConfig.questions.length === 0) {
+        console.log("❌ Quiz magnet validation failed - missing quizConfig or questions");
+        setNotification({
+          type: "warning",
+          title: "Quiz Magnet Configuration Incomplete",
+          message: "Please configure your quiz with questions and results before publishing. Use the Quiz Builder to add content.",
+          isVisible: true
+        });
+        return;
+      }
+      console.log("✅ Quiz magnet validation passed");
     } else {
       console.log("🔍 Other magnet validation - fields:", customizedMagnet.fields);
       console.log("🔍 Other magnet validation - fields length:", customizedMagnet.fields?.length);
       
       // For other magnet types, check if fields exist
-    if (!customizedMagnet.fields || customizedMagnet.fields.length === 0) {
+      if (!customizedMagnet.fields || customizedMagnet.fields.length === 0) {
         console.log("❌ Other magnet validation failed - missing fields");
-      setNotification({
-        type: "warning",
-        title: "Magnet Configuration Incomplete",
-        message: "Please add some fields to your magnet before publishing. Use the Customize panel to add content.",
-        isVisible: true
-      });
-      return;
+        setNotification({
+          type: "warning",
+          title: "Magnet Configuration Incomplete",
+          message: "Please add some fields to your magnet before publishing. Use the Customize panel to add content.",
+          isVisible: true
+        });
+        return;
       }
       console.log("✅ Other magnet validation passed");
     }
@@ -539,6 +588,23 @@ export default function UserMagnetCustomizationPage() {
         isVisible: true
       });
     }
+  };
+
+  // Handle quiz configuration updates
+  const handleQuizConfigUpdate = (quizConfig: any) => {
+    if (customizedMagnet) {
+      setCustomizedMagnet(prev => prev ? {
+        ...prev,
+        quizConfig: quizConfig
+      } : null);
+    }
+    setShowQuizBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Quiz Updated!",
+      message: "Quiz configuration has been updated successfully!",
+      isVisible: true
+    });
   };
 
   if (!isLoaded) {
@@ -842,6 +908,19 @@ export default function UserMagnetCustomizationPage() {
                         </button>
                       ))}
                     </div>
+                    
+                    {/* Quiz Builder Button - Only for Quiz Magnets */}
+                    {customizedMagnet?.type === "quiz" && (
+                      <div className="mt-4">
+                        <Button
+                          onClick={() => setShowQuizBuilder(true)}
+                          variant="outline"
+                          className="w-full"
+                        >
+                          🎯 Customize Quiz
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   )}
 
@@ -1027,14 +1106,24 @@ export default function UserMagnetCustomizationPage() {
                     Preview with Lead Capture
                   </h2>
                   <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-600">
-                    <MagnetRenderer 
-                      magnet={{
+                    {(() => {
+                      const magnetToRender = {
                         ...customizedMagnet,
                         gatingStrategy: gatingStrategy,
                         leadForms: sampleLeadForms
-                      }} 
-                      onSubmit={handleSubmit} 
-                    />
+                      };
+                      console.log("🔍 MagnetRenderer Debug - Magnet to render:", magnetToRender);
+                      console.log("🔍 MagnetRenderer Debug - Magnet type:", magnetToRender.type);
+                      console.log("🔍 MagnetRenderer Debug - Has quizConfig:", !!magnetToRender.quizConfig);
+                      console.log("🔍 MagnetRenderer Debug - QuizConfig:", magnetToRender.quizConfig);
+                      
+                      return (
+                        <MagnetRenderer 
+                          magnet={magnetToRender} 
+                          onSubmit={handleSubmit} 
+                        />
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -1047,14 +1136,24 @@ export default function UserMagnetCustomizationPage() {
       {!showCustomization && !showGatingSettings && (
         <div className="flex items-center justify-center py-8">
           <div className="max-w-4xl w-full">
-            <MagnetRenderer 
-              magnet={{
+            {(() => {
+              const magnetToRender = {
                 ...customizedMagnet,
                 gatingStrategy: gatingStrategy,
                 leadForms: sampleLeadForms
-              }} 
-              onSubmit={handleSubmit} 
-            />
+              };
+              console.log("🔍 Main Preview Debug - Magnet to render:", magnetToRender);
+              console.log("🔍 Main Preview Debug - Magnet type:", magnetToRender.type);
+              console.log("🔍 Main Preview Debug - Has quizConfig:", !!magnetToRender.quizConfig);
+              console.log("🔍 Main Preview Debug - QuizConfig:", magnetToRender.quizConfig);
+              
+              return (
+                <MagnetRenderer 
+                  magnet={magnetToRender} 
+                  onSubmit={handleSubmit} 
+                />
+              );
+            })()}
           </div>
         </div>
       )}
@@ -1106,6 +1205,31 @@ export default function UserMagnetCustomizationPage() {
         />
       )}
       
+      {/* Quiz Builder Modal */}
+      {showQuizBuilder && customizedMagnet?.type === "quiz" && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                🎯 Quiz Builder - {customizedMagnet.title}
+              </h2>
+              <button
+                onClick={() => setShowQuizBuilder(false)}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <QuizBuilder
+              initialConfig={customizedMagnet.quizConfig}
+              onSave={handleQuizConfigUpdate}
+              onCancel={() => setShowQuizBuilder(false)}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Notification */}
       <Notification
         type={notification.type}
