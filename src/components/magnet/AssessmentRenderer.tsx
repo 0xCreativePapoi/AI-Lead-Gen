@@ -46,6 +46,46 @@ export default function AssessmentRenderer({
   leadForms, 
   onLeadCapture 
 }: AssessmentRendererProps) {
+  // Validate config to prevent runtime errors
+  if (!config || !config.questions || !Array.isArray(config.questions) || config.questions.length === 0) {
+    return (
+      <div className="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+        <div className="text-6xl mb-4">⚠️</div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+          Assessment Not Configured
+        </h2>
+        <p className="text-gray-600 dark:text-gray-300">
+          This assessment needs to be configured with questions and options.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+          Please customize the assessment to add content.
+        </p>
+      </div>
+    );
+  }
+
+  // Validate that all questions have options
+  const hasValidQuestions = config.questions.every(q => 
+    q && q.options && Array.isArray(q.options) && q.options.length > 0
+  );
+
+  if (!hasValidQuestions) {
+    return (
+      <div className="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+        <div className="text-6xl mb-4">⚠️</div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+          Assessment Incomplete
+        </h2>
+        <p className="text-gray-600 dark:text-gray-300">
+          Some questions are missing options or are not properly configured.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+          Please customize the assessment to add question options.
+        </p>
+      </div>
+    );
+  }
+
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [questionId: string]: string }>({});
   const [showResults, setShowResults] = useState(false);
@@ -60,9 +100,10 @@ export default function AssessmentRenderer({
   const progress = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
   const handleAnswerSelect = (optionId: string) => {
+    const questionId = currentQuestion.id || `question-${currentQuestionIndex}`;
     setAnswers(prev => ({
       ...prev,
-      [currentQuestion.id]: optionId
+      [questionId]: optionId
     }));
   };
 
@@ -85,8 +126,9 @@ export default function AssessmentRenderer({
     let correctAnswers = 0;
     let incorrectAnswers = 0;
     
-    const assessmentAnswers = config.questions.map(question => {
-      const selectedOptionId = answers[question.id];
+    const assessmentAnswers = config.questions.map((question, questionIndex) => {
+      const questionId = question.id || `question-${questionIndex}`;
+      const selectedOptionId = answers[questionId];
       const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
       const correctOption = question.options.find(opt => opt.isCorrect);
       
@@ -99,7 +141,7 @@ export default function AssessmentRenderer({
       }
       
       return {
-        questionId: question.id,
+        questionId: questionId,
         optionId: selectedOptionId || '',
         isCorrect,
         correctOptionId: correctOption?.id || ''
@@ -403,6 +445,21 @@ export default function AssessmentRenderer({
   }
 
   // Show assessment questions
+  // Additional safety check for currentQuestion
+  if (!currentQuestion || !currentQuestion.question) {
+    return (
+      <div className="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+        <div className="text-6xl mb-4">⚠️</div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+          Question Not Found
+        </h2>
+        <p className="text-gray-600 dark:text-gray-300">
+          The current question could not be loaded.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
       {/* Progress Bar */}
@@ -435,21 +492,29 @@ export default function AssessmentRenderer({
         </h2>
         
         <div className="space-y-3">
-          {currentQuestion.options.map((option) => (
-            <button
-              key={option.id}
-              onClick={() => handleAnswerSelect(option.id)}
-              className={`w-full p-4 text-left border rounded-lg transition-all duration-200 hover:shadow-md ${
-                answers[currentQuestion.id] === option.id
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-              }`}
-            >
-              <span className="text-lg text-gray-900 dark:text-white">
-                {option.text}
-              </span>
-            </button>
-          ))}
+          {currentQuestion.options && currentQuestion.options.length > 0 ? (
+            currentQuestion.options.map((option, index) => (
+              <button
+                key={option.id || `option-${index}`}
+                onClick={() => handleAnswerSelect(option.id || `option-${index}`)}
+                className={`w-full p-4 text-left border rounded-lg transition-all duration-200 hover:shadow-md ${
+                  answers[currentQuestion.id] === (option.id || `option-${index}`)
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                    : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                }`}
+              >
+                <span className="text-lg text-gray-900 dark:text-white">
+                  {option.text || `Option ${index + 1}`}
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+              <div className="text-4xl mb-2">⚠️</div>
+              <p className="text-sm">No options configured for this question.</p>
+              <p className="text-xs mt-2">Please customize the assessment to add question options.</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -470,7 +535,7 @@ export default function AssessmentRenderer({
         
         <Button
           onClick={goToNextQuestion}
-          disabled={!answers[currentQuestion.id]}
+          disabled={!answers[currentQuestion.id || `question-${currentQuestionIndex}`]}
           variant="primary"
           size="md"
         >

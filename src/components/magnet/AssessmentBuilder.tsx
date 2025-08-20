@@ -322,7 +322,7 @@ export default function AssessmentBuilder({ initialConfig, onSave, onCancel }: A
         </div>
 
         {config.questions.map((question, questionIndex) => (
-          <div key={question.id} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+          <div key={question.id || `question-${questionIndex}`} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
             <div className="flex justify-between items-start mb-4">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-3">
@@ -332,7 +332,7 @@ export default function AssessmentBuilder({ initialConfig, onSave, onCancel }: A
                   <input
                     type="text"
                     value={question.question}
-                    onChange={(e) => updateQuestion(question.id, { question: e.target.value })}
+                    onChange={(e) => updateQuestion(question.id || `question-${questionIndex}`, { question: e.target.value })}
                     className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                     placeholder="Enter question text"
                   />
@@ -345,7 +345,7 @@ export default function AssessmentBuilder({ initialConfig, onSave, onCancel }: A
                       Options ({question.options.length})
                     </span>
                     <Button 
-                      onClick={() => addOption(question.id)} 
+                      onClick={() => addOption(question.id || `question-${questionIndex}`)} 
                       variant="outline" 
                       size="sm"
                     >
@@ -354,23 +354,23 @@ export default function AssessmentBuilder({ initialConfig, onSave, onCancel }: A
                   </div>
                   
                   {question.options.map((option, optionIndex) => (
-                    <div key={option.id} className="flex items-center gap-3">
+                    <div key={option.id || `option-${optionIndex}`} className="flex items-center gap-3">
                       <input
                         type="radio"
-                        name={`correct_${question.id}`}
+                        name={`correct_${question.id || `question-${questionIndex}`}`}
                         checked={option.isCorrect}
-                        onChange={() => setCorrectAnswer(question.id, option.id)}
+                        onChange={() => setCorrectAnswer(question.id || `question-${questionIndex}`, option.id || `option-${optionIndex}`)}
                         className="text-blue-600"
                       />
                       <input
                         type="text"
                         value={option.text}
-                        onChange={(e) => updateOption(question.id, option.id, { text: e.target.value })}
+                        onChange={(e) => updateOption(question.id || `question-${questionIndex}`, option.id || `option-${optionIndex}`, { text: e.target.value })}
                         className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                         placeholder="Enter option text"
                       />
                       <Button
-                        onClick={() => deleteOption(question.id, option.id)}
+                        onClick={() => deleteOption(question.id || `question-${questionIndex}`, option.id || `option-${optionIndex}`)}
                         variant="outline"
                         size="sm"
                         className="text-red-600 hover:text-red-700"
@@ -384,7 +384,7 @@ export default function AssessmentBuilder({ initialConfig, onSave, onCancel }: A
               
               <div className="flex flex-col gap-2 ml-4">
                 <Button
-                  onClick={() => deleteQuestion(question.id)}
+                  onClick={() => deleteQuestion(question.id || `question-${questionIndex}`)}
                   variant="outline"
                   size="sm"
                   className="text-red-600 hover:text-red-700"
