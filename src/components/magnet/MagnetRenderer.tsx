@@ -2448,9 +2448,46 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   config={magnet.multiStepFormConfig}
                   onComplete={async (responses: MultiStepFormResponse[]) => {
                     console.log('Multi-step form completed:', responses);
-                    // Handle form completion - save lead with form responses
+                    
+                    // Extract contact information from responses
+                    const contactInfo: any = {};
+                    const allResponses = responses.map(response => ({
+                      ...response,
+                      stepTitle: response.stepTitle,
+                      fieldLabel: response.fieldLabel,
+                      fieldType: response.fieldType
+                    }));
+                    
+                    // Identify contact fields
+                    responses.forEach(response => {
+                      if (response.fieldType === 'email') contactInfo.email = response.value;
+                      if (response.fieldType === 'name') contactInfo.name = response.value;
+                      if (response.fieldType === 'phone') contactInfo.phone = response.value;
+                      if (response.fieldLabel.toLowerCase().includes('company')) contactInfo.company = response.value;
+                    });
+                    
+                    // Create lead submission data
+                    const leadData = {
+                      inputs: contactInfo,
+                      formType: "multistep-form",
+                      magnetType: magnet.type,
+                      magnetTitle: magnet.title,
+                      timestamp: new Date().toISOString(),
+                      multiStepResponses: allResponses,
+                      totalSteps: magnet.multiStepFormConfig?.steps?.length || 0,
+                      completedSteps: allResponses.length
+                    };
+                    
+                    console.log('🎯 Multi-step form lead data:', leadData);
+                    console.log('🎯 All responses:', allResponses);
+                    console.log('🎯 Magnet ID being used:', magnet.id);
+                    console.log('🎯 Magnet type:', magnet.type);
+                    
                     if (onSubmit) {
-                      onSubmit(responses, responses);
+                      console.log('🔍 MagnetRenderer calling onSubmit with:', { leadData, allResponses });
+                      onSubmit(leadData, allResponses);
+                    } else {
+                      console.log('⚠️ MagnetRenderer: onSubmit callback not provided');
                     }
                   }}
                   styling={{

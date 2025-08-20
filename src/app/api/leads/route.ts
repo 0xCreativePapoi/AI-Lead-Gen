@@ -22,6 +22,11 @@ export async function POST(request: Request) {
     console.log("- Has questionAnswers:", !!data.questionAnswers);
     console.log("- Has rawInputs:", !!data.rawInputs);
     console.log("- Has inputs:", !!data.inputs);
+    console.log("- Has multiStepResponses:", !!data.multiStepResponses);
+    console.log("- Has totalSteps:", !!data.totalSteps);
+    console.log("- Has completedSteps:", !!data.completedSteps);
+    console.log("- Form type:", data.formType);
+    console.log("- Magnet type:", data.magnetType);
     
     // Prioritize requestUserId over clerkUserId if present
     let finalUserId = requestUserId || clerkUserId;
@@ -202,6 +207,70 @@ export async function POST(request: Request) {
         });
         console.log("Available magnets:", allMagnets);
         console.log("Available magnet IDs:", allMagnets.map(m => m.id));
+        
+        // For multi-step forms or other standalone magnets, create a temporary magnet record
+        if (data.magnetType === "multistep-form" || data.formType === "multistep-form") {
+          console.log("🎯 MULTI-STEP FORM DETECTED - Creating temporary magnet");
+          console.log("Data received:", JSON.stringify(data, null, 2));
+          
+          try {
+            // First, find or create a template for this magnet type
+            let template = await prisma.template.findFirst({
+              where: { type: data.magnetType || 'multistep-form' }
+            });
+            
+            if (!template) {
+              // Create a temporary template
+              template = await prisma.template.create({
+                data: {
+                  name: `Temporary ${data.magnetType || 'Multi-Step Form'} Template`,
+                  type: data.magnetType || 'multistep-form',
+                  description: `Temporary template for ${data.magnetType || 'standalone'} form`,
+                  content: {
+                    type: data.magnetType || 'multistep-form',
+                    title: data.magnetTitle || 'Untitled',
+                    multiStepFormConfig: data.multiStepResponses ? {
+                      steps: [],
+                      showProgressBar: true,
+                      allowBackNavigation: true,
+                      showStepNumbers: true,
+                      navigationStyle: "buttons"
+                    } : undefined
+                  },
+                  userId: finalUserId || null
+                }
+              });
+            }
+            
+            const tempMagnet = await prisma.magnet.create({
+              data: {
+                name: data.magnetTitle || `Temporary ${data.magnetType || 'Magnet'}`,
+                description: `Temporary magnet for ${data.magnetType || 'standalone'} form`,
+                config: {
+                  type: data.magnetType || 'unknown',
+                  title: data.magnetTitle || 'Untitled',
+                  multiStepFormConfig: data.multiStepResponses ? {
+                    steps: [],
+                    showProgressBar: true,
+                    allowBackNavigation: true,
+                    showStepNumbers: true,
+                    navigationStyle: "buttons"
+                  } : undefined
+                },
+                published: true,
+                userId: finalUserId || null,
+                templateId: template.id
+              }
+            });
+            
+            console.log("Created temporary magnet:", tempMagnet.id);
+            magnet = tempMagnet;
+            
+          } catch (createError) {
+            console.error("Error creating temporary magnet:", createError);
+            // Continue without magnet - lead won't be saved
+          }
+        }
       } catch (dbError) {
         console.error("Error fetching available magnets:", dbError);
       }

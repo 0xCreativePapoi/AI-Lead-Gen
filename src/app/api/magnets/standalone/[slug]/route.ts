@@ -7,7 +7,9 @@ export async function GET(
 ) {
   const { slug } = await params;
   try {
-    console.log("Fetching standalone magnet with slug:", slug);
+    console.log("🔍 Fetching standalone magnet with slug:", slug);
+    console.log("🔍 Slug type:", typeof slug);
+    console.log("🔍 Slug length:", slug.length);
     
     // First, try to find by exact slug match (for backward compatibility)
     let magnet = await prisma.magnet.findFirst({
@@ -28,7 +30,8 @@ export async function GET(
     
     // If not found, try to find by checking publishData for matching standalone URLs
     if (!magnet) {
-      console.log("Exact match not found, checking publishData for standalone URLs...");
+      console.log("🔍 Exact match not found, checking publishData for standalone URLs...");
+      console.log("🔍 Looking for publishData.standaloneUrl containing:", slug);
       
       const magnetsWithPublishData = await prisma.magnet.findMany({
         where: { 
@@ -47,11 +50,13 @@ export async function GET(
       
       for (const m of magnetsWithPublishData) {
         const publishData = m.publishData as any;
+        console.log(`🔍 Checking magnet ${m.id} (${m.name}):`, publishData?.standaloneUrl);
         if (publishData && publishData.standaloneUrl) {
           const urlParts = publishData.standaloneUrl.split('/');
           const urlSlug = urlParts[urlParts.length - 1];
+          console.log(`🔍 Extracted URL slug: "${urlSlug}" vs requested: "${slug}"`);
           if (urlSlug === slug) {
-            console.log("Found magnet by matching standalone URL in publishData");
+            console.log("✅ Found magnet by matching standalone URL in publishData");
             magnet = m;
             break;
           }
@@ -223,8 +228,10 @@ export async function GET(
       }, { status: 404 });
     }
     
-    console.log("Magnet found:", magnet.id, "Name:", magnet.name, "Published:", magnet.published);
-    console.log("Magnet config:", magnet.config);
+    console.log("✅ Magnet found:", magnet.id, "Name:", magnet.name, "Published:", magnet.published);
+    console.log("🔍 Magnet type:", (magnet.config as any)?.type);
+    console.log("🔍 Has multiStepFormConfig:", !!(magnet.config as any)?.multiStepFormConfig);
+    console.log("🔍 Magnet config keys:", Object.keys(magnet.config as any || {}));
     
     // Extract gating strategy and lead forms from config
     const config = magnet.config as any;

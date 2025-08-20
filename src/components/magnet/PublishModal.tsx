@@ -7,10 +7,11 @@ interface MagnetConfig {
   id: string;
   title: string;
   description: string;
-  type: "calculator" | "quiz" | "checklist" | "assessment" | "document";
+  type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "multistep-form";
   fields: any[];
   logic: any[];
   styling: any;
+  multiStepFormConfig?: any;
 }
 
 interface PublishModalProps {

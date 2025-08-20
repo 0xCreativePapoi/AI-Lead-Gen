@@ -97,7 +97,7 @@ export default function LandingPage() {
                         {template.type === 'checklist' && '✅'}
                         {template.type === 'assessment' && '📊'}
                         {template.type === 'document' && '📄'}
-                        
+                        {template.type === 'multistep-form' && '📋'}
                       </span>
                     </div>
                   </div>

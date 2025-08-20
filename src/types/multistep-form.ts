@@ -55,21 +55,35 @@ export interface MultiStepFormConfig {
 export interface MultiStepFormResponse {
   stepId: string;
   fieldId: string;
-  value: any;
+  value: string | string[] | number;
+  stepTitle: string;
+  fieldLabel: string;
+  fieldType: string;
   timestamp: string;
 }
 
 export interface MultiStepFormSubmission {
-  formId: string;
-  responses: MultiStepFormResponse[];
-  contactInfo: {
-    name?: string;
-    email?: string;
-    phone?: string;
+  id: string;
+  magnetId: string;
+  userId?: string; // form owner
+  leadData: {
+    contactInfo: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      company?: string;
+      [key: string]: any;
+    };
+    responses: MultiStepFormResponse[];
+    completionTime: string;
+    totalSteps: number;
+    completedSteps: number;
+    formType: "multistep-form";
+    magnetType: string;
+    magnetTitle: string;
   };
-  completedAt: string;
-  totalSteps: number;
-  completedSteps: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface MultiStepFormMagnet {

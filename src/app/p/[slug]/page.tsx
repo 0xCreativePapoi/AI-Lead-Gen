@@ -191,18 +191,26 @@ export default function StandaloneMagnetPage() {
               leadForms: magnet.leadForms || sampleLeadForms
             }}
             onSubmit={async (data: any, result: any) => {
-              console.log("Lead submitted:", data);
-              console.log("Result:", result);
+              console.log("🎯 STANDALONE PAGE: Lead submitted:", data);
+              console.log("🎯 STANDALONE PAGE: Result:", result);
+              console.log("🎯 STANDALONE PAGE: Magnet data:", magnetData);
               
               // For standalone magnets with gating, let MagnetRenderer handle lead capture
               // This onSubmit is only for non-gated magnets or direct form submissions
-              if (magnet?.gatingStrategy?.type) {
-                console.log("Magnet has gating strategy, letting MagnetRenderer handle lead capture");
+              // EXCEPT for multi-step forms, which should always save leads
+              if (magnet?.gatingStrategy?.type && data.formType !== "multistep-form") {
+                console.log("Magnet has gating strategy (not multi-step form), letting MagnetRenderer handle lead capture");
                 return;
+              }
+              
+              // For multi-step forms, always save the lead regardless of gating strategy
+              if (data.formType === "multistep-form") {
+                console.log("🎯 Multi-step form detected - proceeding with lead save");
               }
               
               // Check if this is a lead form submission
               const isLeadFormSubmission = data.email || data.name || data.phone || 
+                                        data.inputs?.email || data.inputs?.name || data.inputs?.phone ||
                                         Object.keys(data).some(key => ['email', 'name', 'phone'].includes(key));
               
               if (!isLeadFormSubmission) {
@@ -232,16 +240,28 @@ export default function StandaloneMagnetPage() {
                   console.log("Will attempt to save lead with userId: null (anonymous lead)");
                 }
                 
+                // Prepare the data structure for the leads API
+                const leadData: any = {
+                  inputs: data.inputs || data, // Use data.inputs if available (multi-step form), otherwise use data directly
+                  formType: data.formType || "lead_capture",
+                  magnetType: data.magnetType || magnet.type || 'unknown',
+                  magnetTitle: data.magnetTitle || magnet.title || 'Untitled Magnet',
+                  timestamp: data.timestamp || new Date().toISOString()
+                };
+                
+                // Add multi-step form specific data if available
+                if (data.multiStepResponses) {
+                  leadData.multiStepResponses = data.multiStepResponses;
+                  leadData.totalSteps = data.totalSteps;
+                  leadData.completedSteps = data.completedSteps;
+                }
+                
+                console.log("Sending lead data to API:", leadData);
+                
                 const response = await axios.post("/api/leads", {
                   magnetId: magnetData.id,
                   userId: magnetData?.userId || null, // Explicitly set to null if undefined
-                  data: {
-                    inputs: data,
-                    formType: "lead_capture",
-                    magnetType: magnet.type || 'unknown',
-                    magnetTitle: magnet.title || 'Untitled Magnet',
-                    timestamp: new Date().toISOString()
-                  }
+                  data: leadData
                 });
                 
                 console.log("Lead saved successfully:", response.data);

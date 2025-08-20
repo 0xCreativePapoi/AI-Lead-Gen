@@ -99,6 +99,9 @@ export default function MultiStepFormRenderer({ config, onComplete, styling }: M
             stepId: step?.id || '',
             fieldId,
             value: responses[fieldId],
+            stepTitle: step?.title || '',
+            fieldLabel: field.label,
+            fieldType: field.type,
             timestamp: new Date().toISOString()
           });
         }

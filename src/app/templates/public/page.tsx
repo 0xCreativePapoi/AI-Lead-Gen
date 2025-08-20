@@ -152,7 +152,7 @@ export default function PublicTemplatesPage() {
                       {tpl.type === 'checklist' && '✅'}
                       {tpl.type === 'assessment' && '📊'}
                       {tpl.type === 'document' && '📄'}
-                      
+                      {tpl.type === 'multistep-form' && '📋'}
                     </span>
                   </div>
                 </div>

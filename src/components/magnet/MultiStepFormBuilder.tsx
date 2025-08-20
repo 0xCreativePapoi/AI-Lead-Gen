@@ -55,6 +55,7 @@ export default function MultiStepFormBuilder({ initialConfig, onSave, onCancel }
   const [editingStep, setEditingStep] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'steps' | 'styling' | 'completion'>('steps');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const addStep = () => {
     const newStepId = `step${Date.now()}`;
@@ -177,6 +178,31 @@ export default function MultiStepFormBuilder({ initialConfig, onSave, onCancel }
     { value: 'date', label: 'Date' }
   ];
 
+  // Email validation function
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  // Validate field input
+  const validateField = (field: MultiStepFormField, value: string): string | null => {
+    if (field.type === 'email' && value) {
+      if (!validateEmail(value)) {
+        return 'Please enter a valid email address';
+      }
+    }
+    if (field.required && !value.trim()) {
+      return 'This field is required';
+    }
+    if (field.validation?.minLength && value.length < field.validation.minLength) {
+      return `Minimum length is ${field.validation.minLength} characters`;
+    }
+    if (field.validation?.maxLength && value.length > field.validation.maxLength) {
+      return `Maximum length is ${field.validation.maxLength} characters`;
+    }
+    return null;
+  };
+
   const renderFieldEditor = (stepId: string, field: MultiStepFormField) => {
     if (editingField !== field.id) return null;
 
@@ -217,9 +243,25 @@ export default function MultiStepFormBuilder({ initialConfig, onSave, onCancel }
             <input
               type="text"
               value={field.label}
-              onChange={(e) => updateField(stepId, field.id, { label: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white"
+              onChange={(e) => {
+                updateField(stepId, field.id, { label: e.target.value });
+                // Clear error when user starts typing
+                const error = validateField({ ...field, label: e.target.value }, e.target.value);
+                if (error) {
+                  setFieldErrors(prev => ({ ...prev, [`${stepId}-${field.id}-label`]: error }));
+                } else {
+                  setFieldErrors(prev => ({ ...prev, [`${stepId}-${field.id}-label`]: '' }));
+                }
+              }}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white ${
+                fieldErrors[`${stepId}-${field.id}-label`] 
+                  ? 'border-red-300 focus:border-red-500 focus:ring-red-200' 
+                  : 'border-gray-300 dark:border-gray-600'
+              }`}
             />
+            {fieldErrors[`${stepId}-${field.id}-label`] && (
+              <p className="text-red-500 text-xs mt-1">{fieldErrors[`${stepId}-${field.id}-label`]}</p>
+            )}
           </div>
           
           <div className="md:col-span-2">
@@ -241,13 +283,28 @@ export default function MultiStepFormBuilder({ initialConfig, onSave, onCancel }
               </label>
               <textarea
                 value={field.options?.join('\n') || ''}
-                onChange={(e) => updateField(stepId, field.id, { 
-                  options: e.target.value.split('\n').filter(opt => opt.trim()) 
-                })}
+                onChange={(e) => {
+                  const options = e.target.value.split('\n').filter(opt => opt.trim());
+                  updateField(stepId, field.id, { options });
+                  
+                  // Validate options
+                  if (options.length === 0) {
+                    setFieldErrors(prev => ({ ...prev, [`${stepId}-${field.id}-options`]: 'At least one option is required' }));
+                  } else {
+                    setFieldErrors(prev => ({ ...prev, [`${stepId}-${field.id}-options`]: '' }));
+                  }
+                }}
                 rows={3}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white"
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white ${
+                  fieldErrors[`${stepId}-${field.id}-options`] 
+                    ? 'border-red-300 focus:border-red-500 focus:ring-red-200' 
+                    : 'border-gray-300 dark:border-gray-600'
+                }`}
                 placeholder="Option 1&#10;Option 2&#10;Option 3"
               />
+              {fieldErrors[`${stepId}-${field.id}-options`] && (
+                <p className="text-red-500 text-xs mt-1">{fieldErrors[`${stepId}-${field.id}-options`]}</p>
+              )}
             </div>
           )}
         </div>
@@ -420,44 +477,50 @@ export default function MultiStepFormBuilder({ initialConfig, onSave, onCancel }
 
                     <div className="space-y-3">
                       {step.fields.map((field, fieldIndex) => (
-                        <div key={field.id} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                {field.label}
-                              </span>
-                              {field.required && (
-                                <span className="text-red-500 text-xs">*</span>
-                              )}
+                        <div key={field.id}>
+                          {/* Field Display */}
+                          <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {field.label}
+                                </span>
+                                {field.required && (
+                                  <span className="text-red-500 text-xs">*</span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                <span className="capitalize">{field.type}</span>
+                                {field.placeholder && (
+                                  <>
+                                    <span>•</span>
+                                    <span>"{field.placeholder}"</span>
+                                  </>
+                                )}
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                              <span className="capitalize">{field.type}</span>
-                              {field.placeholder && (
-                                <>
-                                  <span>•</span>
-                                  <span>"{field.placeholder}"</span>
-                                </>
-                              )}
+                            
+                            <div className="flex items-center gap-2">
+                              <Button
+                                onClick={() => setEditingField(editingField === field.id ? null : field.id)}
+                                variant="outline"
+                                size="sm"
+                              >
+                                {editingField === field.id ? 'Cancel' : 'Edit'}
+                              </Button>
+                              <Button
+                                onClick={() => deleteField(step.id, field.id)}
+                                variant="outline"
+                                size="sm"
+                                className="text-red-600 hover:text-red-700"
+                              >
+                                Delete
+                              </Button>
                             </div>
                           </div>
                           
-                          <div className="flex items-center gap-2">
-                            <Button
-                              onClick={() => setEditingField(editingField === field.id ? null : field.id)}
-                              variant="outline"
-                              size="sm"
-                            >
-                              {editingField === field.id ? 'Cancel' : 'Edit'}
-                            </Button>
-                            <Button
-                              onClick={() => deleteField(step.id, field.id)}
-                              variant="outline"
-                              size="sm"
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              Delete
-                            </Button>
-                          </div>
+                          {/* Field Editor */}
+                          {renderFieldEditor(step.id, field)}
                         </div>
                       ))}
                     </div>
@@ -632,7 +695,38 @@ export default function MultiStepFormBuilder({ initialConfig, onSave, onCancel }
         <Button onClick={onCancel} variant="outline">
           Cancel
         </Button>
-        <Button onClick={() => onSave(config)}>
+        <Button 
+          onClick={() => {
+            // Validate all fields before saving
+            const errors: Record<string, string> = {};
+            
+            config.steps.forEach(step => {
+              step.fields.forEach(field => {
+                if (field.required && !field.label.trim()) {
+                  errors[`${step.id}-${field.id}-label`] = 'Required field label cannot be empty';
+                }
+                if (field.type === 'email' && field.label.toLowerCase().includes('email')) {
+                  // Add email validation hint
+                  if (!field.label.trim()) {
+                    errors[`${step.id}-${field.id}-label`] = 'Email field label is required';
+                  }
+                }
+                if ((field.type === 'select' || field.type === 'radio' || field.type === 'checkbox') && 
+                    (!field.options || field.options.length === 0)) {
+                  errors[`${step.id}-${field.id}-options`] = 'Options are required for this field type';
+                }
+              });
+            });
+            
+            if (Object.keys(errors).length > 0) {
+              setFieldErrors(errors);
+              return; // Don't save if there are errors
+            }
+            
+            onSave(config);
+          }}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
+        >
           Save Multi-Step Form
         </Button>
       </div>

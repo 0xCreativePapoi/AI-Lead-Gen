@@ -13,6 +13,7 @@ import GatingStrategy from "@/components/magnet/GatingStrategy";
 import Notification from "@/components/ui/Notification";
 import QuizBuilder from "@/components/magnet/QuizBuilder";
 import AssessmentBuilder from "@/components/magnet/AssessmentBuilder";
+import MultiStepFormBuilder from "@/components/magnet/MultiStepFormBuilder";
 
 interface MagnetConfig {
   id: string;
@@ -81,6 +82,52 @@ interface MagnetConfig {
       showPercentage: boolean;
     };
   };
+  
+  // Multi-step form configuration
+  multiStepFormConfig?: {
+    steps: Array<{
+      id: string;
+      order: number;
+      title: string;
+      description?: string;
+      fields: Array<{
+        id: string;
+        type: "text" | "email" | "phone" | "name" | "select" | "radio" | "checkbox" | "textarea" | "number" | "url" | "date";
+        label: string;
+        placeholder?: string;
+        required: boolean;
+        description?: string;
+        options?: string[];
+        validation?: {
+          minLength?: number;
+          maxLength?: number;
+          pattern?: string;
+          min?: number;
+          max?: number;
+        };
+      }>;
+    }>;
+    showProgressBar: boolean;
+    allowBackNavigation: boolean;
+    showStepNumbers: boolean;
+    navigationStyle: "buttons" | "dots" | "progress";
+    completionAction: {
+      type: "message" | "redirect";
+      message?: string;
+      redirectUrl?: string;
+      buttonText?: string;
+    };
+    styling: {
+      primaryColor: string;
+      backgroundColor: string;
+      textColor: string;
+      buttonTextColor: string;
+      borderRadius: number;
+      fontFamily: string;
+      showLogo: boolean;
+      theme: "light" | "dark" | "auto";
+    };
+  };
 }
 
 interface UserMagnet {
@@ -111,6 +158,7 @@ export default function UserMagnetCustomizationPage() {
   const [showGatingSettings, setShowGatingSettings] = useState(false);
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
+  const [showMultiStepFormBuilder, setShowMultiStepFormBuilder] = useState(false);
   const [publishData, setPublishData] = useState<any>(null);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
@@ -169,6 +217,13 @@ export default function UserMagnetCustomizationPage() {
       "Design a document upload magnet for marketing materials review and optimization",
       "Make a document upload magnet for legal document consultation and advice",
       "Create a document upload magnet for academic paper review and feedback"
+    ],
+    "multistep-form": [
+      "Create a multi-step form for collecting detailed user information for a lead generation campaign.",
+      "Design a form to gather user preferences and demographics for targeted marketing.",
+      "Build a registration form for a new user onboarding process.",
+      "Make a survey form to collect feedback on a product or service.",
+      "Create a contact form for user inquiries and support."
     ]
   };
 
@@ -295,16 +350,31 @@ export default function UserMagnetCustomizationPage() {
       console.log("🔍 AI Generation - Original magnet:", customizedMagnet);
       console.log("🔍 AI Generation - Prompt:", aiPrompt);
       
-      const response = await axios.post("/api/ai/customize-magnet", {
-        originalMagnet: customizedMagnet,
-        prompt: aiPrompt,
-        templateId: params.id
-      });
+      // For multi-step forms, use generate endpoint if no proper config exists
+      if (customizedMagnet.type === "multistep-form" && 
+          (!customizedMagnet.multiStepFormConfig || !customizedMagnet.multiStepFormConfig.steps)) {
+        console.log("🔍 Multi-step form detected without config, using generate endpoint");
+        
+        const response = await axios.post("/api/ai/generate-magnet", {
+          prompt: aiPrompt,
+          type: "multistep-form"
+        });
+        
+        console.log("🔍 AI Generation Response:", response.data);
+        setCustomizedMagnet(response.data.magnet);
+      } else {
+        console.log("🔍 Using customize endpoint for existing magnet");
+        
+        const response = await axios.post("/api/ai/customize-magnet", {
+          originalMagnet: customizedMagnet,
+          prompt: aiPrompt,
+          templateId: params.id
+        });
+        
+        console.log("🔍 AI Customization Response:", response.data);
+        setCustomizedMagnet(response.data.customizedMagnet);
+      }
       
-      console.log("🔍 AI Generation - Response:", response.data);
-      console.log("🔍 AI Generation - Customized magnet:", response.data.customizedMagnet);
-      
-      setCustomizedMagnet(response.data.customizedMagnet);
       setAiPrompt("");
     } catch (error) {
       console.error("Error generating with AI:", error);
@@ -501,6 +571,22 @@ export default function UserMagnetCustomizationPage() {
            return;
          }
          console.log("✅ Assessment magnet validation passed");
+    } else if (customizedMagnet.type === "multistep-form") {
+      console.log("🔍 Multi-step form validation - multiStepFormConfig:", customizedMagnet.multiStepFormConfig);
+      console.log("🔍 Multi-step form validation - steps:", customizedMagnet.multiStepFormConfig?.steps);
+      
+      // For multi-step form magnets, check if multiStepFormConfig and steps exist
+      if (!customizedMagnet.multiStepFormConfig || !customizedMagnet.multiStepFormConfig.steps || customizedMagnet.multiStepFormConfig.steps.length === 0) {
+        console.log("❌ Multi-step form validation failed - missing multiStepFormConfig or steps");
+        setNotification({
+          type: "warning",
+          title: "Multi-Step Form Configuration Incomplete",
+          message: "Please configure your multi-step form with steps and fields before publishing. Use the Multi-Step Form Builder to add content.",
+          isVisible: true
+        });
+        return;
+      }
+      console.log("✅ Multi-step form validation passed");
     } else {
       console.log("🔍 Other magnet validation - fields:", customizedMagnet.fields);
       console.log("🔍 Other magnet validation - fields length:", customizedMagnet.fields?.length);
@@ -996,6 +1082,19 @@ export default function UserMagnetCustomizationPage() {
                         </Button>
                       </div>
                     )}
+                    
+                    {/* Multi-Step Form Builder Button - Only for Multi-Step Form Magnets */}
+                    {customizedMagnet?.type === "multistep-form" && (
+                      <div className="mt-4">
+                        <Button
+                          onClick={() => setShowMultiStepFormBuilder(true)}
+                          variant="outline"
+                          className="w-full"
+                        >
+                          📝 Customize Multi-Step Form
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   )}
 
@@ -1325,6 +1424,36 @@ export default function UserMagnetCustomizationPage() {
               initialConfig={customizedMagnet.assessmentConfig}
               onSave={handleAssessmentConfigUpdate}
               onCancel={() => setShowAssessmentBuilder(false)}
+            />
+          </div>
+        </div>
+      )}
+      
+      {/* Multi-Step Form Builder Modal */}
+      {showMultiStepFormBuilder && customizedMagnet?.type === "multistep-form" && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                📝 Multi-Step Form Builder - {customizedMagnet.title}
+              </h2>
+              <button
+                onClick={() => setShowMultiStepFormBuilder(false)}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <MultiStepFormBuilder
+              initialConfig={customizedMagnet.multiStepFormConfig}
+              onSave={(config) => {
+                if (customizedMagnet) {
+                  setCustomizedMagnet({ ...customizedMagnet, multiStepFormConfig: config });
+                }
+                setShowMultiStepFormBuilder(false);
+              }}
+              onCancel={() => setShowMultiStepFormBuilder(false)}
             />
           </div>
         </div>

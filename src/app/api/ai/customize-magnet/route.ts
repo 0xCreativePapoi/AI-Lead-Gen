@@ -31,6 +31,7 @@ The user has provided a magnet with the following structure:
 - Styling: ${JSON.stringify(originalMagnet.styling)}
 ${originalMagnet.quizConfig ? `- Quiz Config: ${JSON.stringify(originalMagnet.quizConfig)}` : ''}
 ${originalMagnet.assessmentConfig ? `- Assessment Config: ${JSON.stringify(originalMagnet.assessmentConfig)}` : ''}
+${originalMagnet.multiStepFormConfig ? `- Multi-Step Form Config: ${JSON.stringify(originalMagnet.multiStepFormConfig)}` : ''}
 
 The user wants to modify this magnet based on their description: "${prompt}"
 
@@ -92,6 +93,34 @@ ASSESSMENT MAGNETS - CRITICAL REQUIREMENTS:
   }
 ` : ''}
 
+${originalMagnet.type === 'multistep-form' ? `
+MULTI-STEP FORM MAGNETS - CRITICAL REQUIREMENTS:
+- ALWAYS preserve the multiStepFormConfig structure completely
+- Ensure ALL steps have unique IDs (e.g., "step_1", "step_2")
+- Ensure ALL fields have unique IDs (e.g., "field_1", "field_2")
+- Maintain the step order and progression
+- Keep 3-8 steps with 1-3 fields per step
+- Preserve showProgressBar, allowBackNavigation, and showStepNumbers settings
+- Maintain navigationStyle (buttons, dots, progress)
+- Preserve completionAction structure (type, message, redirectUrl, buttonText)
+- Example step structure:
+  {
+    "id": "step_1",
+    "order": 1,
+    "title": "Step Title",
+    "description": "Step description",
+    "fields": [
+      {
+        "id": "field_1",
+        "type": "text",
+        "label": "Field label",
+        "placeholder": "Placeholder text",
+        "required": true
+      }
+    ]
+  }
+` : ''}
+
 GENERAL CUSTOMIZATION RULES:
 1. Modify colors, fonts, and styling as requested
 2. Add, remove, or modify fields if requested
@@ -100,6 +129,7 @@ GENERAL CUSTOMIZATION RULES:
 5. ALWAYS preserve the magnet type and core structure
 6. ALWAYS maintain all required configuration objects
 7. Generate unique, descriptive IDs for any new elements
+8. For multi-step forms, preserve the step-by-step flow and field relationships
 
 Return only the JSON object, no additional text. The structure must match the original magnet type exactly but with the requested modifications.`;
 

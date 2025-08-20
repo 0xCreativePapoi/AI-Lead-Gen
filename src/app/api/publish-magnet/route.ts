@@ -81,15 +81,34 @@ export async function POST(request: Request) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`;
     
     console.log("Base URL:", baseUrl);
-    console.log("Magnet details:", {
+    console.log("🔍 Magnet details:", {
       id: magnet.id,
       name: magnet.name,
-      description: magnet.description
+      description: magnet.description,
+      type: (magnet.config as any)?.type,
+      hasMultiStepFormConfig: !!(magnet.config as any)?.multiStepFormConfig
     });
+    console.log("🔍 Magnet config keys:", Object.keys(magnet.config as any || {}));
     
-    const magnetSlug = customUrl || `${magnet.name?.toLowerCase().replace(/\s+/g, '-')}-${user.id.slice(0, 8)}` || magnetId;
+    // Create a safe slug from the magnet name
+    const safeName = magnet.name?.toLowerCase()
+      .replace(/\//g, '-') // Replace forward slashes with hyphens FIRST
+      .replace(/[^a-z0-9\s-]/g, '') // Remove special characters (but keep hyphens)
+      .replace(/\s+/g, '-') // Replace spaces with hyphens
+      .replace(/-+/g, '-') // Replace multiple hyphens with single
+      .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
     
-    console.log("Generated slug:", magnetSlug);
+    const magnetSlug = customUrl || (safeName ? `${safeName}-${user.id.slice(0, 8)}` : magnetId);
+    
+    console.log("🔍 Generated slug:", magnetSlug);
+    console.log("🔍 Slug details:", {
+      customUrl,
+      magnetName: magnet.name,
+      safeName,
+      userIdSlice: user.id.slice(0, 8),
+      magnetId,
+      finalSlug: magnetSlug
+    });
     
     const publishData = {
       magnetId,
@@ -102,6 +121,7 @@ export async function POST(request: Request) {
     // Generate standalone URL with unique user ID
     if (publishingOption === "standalone" || publishingOption === "both") {
       publishData.standaloneUrl = `${baseUrl}/p/${magnetSlug}`;
+      console.log("🔍 Generated standalone URL:", publishData.standaloneUrl);
     }
     
     // Generate embed code with web component instead of iframe
