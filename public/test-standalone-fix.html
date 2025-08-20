@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Standalone Magnet Lookup Fix</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-section {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        .info { color: #17a2b8; }
+        code {
+            background: #e9ecef;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .step {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .debug {
+            background: #fff3cd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Standalone Magnet Lookup Fix</h1>
+    
+    <div class="test-section">
+        <h2>🎯 Test Objective</h2>
+        <p>Verify that standalone magnet pages with gate-before access can be accessed without 404 errors.</p>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 Issue Description</h2>
+        <p><strong>Problem:</strong> When accessing standalone assessment magnet pages with gate-before access, users were getting 404 errors with "Request failed with status code 404".</p>
+        
+        <p><strong>Root Cause:</strong> The standalone API route was not properly parsing the magnet slug format (magnet-name-userid) and finding the correct published magnet.</p>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Fixes Implemented</h2>
+        <div class="step">
+            <h3>1. Improved Slug Parsing</h3>
+            <ul>
+                <li>Fixed slug parsing logic to handle format: magnet-name-userid</li>
+                <li>Added multiple search strategies for magnet lookup</li>
+                <li>Improved case-insensitive name matching</li>
+                <li>Added fallback search by name containing base name</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>2. Enhanced Error Handling</h3>
+            <ul>
+                <li>Added detailed error messages with debugging information</li>
+                <li>Improved 404 error responses with helpful details</li>
+                <li>Added logging of available published magnets</li>
+                <li>Added potential match detection for debugging</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>3. Frontend Error Improvements</h3>
+            <ul>
+                <li>Better error message display for users</li>
+                <li>Specific error handling for different HTTP status codes</li>
+                <li>Additional debugging information in console</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 Technical Changes</h2>
+        <h3>Files Modified:</h3>
+        <ul>
+            <li><code>src/app/api/magnets/standalone/[slug]/route.ts</code> - Fixed slug parsing and added debugging</li>
+            <li><code>src/app/p/[slug]/page.tsx</code> - Improved error handling and user feedback</li>
+        </ul>
+
+        <h3>Key Improvements:</h3>
+        <ul>
+            <li><strong>Slug Parsing:</strong> Better handling of magnet-name-userid format</li>
+            <li><strong>Search Strategy:</strong> Multiple fallback approaches for magnet lookup</li>
+            <li><strong>Error Messages:</strong> More helpful error details for debugging</li>
+            <li><strong>Logging:</strong> Enhanced console logging for troubleshooting</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 Testing Steps</h2>
+        <div class="step">
+            <h3>1. Verify Magnet is Published</h3>
+            <ul>
+                <li>Go to My Magnets page</li>
+                <li>Find the assessment magnet with gate-before access</li>
+                <li>Verify it shows as "Published"</li>
+                <li>Copy the standalone URL from publish data</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>2. Test Standalone Access</h3>
+            <ul>
+                <li>Open the standalone URL in a new tab</li>
+                <li>Check browser console for any errors</li>
+                <li>Verify the magnet loads without 404 errors</li>
+                <li>Test the gate-before access flow</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>3. Debug if Issues Persist</h3>
+            <ul>
+                <li>Check browser console for detailed error messages</li>
+                <li>Look for debugging information in server logs</li>
+                <li>Verify the magnet slug format matches expected pattern</li>
+                <li>Check database for published magnet status</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 Debugging Information</h2>
+        <div class="debug">
+            <h3>Expected Slug Format:</h3>
+            <p>The standalone URL should follow this pattern:</p>
+            <code>/p/magnet-name-userid</code>
+            <p>Example: <code>/p/property-roi-calculator-abc12345</code></p>
+            
+            <h3>Where to Check:</h3>
+            <ul>
+                <li><strong>My Magnets Page:</strong> Look for "Published" status and standalone URL</li>
+                <li><strong>Browser Console:</strong> Check for detailed error messages</li>
+                <li><strong>Server Logs:</strong> Look for magnet lookup debugging information</li>
+                <li><strong>Database:</strong> Verify magnet.published = true</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Expected Results</h2>
+        <ul>
+            <li class="success">✅ Standalone magnet pages load without 404 errors</li>
+            <li class="success">✅ Gate-before access forms display correctly</li>
+            <li class="success">✅ Assessment content is accessible after gating</li>
+            <li class="success">✅ Error messages are helpful and informative</li>
+            <li class="success">✅ Console shows detailed debugging information</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>⚠️ Common Issues to Check</h2>
+        <ul>
+            <li><strong>Magnet Not Published:</strong> Check if magnet.published = true in database</li>
+            <li><strong>Wrong Slug Format:</strong> Verify slug follows magnet-name-userid pattern</li>
+            <li><strong>Database Connection:</strong> Ensure Prisma can connect to database</li>
+            <li><strong>User ID Mismatch:</strong> Check if user ID in slug matches magnet owner</li>
+            <li><strong>Case Sensitivity:</strong> Verify name matching is case-insensitive</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>🚀 Next Steps</h2>
+        <ol>
+            <li>Test the fix with a published assessment magnet</li>
+            <li>Verify gate-before access flow works correctly</li>
+            <li>Check console for any remaining error messages</li>
+            <li>Monitor server logs for debugging information</li>
+            <li>Test with different magnet types and slug formats</li>
+        </ol>
+    </div>
+
+    <script>
+        console.log('🧪 Standalone Magnet Lookup Fix Test Page Loaded');
+        console.log('📋 This page documents the fix for standalone magnet 404 errors');
+        
+        // Add some interactive testing
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✅ Test page ready for manual testing');
+            
+            // Add click tracking for test sections
+            document.querySelectorAll('.step').forEach(step => {
+                step.addEventListener('click', function() {
+                    console.log('📝 Test step clicked:', this.querySelector('h3')?.textContent);
+                });
+            });
+
+            // Add debug section tracking
+            document.querySelectorAll('.debug').forEach(debug => {
+                debug.addEventListener('click', function() {
+                    console.log('🔍 Debug section clicked');
+                    console.log('Debug info available for troubleshooting');
+                });
+            });
+        });
+    </script>
+</body>
+</html> 

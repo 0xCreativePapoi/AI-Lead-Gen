@@ -213,8 +213,8 @@ The response should be a valid JSON object with this structure:
              ASSESSMENT EXAMPLE STRUCTURE:
              {
                "id": "assessment_1",
-               "title": "Digital Marketing Knowledge Test",
-               "description": "Test your knowledge of digital marketing concepts and best practices",
+               "title": "Team Performance 360-Degree Assessment",
+               "description": "Comprehensive team performance evaluation with feedback from multiple perspectives",
                "type": "assessment",
                "fields": [],
                "logic": [],
@@ -232,52 +232,157 @@ The response should be a valid JSON object with this structure:
                "assessmentConfig": {
                  "questions": [
                    {
-                     "id": "seo_question",
-                     "question": "What does SEO stand for?",
+                     "id": "leadership_skills",
+                     "question": "How would you rate your leadership effectiveness in guiding team members?",
                      "order": 1,
                      "options": [
                        {
-                         "id": "seo_correct",
-                         "text": "Search Engine Optimization",
+                         "id": "leadership_exemplary",
+                         "text": "Exemplary - Consistently inspires and guides team to success",
                          "isCorrect": true,
                          "order": 1
                        },
                        {
-                         "id": "seo_wrong1",
-                         "text": "Social Engine Optimization",
+                         "id": "leadership_proficient",
+                         "text": "Proficient - Generally effective leadership with room for growth",
                          "isCorrect": false,
                          "order": 2
                        },
                        {
-                         "id": "seo_wrong2",
-                         "text": "Search Engine Organization",
+                         "id": "leadership_developing",
+                         "text": "Developing - Some leadership skills need improvement",
                          "isCorrect": false,
                          "order": 3
+                       },
+                       {
+                         "id": "leadership_needs_improvement",
+                         "text": "Needs Improvement - Significant leadership development required",
+                         "isCorrect": false,
+                         "order": 4
                        }
                      ]
                    },
                    {
-                     "id": "ppc_question",
-                     "question": "Which platform is best for B2B lead generation?",
+                     "id": "communication_effectiveness",
+                     "question": "Rate your ability to communicate clearly and effectively with team members",
                      "order": 2,
                      "options": [
                        {
-                         "id": "ppc_wrong1",
-                         "text": "Instagram",
-                         "isCorrect": false,
+                         "id": "communication_exemplary",
+                         "text": "Exemplary - Clear, concise, and impactful communication",
+                         "isCorrect": true,
                          "order": 1
                        },
                        {
-                         "id": "ppc_correct",
-                         "text": "LinkedIn",
-                         "isCorrect": true,
+                         "id": "communication_proficient",
+                         "text": "Proficient - Generally clear and effective communication",
+                         "isCorrect": false,
                          "order": 2
                        },
                        {
-                         "id": "ppc_wrong2",
-                         "text": "TikTok",
+                         "id": "communication_developing",
+                         "text": "Developing - Communication could be more effective",
                          "isCorrect": false,
                          "order": 3
+                       },
+                       {
+                         "id": "communication_needs_improvement",
+                         "text": "Needs Improvement - Communication skills need development",
+                         "isCorrect": false,
+                         "order": 4
+                       }
+                     ]
+                   },
+                   {
+                     "id": "team_collaboration",
+                     "question": "How well do you collaborate and work with team members?",
+                     "order": 3,
+                     "options": [
+                       {
+                         "id": "collaboration_exemplary",
+                         "text": "Exemplary - Excellent team player and collaborator",
+                         "isCorrect": true,
+                         "order": 1
+                       },
+                       {
+                         "id": "collaboration_proficient",
+                         "text": "Proficient - Good teamwork and collaboration skills",
+                         "isCorrect": false,
+                         "order": 2
+                       },
+                       {
+                         "id": "collaboration_developing",
+                         "text": "Developing - Teamwork skills could be improved",
+                         "isCorrect": false,
+                         "order": 3
+                       },
+                       {
+                         "id": "collaboration_needs_improvement",
+                         "text": "Needs Improvement - Teamwork requires development",
+                         "isCorrect": false,
+                         "order": 4
+                       }
+                     ]
+                   },
+                   {
+                     "id": "problem_solving",
+                     "question": "Rate your problem-solving and decision-making abilities",
+                     "order": 4,
+                     "options": [
+                       {
+                         "id": "problem_solving_exemplary",
+                         "text": "Exemplary - Creative and effective problem-solving",
+                         "isCorrect": true,
+                         "order": 1
+                       },
+                       {
+                         "id": "problem_solving_proficient",
+                         "text": "Proficient - Generally effective problem-solving",
+                         "isCorrect": false,
+                         "order": 2
+                       },
+                       {
+                         "id": "problem_solving_developing",
+                         "text": "Developing - Problem-solving could be enhanced",
+                         "isCorrect": false,
+                         "order": 3
+                       },
+                       {
+                         "id": "problem_solving_needs_improvement",
+                         "text": "Needs Improvement - Problem-solving needs development",
+                         "isCorrect": false,
+                         "order": 4
+                       }
+                     ]
+                   },
+                   {
+                     "id": "adaptability",
+                     "question": "How well do you adapt to change and new situations?",
+                     "order": 5,
+                     "options": [
+                       {
+                         "id": "adaptability_exemplary",
+                         "text": "Exemplary - Embraces and leads change effectively",
+                         "isCorrect": true,
+                         "order": 1
+                       },
+                       {
+                         "id": "adaptability_proficient",
+                         "text": "Proficient - Generally adapts well to change",
+                         "isCorrect": false,
+                         "order": 2
+                       },
+                       {
+                         "id": "adaptability_developing",
+                         "text": "Developing - Adaptation skills could improve",
+                         "isCorrect": false,
+                         "order": 3
+                       },
+                       {
+                         "id": "adaptability_needs_improvement",
+                         "text": "Needs Improvement - Adaptation requires development",
+                         "isCorrect": false,
+                         "order": 4
                        }
                      ]
                    }

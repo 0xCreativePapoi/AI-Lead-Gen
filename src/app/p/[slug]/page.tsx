@@ -117,7 +117,26 @@ export default function StandaloneMagnetPage() {
           console.log("Gating strategy:", magnetConfig.gatingStrategy);
         } catch (err: any) {
           console.error("Error details:", err.response?.data || err.message);
-          setError("Magnet not found or access denied");
+          
+          let errorMessage = "Magnet not found or access denied";
+          
+          if (err.response?.status === 404) {
+            if (err.response?.data?.details) {
+              errorMessage = err.response.data.details;
+            } else {
+              errorMessage = `Magnet not found for slug: ${params.slug}`;
+            }
+            
+            // Log additional debugging info
+            console.error("404 Error - Slug:", params.slug);
+            console.error("Response data:", err.response?.data);
+          } else if (err.response?.status === 500) {
+            errorMessage = "Server error occurred while fetching magnet";
+          } else if (err.message) {
+            errorMessage = `Error: ${err.message}`;
+          }
+          
+          setError(errorMessage);
           console.error("Error fetching magnet:", err);
         } finally {
           setLoading(false);

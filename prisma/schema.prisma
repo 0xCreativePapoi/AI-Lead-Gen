@@ -133,7 +133,6 @@ model UserMagnet {
   type              String
   content           Json     // stores customized magnet configuration
   createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
 }
 
 model Lead {
