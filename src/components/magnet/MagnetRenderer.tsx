@@ -732,8 +732,32 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           console.log('🔍 Document response debug - ok:', response.ok);
           // No success notifications needed - leads are saved silently
         } else if (magnet.type === "quiz") {
-          // For quizzes with gate-before, save lead immediately since there's no continue button
-          console.log('✅ Saving lead immediately for quiz with gate-before');
+          // For quizzes with gate-before, save lead immediately with quiz data
+          console.log('🔍 Quiz lead capture - processing quiz type with gate-before');
+          console.log('🔍 Quiz lead capture - values:', values);
+          console.log('🔍 Quiz lead capture - leadFormData:', leadFormData);
+          
+          // Prepare question-answer pairs for quiz
+          const questionAnswers: Array<{
+            question: string;
+            answer: any;
+            questionType: string;
+            options: string[];
+          }> = [];
+          
+          if (magnet.quizConfig && magnet.quizConfig.questions) {
+            magnet.quizConfig.questions.forEach((question: any) => {
+              const answer = values[question.id];
+              if (answer !== undefined && answer !== null && answer !== '') {
+                questionAnswers.push({
+                  question: question.question,
+                  answer: answer,
+                  questionType: 'quiz',
+                  options: question.options?.map((opt: any) => opt.text) || []
+                });
+              }
+            });
+          }
           
           const requestData = {
             magnetId: finalMagnetId,
@@ -743,7 +767,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               contactInfo: leadFormData,
               formId: selectedForm.id,
               formName: selectedForm.name,
-              questionAnswers: [], // Will be filled when quiz is completed
+              questionAnswers: questionAnswers,
               magnetType: magnet.type,
               magnetTitle: magnet.title,
               rawInputs: values,
@@ -772,8 +796,52 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           
           console.log('✅ Lead saved successfully for quiz with gate-before');
           // No success notifications needed - leads are saved silently
+        } else if (magnet.type === "assessment") {
+          // For assessments with gate-before, save contact info immediately
+          console.log('🔍 Assessment lead capture - processing assessment type with gate-before');
+          console.log('🔍 Assessment lead capture - leadFormData:', leadFormData);
+          
+          const requestData = {
+            magnetId: finalMagnetId,
+            userId: magnet.userId || null,
+            data: {
+              inputs: leadFormData,
+              contactInfo: leadFormData,
+              formId: selectedForm.id,
+              formName: selectedForm.name,
+              questionAnswers: [], // No assessment answers yet
+              magnetType: magnet.type,
+              magnetTitle: magnet.title,
+              rawInputs: leadFormData,
+              timestamp: new Date().toISOString(),
+              isInitialContact: true,
+              submissionType: "contact_info_only"
+            }
+          };
+          
+          const response = await fetch(`${baseUrl}/api/leads`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+          });
+          
+          if (!response.ok) {
+            let errorData: any = {};
+            try {
+              errorData = await response.json();
+            } catch (parseError) {
+              console.error('Failed to parse error response:', parseError);
+              errorData = { error: 'Failed to parse error response' };
+            }
+            throw new Error(`Failed to save lead data: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+          }
+          
+          console.log('✅ Contact info saved successfully for assessment with gate-before');
+          // No success notifications needed - leads are saved silently
         } else {
-          // For other magnet types (assessment, checklist), wait for user to complete and click continue
+          // For other magnet types (checklist), wait for user to complete and click continue
           console.log('⚠️ NO LEAD SAVED - waiting for user to complete magnet and click continue');
           showNotification('success', '🔓 Access granted! Complete the magnet and click continue to save your lead.');
         }
@@ -941,8 +1009,8 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           // Only set success message for non-calculator magnets
           if (magnet.type !== "calculator") {
             setSuccessMessage(magnet.type === "document" 
-              ? "Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-              : "Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
+              ? "🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+              : "🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours."
             );
           }
         }
@@ -1483,7 +1551,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   };
 
   // Handle continue for gate-before access (contact info already provided)
-  const handleGateBeforeContinue = async () => {
+  const handleGateBeforeContinue = async (assessmentData?: { answers: { [questionId: string]: string }; calculatedResult: any }) => {
     setIsContinuing(true);
     try {
       // Prepare question-answer pairs
@@ -1494,8 +1562,32 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
         options: string[];
       }> = [];
       
-      if (magnet.type === "quiz" || magnet.type === "assessment" || magnet.type === "checklist") {
-        // For quizzes/assessments/checklists, use questions array if available, otherwise fields
+      if (magnet.type === "assessment" && assessmentData) {
+        // For assessments with gate-before, use the assessment data
+        const questions = magnet.assessmentConfig?.questions || [];
+        questions.forEach((question: any) => {
+          const answer = assessmentData.answers[question.id];
+          if (answer !== undefined && answer !== null && answer !== '') {
+            questionAnswers.push({
+              question: question.question || 'Unknown Question',
+              answer: answer,
+              questionType: 'assessment',
+              options: question.options?.map((opt: any) => opt.text) || []
+            });
+          }
+        });
+        
+        // Also include the calculated result
+        if (assessmentData.calculatedResult) {
+          questionAnswers.push({
+            question: 'Assessment Result',
+            answer: JSON.stringify(assessmentData.calculatedResult),
+            questionType: 'assessment_result',
+            options: []
+          });
+        }
+      } else if (magnet.type === "quiz" || magnet.type === "checklist") {
+        // For quizzes/checklists, use questions array if available, otherwise fields
         const questions = (magnet as any).questions || magnet.fields || [];
         questions.forEach((question: any) => {
           const answer = values[question.id];
@@ -1599,7 +1691,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             magnetId: magnet.id || 'standalone-magnet',
             userId: magnet.userId || null, // Send null instead of 'anonymous-user' string
             data: {
-              // Contact information from initial form
+              // Contact information from initial form (already saved)
               inputs: storedContactInfo,
               contactInfo: storedContactInfo,
               formId: 'lead-form',
@@ -1608,8 +1700,10 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               questionAnswers: questionAnswers,
               magnetType: magnet.type,
               magnetTitle: magnet.title,
+              // Include assessment data if available
+              assessmentData: assessmentData || null,
               rawInputs: {
-                ...values,
+                ...(assessmentData ? {} : values), // Use assessment data if available, otherwise values
                 // Include contact info in rawInputs so it shows up in leads table
                 name: storedContactInfo.name,
                 email: storedContactInfo.email,
@@ -1617,8 +1711,12 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 company: storedContactInfo.company
               },
               formType: "lead_capture",
-              timestamp: new Date().toISOString()
-              // NO isUpdate flag - this is the first and only save
+              timestamp: new Date().toISOString(),
+              // Flag to indicate this is updating the lead with assessment data
+              isUpdate: true,
+              updateType: "assessment_completion",
+              // Include email for lead lookup
+              contactEmail: storedContactInfo.email
             }
           }),
           signal: controller.signal
@@ -1640,10 +1738,12 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       if (response.ok) {
         // For non-calculator magnets, show success message
         if (magnet.type !== "calculator") {
-          setSuccessMessage(magnet.type === "document" 
-          ? "🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-          : "🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours."
-        );
+          setSuccessMessage(magnet.type === "assessment"
+            ? "🎉 Perfect! Your assessment results and contact information have been saved. We'll be in touch soon!"
+            : magnet.type === "document" 
+            ? "🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+            : "🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours."
+          );
         }
         
         // Reset values and result
@@ -1774,23 +1874,32 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
             magnetTitle: magnet.title,
             rawInputs: values, // Keep raw inputs for backward compatibility
             formType: "lead_capture",
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            // Add flag to indicate this is initial contact info for gate-before
+            isInitialContact: magnet.gatingStrategy?.type === "gate-before"
           }
         })
       });
 
       if (response.ok) {
-        // Close modal and show success message
-        setShowLeadCapture(false);
-        setValues({});
-        setResult(null);
-        
-        // For non-calculator magnets, show success notification
-        if (magnet.type !== "calculator") {
-          setSuccessMessage(magnet.type === "document" 
-          ? "🎯 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-          : "🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
-        );
+        // Store contact info locally for gate-before assessments
+        if (magnet.gatingStrategy?.type === "gate-before") {
+          setStoredContactInfo(contactInfo);
+          setShowLeadCapture(false);
+          setSuccessMessage("✅ Contact information saved! Now complete the assessment to continue.");
+        } else {
+          // Close modal and show success message for other gating strategies
+          setShowLeadCapture(false);
+          setValues({});
+          setResult(null);
+          
+          // For non-calculator magnets, show success notification
+          if (magnet.type !== "calculator") {
+            setSuccessMessage(magnet.type === "document" 
+            ? "🎯 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
+            : "🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
+            );
+          }
         }
       } else {
         throw new Error('Failed to save lead');
@@ -2279,6 +2388,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                   gatingStrategy={magnet.gatingStrategy}
                   leadForms={magnet.leadForms}
                   onLeadCapture={handleLeadCaptureFromAssessment}
+                  onGateBeforeContinue={handleGateBeforeContinue}
                 />
               </div>
             )}

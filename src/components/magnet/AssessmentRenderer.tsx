@@ -36,6 +36,7 @@ interface AssessmentRendererProps {
     formId: string;
     formName: string;
   }) => void;
+  onGateBeforeContinue?: (assessmentData: { answers: { [questionId: string]: string }; calculatedResult: AssessmentSubmission }) => void;
 }
 
 export default function AssessmentRenderer({ 
@@ -44,7 +45,8 @@ export default function AssessmentRenderer({
   styling, 
   gatingStrategy, 
   leadForms, 
-  onLeadCapture 
+  onLeadCapture, 
+  onGateBeforeContinue 
 }: AssessmentRendererProps) {
   // Validate config to prevent runtime errors
   if (!config || !config.questions || !Array.isArray(config.questions) || config.questions.length === 0) {
@@ -435,10 +437,21 @@ export default function AssessmentRenderer({
           </div>
         )}
 
-        <div className="flex justify-center">
+        <div className="flex justify-center gap-3">
           <Button onClick={restartAssessment} variant="outline" size="md">
             Take Assessment Again
           </Button>
+          
+          {/* Show Continue & Save Lead button for gate-before assessments */}
+          {gatingStrategy?.type === "gate-before" && onGateBeforeContinue && calculatedResult && (
+            <Button 
+              onClick={() => onGateBeforeContinue({ answers, calculatedResult })}
+              size="md"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Continue & Save Lead
+            </Button>
+          )}
         </div>
       </div>
     );
