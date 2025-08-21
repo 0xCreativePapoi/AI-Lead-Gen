@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { DownloadIcon, MailIcon, MoreDotIcon } from "@/icons";
+import { DownloadIcon, MailIcon, MoreDotIcon, CalenderIcon } from "@/icons";
 import Button from "@/components/ui/button/Button";
 import Badge from "@/components/ui/badge/Badge";
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "@/components/ui/table";
@@ -190,7 +190,24 @@ export default function LeadsPage() {
   const [role, setRole] = useState<string | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-
+  
+  // Date range state
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+  
+  // Date validation
+  const isDateRangeValid = () => {
+    if (!startDate || !endDate) return false;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    return start <= end;
+  };
+  
+  // Get current date for max attribute
+  const getCurrentDate = () => {
+    return new Date().toISOString().split('T')[0];
+  };
+  
   // Open detail modal function
   const openDetailModal = (lead: Lead) => {
     setSelectedLead(lead);
@@ -298,8 +315,16 @@ export default function LeadsPage() {
       else if (activeTab === 2) period = "week";
       else if (activeTab === 3) period = "month";
       
+      // Build the API URL with parameters
+      let apiUrl = `/api/leads?page=1&limit=10000&search=${debouncedSearch}&period=${period}`;
+      
+      // Add date range parameters if dates are set
+      if (startDate && endDate && isDateRangeValid()) {
+        apiUrl += `&startDate=${startDate}&endDate=${endDate}`;
+      }
+      
       // Fetch all leads for the selected period (no pagination)
-      const response = await axios.get(`/api/leads?page=1&limit=10000&search=${debouncedSearch}&period=${period}`);
+      const response = await axios.get(apiUrl);
       const allLeads = response.data.leads || [];
       
       if (allLeads.length === 0) {
@@ -342,11 +367,14 @@ export default function LeadsPage() {
       const link = document.createElement("a");
       const url = URL.createObjectURL(blob);
       
-      // Generate filename based on period
+      // Generate filename based on period and date range
       let filename = "leads";
       if (period === "today") filename += "_today";
       else if (period === "week") filename += "_this_week";
       else if (period === "month") filename += "_this_month";
+      if (startDate && endDate && isDateRangeValid()) {
+        filename += `_${startDate}_to_${endDate}`;
+      }
       filename += `_${new Date().toISOString().split('T')[0]}.csv`;
       
       link.setAttribute("href", url);
@@ -424,7 +452,19 @@ export default function LeadsPage() {
         else if (activeTab === 2) period = "week";
         else if (activeTab === 3) period = "month";
         
-        const response = await axios.get(`/api/leads?page=${currentPage}&limit=${pageSize}&search=${debouncedSearch}&period=${period}`);
+        // Build the API URL with parameters
+        let apiUrl = `/api/leads?page=${currentPage}&limit=${pageSize}&search=${debouncedSearch}&period=${period}`;
+        
+        // Add date range parameters if dates are set
+        if (startDate && endDate && isDateRangeValid()) {
+          apiUrl += `&startDate=${startDate}&endDate=${endDate}`;
+          console.log('🔍 Date filter active:', { startDate, endDate });
+        } else {
+          console.log('🔍 No date filter:', { startDate, endDate, isValid: isDateRangeValid() });
+        }
+        
+        console.log('🔍 Fetching leads with URL:', apiUrl);
+        const response = await axios.get(apiUrl);
         setLeads(response.data.leads || []);
         setTotalLeads(response.data.total || 0);
         setTotalPages(Math.ceil((response.data.total || 0) / pageSize));
@@ -455,7 +495,7 @@ export default function LeadsPage() {
       fetchLeads();
       fetchLeadCounts();
     }
-  }, [isSignedIn, role, currentPage, pageSize, debouncedSearch, activeTab]);
+  }, [isSignedIn, role, currentPage, pageSize, debouncedSearch, activeTab, startDate, endDate]);
 
   return (
     <div>
@@ -488,7 +528,56 @@ export default function LeadsPage() {
             {tab.label} <span className="ml-1 text-xs font-normal">({tab.count})</span>
           </Button>
         ))}
-      </div>
+        
+        {/* Date Range Selector - Inline with tabs */}
+        <div className="flex items-center gap-2 ml-4">
+          <div className="relative">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                console.log('Start date changed:', e.target.value);
+                setStartDate(e.target.value);
+              }}
+              max={endDate || getCurrentDate()}
+              className="px-3 py-3 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+              placeholder="Start Date"
+            />
+          </div>
+          <span className="text-gray-400">to</span>
+          <div className="relative">
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                console.log('End date changed:', e.target.value);
+                setEndDate(e.target.value);
+              }}
+              min={startDate}
+              max={getCurrentDate()}
+              className="px-3 py-3 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+              placeholder="End Date"
+            />
+          </div>
+          {/* Date Filter Status */}
+          {/* {startDate && endDate && isDateRangeValid() && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900 px-2 py-1 rounded">
+                Filter: {startDate} to {endDate} ({leads.length} results)
+              </span>
+              <button
+                onClick={() => {
+                  setStartDate("");
+                  setEndDate("");
+                }}
+                className="text-xs text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
+              >
+                ✕ Clear
+              </button>
+            </div>
+          )} */}
+        </div>
+      </div>  
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-0 overflow-x-auto">
         <div className="px-6 pt-6 pb-2">
           <div className="text-lg font-semibold mb-1 text-gray-800 dark:text-white">Lead List</div>
@@ -506,11 +595,9 @@ export default function LeadsPage() {
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Contact</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Lead Magnet</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Magnet Type</TableCell>
-                {/* <TableCell isHeader className="px-6 py-3 text-left font-semibold">Form Responses</TableCell> */}
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Detail</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Captured</TableCell>
                 <TableCell isHeader className="px-6 py-3 text-left font-semibold">Status</TableCell>
-                <TableCell isHeader className="px-6 py-3 text-left font-semibold">Actions</TableCell>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -557,37 +644,6 @@ export default function LeadsPage() {
                         {lead.data.magnetType ? lead.data.magnetType.charAt(0).toUpperCase() + lead.data.magnetType.slice(1) : 'Unknown'}
                       </Badge>
                     </TableCell>
-                    {/* <TableCell className="px-6 py-4 align-middle min-w-[120px]">
-                      {(() => {
-                        const multiStepData = formatMultiStepResponses(lead);
-                        if (!multiStepData) {
-                          return (
-                            <div className="text-gray-400 text-xs">
-                              {lead.data.questionAnswers && lead.data.questionAnswers.length > 0 
-                                ? `${lead.data.questionAnswers.length} responses`
-                                : 'No responses'
-                              }
-                            </div>
-                          );
-                        }
-                        
-                        return (
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                                {multiStepData.completedSteps}/{multiStepData.totalSteps} steps
-                              </span>
-                                                              <Badge color="success" size="sm">
-                                  {multiStepData.completionRate}%
-                                </Badge>
-                            </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                              {multiStepData.responses.length} responses
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </TableCell> */}
                     <TableCell className="px-6 py-4 align-top min-w-[120px]">
                       <Button 
                         variant="outline" 
@@ -614,25 +670,6 @@ export default function LeadsPage() {
                     </TableCell>
                     <TableCell className="px-6 py-4 align-middle">
                       <Badge color="success" size="sm">New</Badge>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 align-top">
-                      <div className="flex items-center gap-2">
-                        {/* Download button for document magnets */}
-                        {/* {lead.data.magnetType === 'document' && lead.data.questionAnswers && lead.data.questionAnswers.some((qa: any) => qa.questionType === 'file') && (
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            onClick={() => downloadFiles(lead)}
-                            className="flex items-center gap-1 px-2 py-1 text-xs"
-                          >
-                            <span className="text-sm">📥</span>
-                            <span className="hidden sm:inline">Download</span>
-                          </Button>
-                        )} */}
-                        <Button variant="outline" size="sm" className="p-2 min-w-0">
-                          <MoreDotIcon className="w-5 h-5 text-gray-400" />
-                        </Button>
-                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

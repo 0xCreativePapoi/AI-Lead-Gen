@@ -500,7 +500,11 @@ export async function GET(request: Request) {
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "10");
     const search = searchParams.get("search") || "";
-    const period = searchParams.get("period") || "all"; // all, today, week, month
+    const period = searchParams.get("period") || "all"; // all, today, week, month, custom
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+    
+    console.log("🔍 Leads API called with:", { period, startDate, endDate, page, limit, search });
     
     const whereClause: any = {};
     
@@ -514,8 +518,9 @@ export async function GET(request: Request) {
       whereClause.magnetId = magnetId;
     }
     
-    // Add date filtering based on period
+    // Add date filtering based on period and custom date range
     if (period !== "all") {
+      // Predefined periods
       const now = new Date();
       let startDate: Date;
       
@@ -539,6 +544,17 @@ export async function GET(request: Request) {
         gte: startDate
       };
     }
+    
+    // Override with custom date range if provided (regardless of period)
+    if (startDate && endDate) {
+      whereClause.createdAt = {
+        gte: new Date(startDate),
+        lte: new Date(endDate + 'T23:59:59.999Z') // End of the end date
+      };
+      console.log("🔍 Custom date range applied:", { startDate, endDate });
+    }
+    
+    console.log("🔍 Final where clause:", JSON.stringify(whereClause, null, 2));
     
     // Add search functionality
     if (search) {
