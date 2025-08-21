@@ -1,10 +1,26 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
+export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
     console.log("🔍 User-magnets POST API called");
+    
+    // Check environment variables first
+    console.log("🔍 Environment check:");
+    console.log("- DATABASE_URL:", process.env.DATABASE_URL ? "Set" : "NOT SET");
+    console.log("- NODE_ENV:", process.env.NODE_ENV);
+    console.log("- CLERK_SECRET_KEY:", process.env.CLERK_SECRET_KEY ? "Set" : "NOT SET");
+    
+    if (!process.env.DATABASE_URL) {
+      console.error("❌ DATABASE_URL environment variable is not set");
+      return NextResponse.json({ 
+        error: "Database configuration missing",
+        details: "DATABASE_URL environment variable is not set",
+        suggestion: "Please check your environment configuration"
+      }, { status: 500 });
+    }
     
     // Test database connection first
     try {
@@ -14,13 +30,18 @@ export async function POST(request: Request) {
       console.error("❌ Database connection failed:", dbError);
       return NextResponse.json({ 
         error: "Database connection failed. Please check your database configuration.",
-        details: dbError instanceof Error ? dbError.message : String(dbError)
+        details: dbError instanceof Error ? dbError.message : String(dbError),
+        // env: {
+        //   DATABASE_URL: process.env.DATABASE_URL ? "Set" : "NOT SET",
+        //   NODE_ENV: process.env.NODE_ENV
+        // }
       }, { status: 500 });
     }
     
     const { userId } = await auth();
     
     if (!userId) {
+      console.log("❌ No user ID from auth");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     
@@ -29,15 +50,21 @@ export async function POST(request: Request) {
     const user = await prisma.user.findUnique({ where: { clerkId: userId } });
     
     if (!user) {
+      console.log("❌ User not found in database");
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+    
+    console.log("✅ User found:", { id: user.id, email: user.email });
     
     const body = await request.json();
     const { name, description, type, content, originalTemplateId } = body;
     
-    console.log("User-magnets API called with originalTemplateId:", originalTemplateId);
+    console.log("🔍 Request body:", { name, description, type, originalTemplateId });
+    console.log("🔍 Content type:", typeof content);
+    console.log("🔍 Content keys:", content ? Object.keys(content) : "null");
     
     if (!name || !description || !type || !content || !originalTemplateId) {
+      console.log("❌ Missing required fields:", { name: !!name, description: !!description, type: !!type, content: !!content, originalTemplateId: !!originalTemplateId });
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
     
@@ -100,7 +127,7 @@ export async function POST(request: Request) {
       }, { status: 404 });
     }
     
-    console.log("Found template:", template.id, "for originalTemplateId:", originalTemplateId);
+    console.log("✅ Found template:", template.id, "for originalTemplateId:", originalTemplateId);
     
     // Check if user already has a customized version of this template
     const existingUserMagnet = await prisma.userMagnet.findFirst({
@@ -114,6 +141,7 @@ export async function POST(request: Request) {
     let magnet; // Declare magnet here
     
     if (existingUserMagnet) {
+      console.log("🔄 Updating existing UserMagnet:", existingUserMagnet.id);
       // Update existing customized magnet
       try {
         userMagnet = await prisma.userMagnet.update({
@@ -128,7 +156,16 @@ export async function POST(request: Request) {
         console.log("✅ Updated existing UserMagnet:", userMagnet.id);
       } catch (userMagnetError) {
         console.error("❌ Error updating UserMagnet:", userMagnetError);
-        throw new Error(`Failed to update UserMagnet: ${userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)}`);
+        console.error("❌ Error details:", {
+          code: (userMagnetError as any)?.code,
+          meta: (userMagnetError as any)?.meta,
+          message: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)
+        });
+        return NextResponse.json({ 
+          error: "Failed to update UserMagnet",
+          details: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError),
+          code: (userMagnetError as any)?.code || 'UNKNOWN'
+        }, { status: 500 });
       }
       
       // Also update/create corresponding Magnet record for leads
@@ -139,8 +176,8 @@ export async function POST(request: Request) {
         }
       });
       
-      console.log("Saving magnet with content:", content);
-      console.log("Gating strategy in content:", (content as any).gatingStrategy);
+      console.log("🔍 Saving magnet with content:", content);
+      console.log("🔍 Gating strategy in content:", (content as any).gatingStrategy);
       
       if (existingMagnet) {
         try {
@@ -155,7 +192,16 @@ export async function POST(request: Request) {
           console.log("✅ Updated existing magnet:", magnet.id);
         } catch (magnetError) {
           console.error("❌ Error updating magnet:", magnetError);
-          throw new Error(`Failed to update magnet: ${magnetError instanceof Error ? magnetError.message : String(magnetError)}`);
+          console.error("❌ Magnet error details:", {
+            code: (magnetError as any)?.code,
+            meta: (magnetError as any)?.meta,
+            message: magnetError instanceof Error ? magnetError.message : String(magnetError)
+          });
+          return NextResponse.json({ 
+            error: "Failed to update magnet",
+            details: magnetError instanceof Error ? magnetError.message : String(magnetError),
+            code: (magnetError as any)?.code || 'UNKNOWN'
+          }, { status: 500 });
         }
       } else {
         try {
@@ -171,10 +217,20 @@ export async function POST(request: Request) {
           console.log("✅ Created new magnet:", magnet.id);
         } catch (magnetError) {
           console.error("❌ Error creating magnet:", magnetError);
-          throw new Error(`Failed to create magnet: ${magnetError instanceof Error ? magnetError.message : String(magnetError)}`);
+          console.error("❌ Magnet creation error details:", {
+            code: (magnetError as any)?.code,
+            meta: (magnetError as any)?.meta,
+            message: magnetError instanceof Error ? magnetError.message : String(magnetError)
+          });
+          return NextResponse.json({ 
+            error: "Failed to create magnet",
+            details: magnetError instanceof Error ? magnetError.message : String(magnetError),
+            code: (magnetError as any)?.code || 'UNKNOWN'
+          }, { status: 500 });
         }
       }
     } else {
+      console.log("🆕 Creating new UserMagnet");
       // Create new customized magnet
       try {
         userMagnet = await prisma.userMagnet.create({
@@ -190,7 +246,16 @@ export async function POST(request: Request) {
         console.log("✅ Created new UserMagnet:", userMagnet.id);
       } catch (userMagnetError) {
         console.error("❌ Error creating UserMagnet:", userMagnetError);
-        throw new Error(`Failed to create UserMagnet: ${userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)}`);
+        console.error("❌ UserMagnet creation error details:", {
+          code: (userMagnetError as any)?.code,
+          meta: (userMagnetError as any)?.meta,
+          message: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)
+        });
+        return NextResponse.json({ 
+          error: "Failed to create UserMagnet",
+          details: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError),
+          code: (userMagnetError as any)?.code || 'UNKNOWN'
+        }, { status: 500 });
       }
       
       // Also create corresponding Magnet record for leads
@@ -210,9 +275,20 @@ export async function POST(request: Request) {
         console.log("✅ Created new magnet in else block:", magnet.id);
       } catch (magnetError) {
         console.error("❌ Error creating magnet:", magnetError);
-        throw new Error(`Failed to create magnet: ${magnetError instanceof Error ? magnetError.message : String(magnetError)}`);
+        console.error("❌ Magnet creation error details:", {
+          code: (magnetError as any)?.code,
+          meta: (magnetError as any)?.meta,
+          message: magnetError instanceof Error ? magnetError.message : String(magnetError)
+        });
+        return NextResponse.json({ 
+          error: "Failed to create magnet",
+          details: magnetError instanceof Error ? magnetError.message : String(magnetError),
+          code: (magnetError as any)?.code || 'UNKNOWN'
+        }, { status: 500 });
       }
     }
+    
+    console.log("✅ Successfully completed all database operations");
     
     return NextResponse.json({ 
       message: "User magnet saved successfully",
@@ -220,8 +296,18 @@ export async function POST(request: Request) {
       magnetId: magnet.id // Return the magnet ID for lead saving
     });
   } catch (err) {
-    console.error("API error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    console.error("❌ API error:", err);
+    console.error("❌ Error stack:", err instanceof Error ? err.stack : "No stack trace");
+    console.error("❌ Error name:", err instanceof Error ? err.name : "Unknown error type");
+    console.error("❌ Error code:", (err as any)?.code || "No code");
+    console.error("❌ Error meta:", (err as any)?.meta || "No meta");
+    
+    return NextResponse.json({ 
+      error: "Internal server error",
+      details: err instanceof Error ? err.message : String(err),
+      code: (err as any)?.code || 'UNKNOWN',
+      timestamp: new Date().toISOString()
+    }, { status: 500 });
   }
 }
 

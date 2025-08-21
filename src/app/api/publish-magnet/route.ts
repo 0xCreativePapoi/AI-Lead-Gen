@@ -6,14 +6,27 @@ import prisma from "@/lib/prisma";
 export async function POST(request: Request) {
   try {
     console.log("Publish magnet API called");
+    console.log("Environment:", process.env.NODE_ENV);
+    console.log("Database URL exists:", !!process.env.DATABASE_URL);
     
     const { userId } = await auth();
+    console.log("Auth result:", { userId: !!userId });
     
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     
+    // Test database connection
+    try {
+      await prisma.$connect();
+      console.log("Database connected successfully");
+    } catch (dbError) {
+      console.error("Database connection failed:", dbError);
+      return NextResponse.json({ error: "Database connection failed" }, { status: 500 });
+    }
+    
     const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    console.log("User lookup result:", { found: !!user, userId: user?.id });
     
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -29,6 +42,7 @@ export async function POST(request: Request) {
     }
     
     // Find the magnet - it could be in either the Magnet table or UserMagnet table
+    console.log("Looking for magnet in Magnet table...");
     let magnet = await prisma.magnet.findFirst({
       where: { 
         id: magnetId,
@@ -36,8 +50,12 @@ export async function POST(request: Request) {
       }
     });
     
-    // If not found in Magnet table, check UserMagnet table
-    if (!magnet) {
+    if (magnet) {
+      console.log("Magnet found in Magnet table:", magnet.id);
+    } else {
+      console.log("Magnet not found in Magnet table, checking UserMagnet table...");
+      
+      // If not found in Magnet table, check UserMagnet table
       const userMagnet = await prisma.userMagnet.findFirst({
         where: { 
           id: magnetId,
@@ -46,30 +64,41 @@ export async function POST(request: Request) {
       });
       
       if (!userMagnet) {
+        console.log("Magnet not found in UserMagnet table either");
         return NextResponse.json({ error: "Magnet not found" }, { status: 404 });
       }
       
+      console.log("UserMagnet found:", userMagnet.id);
+      
       // Create the magnet in the Magnet table from UserMagnet data
+      console.log("Looking for template:", userMagnet.originalTemplateId);
       const template = await prisma.template.findFirst({
         where: { id: userMagnet.originalTemplateId }
       });
       
       if (!template) {
+        console.log("Template not found:", userMagnet.originalTemplateId);
         return NextResponse.json({ error: "Original template not found" }, { status: 404 });
       }
       
-      magnet = await prisma.magnet.create({
-        data: {
-          userId: user.id,
-          templateId: template.id,
-          name: userMagnet.name,
-          description: userMagnet.description,
-          config: userMagnet.content as any,
-          published: false
-        }
-      });
-      
-      console.log("Created magnet from UserMagnet:", magnet.id);
+      console.log("Template found, creating magnet...");
+      try {
+        magnet = await prisma.magnet.create({
+          data: {
+            userId: user.id,
+            templateId: template.id,
+            name: userMagnet.name,
+            description: userMagnet.description,
+            config: userMagnet.content as any,
+            published: false
+          }
+        });
+        
+        console.log("Created magnet from UserMagnet:", magnet.id);
+      } catch (createError) {
+        console.error("Error creating magnet:", createError);
+        return NextResponse.json({ error: "Failed to create magnet" }, { status: 500 });
+      }
     }
     
     console.log("Magnet found:", magnet.id);
@@ -117,20 +146,26 @@ export async function POST(request: Request) {
     console.log("Publish data:", publishData);
     
     // Update magnet as published
-    const updatedMagnet = await prisma.magnet.update({
-      where: { id: magnet.id },
-      data: { 
-        published: true,
-        publishedAt: new Date(),
-        publishData: publishData
-      }
-    });
-    
-    console.log("Magnet updated successfully:", {
-      id: updatedMagnet.id,
-      name: updatedMagnet.name,
-      published: updatedMagnet.published
-    });
+    console.log("Updating magnet as published...");
+    try {
+      const updatedMagnet = await prisma.magnet.update({
+        where: { id: magnet.id },
+        data: { 
+          published: true,
+          publishedAt: new Date(),
+          publishData: publishData
+        }
+      });
+      
+      console.log("Magnet updated successfully:", {
+        id: updatedMagnet.id,
+        name: updatedMagnet.name,
+        published: updatedMagnet.published
+      });
+    } catch (updateError) {
+      console.error("Error updating magnet:", updateError);
+      return NextResponse.json({ error: "Failed to update magnet" }, { status: 500 });
+    }
     
     return NextResponse.json({
       success: true,
@@ -151,4 +186,4 @@ export async function POST(request: Request) {
       details: error instanceof Error ? error.message : "Unknown error"
     }, { status: 500 });
   }
-} 
+}
