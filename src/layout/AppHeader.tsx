@@ -91,7 +91,7 @@ const AppHeader: React.FC = () => {
                 width={32}
                 height={32}
               />
-              LeadMagnet AI
+              AddJuice
             </div>
           </Link>
 

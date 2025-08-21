@@ -106,10 +106,19 @@ export async function POST(request: Request) {
     // Get the actual base URL from the request
     const headersList = await headers();
     const host = headersList.get("host");
-    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
+    
+    // Determine protocol - use HTTP for localhost, HTTPS only for real domains
+    let protocol = "http";
+    if (process.env.NODE_ENV === "production" && host && !host.includes("localhost")) {
+      protocol = "https";
+    }
+    
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`;
     
     console.log("Base URL:", baseUrl);
+    console.log("Protocol:", protocol);
+    console.log("Host:", host);
+    console.log("NODE_ENV:", process.env.NODE_ENV);
     
     // Create a safe slug from the magnet name
     const safeName = magnet.name?.toLowerCase()

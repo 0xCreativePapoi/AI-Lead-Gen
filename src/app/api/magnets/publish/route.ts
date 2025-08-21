@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { headers } from "next/headers";
 import prisma from "@/lib/prisma";
 
 export async function POST(request: Request) {
@@ -36,7 +37,16 @@ export async function POST(request: Request) {
     }
     
     // Generate URLs and embed codes
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://yourdomain.com";
+    const headersList = await headers();
+    const host = headersList.get("host");
+    
+    // Determine protocol - use HTTP for localhost, HTTPS only for real domains
+    let protocol = "http";
+    if (process.env.NODE_ENV === "production" && host && !host.includes("localhost")) {
+      protocol = "https";
+    }
+    
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`;
     const magnetSlug = customUrl || magnet.name?.toLowerCase().replace(/\s+/g, '-') || magnetId;
     
     const publishData = {

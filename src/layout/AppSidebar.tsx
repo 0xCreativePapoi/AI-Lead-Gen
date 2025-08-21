@@ -315,7 +315,7 @@ const AppSidebar: React.FC = () => {
                 width={32}
                 height={32}
               />
-              LeadMagnet AI
+              AddJuice
             </div>
           ) : (
             <Image

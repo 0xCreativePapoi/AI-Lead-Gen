@@ -34,7 +34,7 @@ export default function Header({ showNavigation = false, showLogoLink = false }:
     <div className="flex items-center gap-3">
       <Image src="/images/logo/logo-icon.svg" alt="Lead Magnet Logo" width={32} height={32} />
       <span className="text-xl font-bold text-gray-800 dark:text-white tracking-tight">
-        AI-Driven Lead Magnet
+        AddJuice
       </span>
     </div>
   );
