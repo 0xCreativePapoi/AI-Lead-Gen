@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/button/Button";
 import Header from "@/components/common/Header";
-import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { SignedIn, SignedOut, useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 
 interface Template {
@@ -24,6 +25,78 @@ interface Template {
 export default function LandingPage() {
   const [featuredTemplates, setFeaturedTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const { isSignedIn, isLoaded } = useUser();
+  const router = useRouter();
+
+  // Redirect authenticated users to analytics page
+  useEffect(() => {
+    if (!isLoaded) return;
+    
+    if (isSignedIn) {
+      console.log("🔐 User authenticated, checking role for redirect...");
+      setIsRedirecting(true);
+      
+      const redirectUser = async () => {
+        try {
+          // Small delay to ensure user is fully loaded
+          await new Promise(resolve => setTimeout(resolve, 300));
+          
+          // First ensure user exists in database
+          try {
+            await axios.post('/api/users/ensure');
+            console.log("✅ User ensured in database");
+          } catch (ensureError) {
+            console.warn("⚠️ Failed to ensure user:", ensureError);
+          }
+          
+          // Get user role
+          console.log("🔍 Fetching user role...");
+          const response = await axios.get("/api/user/role");
+          const role = response.data.role;
+          console.log("👤 User role:", role);
+          
+          if (role === "admin") {
+            // Admin goes to create-magnet page
+            console.log("👑 Admin user - redirecting to create-magnet page");
+            try {
+              await router.push("/admin/create-magnet");
+            } catch (redirectError) {
+              console.error("❌ Admin redirect failed:", redirectError);
+              // If redirect fails, stay on landing page
+              setIsRedirecting(false);
+            }
+          } else {
+            // Regular users go to analytics page
+            console.log("📊 Regular user - redirecting to analytics page");
+            try {
+              await router.push("/analytics");
+            } catch (redirectError) {
+              console.error("❌ User redirect failed:", redirectError);
+              // If redirect fails, stay on landing page
+              setIsRedirecting(false);
+            }
+          }
+        } catch (error) {
+          console.error("❌ Error fetching user role:", error);
+          // Fallback: regular users go to analytics
+          console.log("🔄 Fallback: redirecting to analytics page");
+          try {
+            await router.push("/analytics");
+          } catch (redirectError) {
+            console.error("❌ Fallback redirect failed:", redirectError);
+            // If redirect fails, stay on landing page
+            setIsRedirecting(false);
+          }
+        }
+      };
+      
+      redirectUser();
+    } else {
+      // User is not signed in, ensure redirecting state is false
+      setIsRedirecting(false);
+    }
+  }, [isSignedIn, isLoaded, router]);
 
   useEffect(() => {
     const fetchFeaturedTemplates = async () => {
