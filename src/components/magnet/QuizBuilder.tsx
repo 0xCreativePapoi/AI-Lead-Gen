@@ -165,6 +165,11 @@ export default function QuizBuilder({ initialConfig, onSave, onCancel }: QuizBui
     const question = config.questions.find(q => q.id === questionId);
     if (!question) return;
 
+    // Limit options to 8
+    if (question.options.length >= 8) {
+      return;
+    }
+
     const newOption: QuizOption = {
       id: `option-${Date.now()}`,
       text: 'New option',
@@ -362,47 +367,74 @@ export default function QuizBuilder({ initialConfig, onSave, onCancel }: QuizBui
                 
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
-                    <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">Options</h5>
-                    <Button onClick={() => addOption(question.id)} variant="outline" size="sm">
-                      Add Option
+                    <div className="flex items-center gap-2">
+                      <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Options ({question.options.length}/8)
+                      </h5>
+                      {question.options.length >= 6 && (
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          question.options.length >= 8 
+                            ? 'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-300' 
+                            : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-300'
+                        }`}>
+                          {question.options.length >= 8 ? 'Limit Reached' : 'Approaching Limit'}
+                        </span>
+                      )}
+                    </div>
+                    <Button 
+                      onClick={() => addOption(question.id)} 
+                      variant="outline" 
+                      size="sm"
+                      disabled={question.options.length >= 8}
+                      className={question.options.length >= 8 ? "opacity-50 cursor-not-allowed" : ""}
+                    >
+                      {question.options.length >= 8 ? "Max Options (8)" : "Add Option"}
                     </Button>
                   </div>
                   
                   {question.options.map((option, oIndex) => (
-                    <div key={option.id} className="flex items-center gap-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <input
-                        type="text"
-                        value={option.text}
-                        onChange={(e) => updateOption(question.id, option.id, { text: e.target.value })}
-                        className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                        placeholder="Option text"
-                      />
-                      
-                      <div className="flex items-center gap-2">
-                        {config.results.map((result) => (
-                          <div key={result.id} className="flex items-center gap-1">
-                            <span className="text-xs text-gray-500 dark:text-gray-400 w-16 truncate">
-                              {result.name}
-                            </span>
-                            <input
-                              type="number"
-                              value={option.scores[result.id] || 0}
-                              onChange={(e) => updateScore(question.id, option.id, result.id, parseInt(e.target.value) || 0)}
-                              className="w-12 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-center"
-                              min="0"
-                              max="10"
-                            />
-                          </div>
-                        ))}
+                    <div key={option.id} className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md">
+                      {/* Option Text - Full Width */}
+                      <div className="mb-3">
+                        <input
+                          type="text"
+                          value={option.text}
+                          onChange={(e) => updateOption(question.id, option.id, { text: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                          placeholder="Option text"
+                        />
                       </div>
                       
-                      <button
-                        onClick={() => removeOption(question.id, option.id)}
-                        className="px-2 py-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                        disabled={question.options.length <= 2}
-                      >
-                        ×
-                      </button>
+                      {/* Scoring Section - Responsive Grid */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                            {config.results.map((result) => (
+                              <div key={result.id} className="flex flex-col items-center gap-1">
+                                <span className="text-xs text-gray-500 dark:text-gray-400 text-center truncate w-full">
+                                  {result.name}
+                                </span>
+                                <input
+                                  type="number"
+                                  value={option.scores[result.id] || 0}
+                                  onChange={(e) => updateScore(question.id, option.id, result.id, parseInt(e.target.value) || 0)}
+                                  className="w-12 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-center text-sm"
+                                  min="0"
+                                  max="10"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        
+                        <button
+                          onClick={() => removeOption(question.id, option.id)}
+                          className="ml-3 px-3 py-2 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+                          disabled={question.options.length <= 2}
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
