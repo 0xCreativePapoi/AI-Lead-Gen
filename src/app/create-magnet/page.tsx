@@ -641,11 +641,32 @@ export default function CreateMagnetPage() {
                         theme: "light"
                       },
                       gatingStrategy: {
-                        type: "no-gate" as const,
-                        leadFormId: undefined,
-                        ctaText: undefined
+                        type: "gate-before" as const,
+                        leadFormId: "name-email", // Default to name & email form
+                        ctaText: "Download Document"
                       },
-                      leadForms: [], // No lead forms needed
+                      leadForms: [
+                        {
+                          id: "name-email",
+                          name: "Name & Email Form",
+                          fields: [
+                            {
+                              id: "name",
+                              type: "text" as const,
+                              label: "Full Name",
+                              placeholder: "Enter your full name",
+                              required: true
+                            },
+                            {
+                              id: "email",
+                              type: "email" as const,
+                              label: "Email Address",
+                              placeholder: "Enter your email address",
+                              required: true
+                            }
+                          ]
+                        }
+                      ],
                       documentData: {
                         title: documentTitle,
                         summary: documentSummary,
@@ -659,7 +680,7 @@ export default function CreateMagnetPage() {
                   variant="primary"
                   className="w-full"
                 >
-                  Create Document Magnet
+                  Create Gated Document Magnet
                 </Button>
               </div>
             </div>
@@ -776,7 +797,7 @@ export default function CreateMagnetPage() {
                   </h4>
                   <div className="space-y-2 text-xs text-blue-800 dark:text-blue-200">
                     <p><strong>Type:</strong> Document Magnet</p>
-                    <p><strong>Gating:</strong> No Gate (Direct Download)</p>
+                    <p><strong>Gating:</strong> Gate Before (Email Required)</p>
                     <p><strong>Status:</strong> Ready to Save</p>
                     {uploadedDocument && (
                       <p><strong>File:</strong> {uploadedDocument.name}</p>
@@ -789,9 +810,9 @@ export default function CreateMagnetPage() {
                   <h4 className="text-sm font-medium text-green-900 dark:text-green-100 mb-2">
                     ✅ Ready to Save
                   </h4>
-                  <p className="text-xs text-green-800 dark:text-green-200">
-                    This document magnet is ready to be saved. Users will be able to download the document directly without any forms or gating.
-                  </p>
+                                       <p className="text-xs text-green-800 dark:text-green-200">
+                       This document magnet is ready to be saved. Users will need to provide their name and email before they can download the document.
+                     </p>
                 </div>
                 
                 {/* Save Button for Document */}

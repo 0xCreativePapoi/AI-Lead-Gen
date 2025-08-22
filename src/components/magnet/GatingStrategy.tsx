@@ -59,7 +59,7 @@ export default function GatingStrategy({
 }: GatingStrategyProps) {
   // Filter gating options based on magnet type
   const filteredGatingOptions = magnetType === "document" 
-    ? gatingOptions.filter(option => option.id !== "gate-before")
+    ? gatingOptions.filter(option => option.id === "no-gate" || option.id === "gate-before") // For documents, show "no-gate" and "gate-before" only
     : gatingOptions;
 
   const handleStrategyChange = (strategyType: GatingStrategy["type"]) => {

@@ -1038,29 +1038,29 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           console.log("❌ onSubmit prop is missing!");
         }
         
-        // For Gate Output, unlock the magnet after lead submission
-        if (magnet.gatingStrategy?.type === "gate-output") {
-          console.log("Gate Output: Lead submitted, now unlocking magnet");
-          // Hide the lead form and unlock the magnet
+        // For Gate Output and Gate Before, handle lead submission
+        if (magnet.gatingStrategy && (magnet.gatingStrategy.type as string === "gate-output" || magnet.gatingStrategy.type as string === "gate-before")) {
+          console.log("Gate strategy:", magnet.gatingStrategy?.type, "- Lead submitted successfully");
+          
+          if (magnet.gatingStrategy?.type === "gate-output") {
+            // For gate-output magnets, unlock the magnet after lead submission
+            console.log("Gate Output: Lead submitted, now unlocking magnet");
+            setShowLeadForm(false);
+            setIsGated(false);
+            
+            if (magnet.type === "quiz") {
+              console.log("Gate Output: Quiz magnet unlocked, quiz will now be displayed");
+            } else if (magnet.type === "calculator") {
+              calculateResult();
+            }
+            
+            if (magnet.type !== "calculator") {
+              setSuccessMessage("🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours.");
+            }
+          }
+          
+          // Hide lead form for all gate strategies
           setShowLeadForm(false);
-          setIsGated(false);
-          console.log("Gate Output: Set isGated to false, showLeadForm to false");
-          
-          // For quizzes, we don't need to calculate result - just unlock to show the quiz
-          if (magnet.type === "quiz") {
-            console.log("Gate Output: Quiz magnet unlocked, quiz will now be displayed");
-          } else if (magnet.type === "calculator") {
-            // For calculators, calculate result immediately
-            calculateResult();
-          }
-          
-          // Only set success message for non-calculator magnets
-          if (magnet.type !== "calculator") {
-            setSuccessMessage(magnet.type === "document" 
-              ? "🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-              : "🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours."
-            );
-          }
         }
         
         console.log('Lead data saved successfully:', leadFormData);
@@ -2185,6 +2185,16 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                         // For gate-output, show the lead form
                         if (magnet.gatingStrategy?.type === "gate-output") {
                           setShowLeadForm(true);
+                        } else if (magnet.gatingStrategy?.type === "gate-before") {
+                          // For gate-before, download immediately since user already provided info
+                          if (docData?.file?.data) {
+                            const link = document.createElement('a');
+                            link.href = docData.file.data;
+                            link.download = docData.file.name || 'document';
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                          }
                         } else {
                           // For no-gate, download directly
                           if (docData?.file?.data) {
@@ -2207,7 +2217,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                     </button>
                   </div>
                   
-                  {/* Lead Capture Form for Gate-Output */}
+                  {/* Lead Capture Form for Gate-Output Only */}
                   {showLeadForm && magnet.gatingStrategy?.type === "gate-output" && (() => {
                     const selectedForm = magnet.leadForms?.find(form => form.id === magnet.gatingStrategy!.leadFormId);
                     
