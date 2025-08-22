@@ -31,6 +31,14 @@ export async function GET(request: Request) {
               name: true,
               email: true
             }
+          },
+          template: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              description: true
+            }
           }
         },
         orderBy: { createdAt: "desc" }

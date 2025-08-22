@@ -70,6 +70,14 @@ export default function MyMagnetsPage() {
         const magnetsResponse = await axios.get("/api/magnets?userPublished=true");
         const publishedMagnets = magnetsResponse.data.magnets || [];
         
+        // Debug: Log the structure of published magnets
+        console.log("Published magnets raw data:", publishedMagnets);
+        if (publishedMagnets.length > 0) {
+          console.log("First published magnet structure:", publishedMagnets[0]);
+          console.log("Type field:", publishedMagnets[0].type);
+          console.log("Content type:", publishedMagnets[0].content?.type);
+        }
+        
         // Filter out drafts that have been published (to avoid duplicates)
         const publishedTemplateIds = publishedMagnets.map((magnet: any) => magnet.templateId).filter(Boolean);
         const unpublishedDrafts = drafts.filter((draft: any) => !publishedTemplateIds.includes(draft.id));
@@ -90,7 +98,7 @@ export default function MyMagnetsPage() {
             // Map magnet properties to match our interface
             name: magnet.name || magnet.title,
             description: magnet.description,
-            type: magnet.type,
+            type: magnet.template?.type || magnet.type || magnet.content?.type || 'unknown',
             content: magnet.content,
             isPublic: magnet.isPublic || false,
             createdAt: magnet.createdAt,
@@ -98,7 +106,7 @@ export default function MyMagnetsPage() {
             publishData: magnet.publishData,
             // For published magnets, we need both the magnet ID and template ID
             magnetId: magnet.id,
-            templateId: magnet.templateId || magnet.id
+            templateId: magnet.template?.id || magnet.templateId || magnet.id
           }))
         ];
         
@@ -255,7 +263,7 @@ export default function MyMagnetsPage() {
                       {magnet.type === 'checklist' && '✅'}
                       {magnet.type === 'assessment' && '📊'}
                       {magnet.type === 'document' && '📄'}
-                      
+                      {magnet.type === 'multistep-form' && '📋'}
                     </span>
                   </div>
                 </div>
