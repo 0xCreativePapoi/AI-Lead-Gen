@@ -1,5 +1,4 @@
 "use client";
-import { Outfit } from 'next/font/google';
 import './globals.css';
 import { SidebarProvider } from '@/context/SidebarContext';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -10,10 +9,6 @@ import { useSidebar } from '@/context/SidebarContext';
 import React from 'react';
 import { ClerkProvider } from '@clerk/nextjs';
 import { usePathname } from 'next/navigation';
-
-const outfit = Outfit({
-  subsets: ["latin"],
-});
 
 function ResponsiveLayout({ children }: { children: React.ReactNode }) {
   const { isExpanded, isHovered, isMobileOpen } = useSidebar();
@@ -46,7 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     pathname.startsWith("/p/");
   return (
     <html lang="en">
-      <body className={`${outfit.className} dark:bg-gray-900`}>
+      <body className="font-sans dark:bg-gray-900">
         <ClerkProvider>
           <ThemeProvider>
             <SidebarProvider>
