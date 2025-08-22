@@ -1,40 +1,12 @@
-import { PLANS, PlanType } from './stripe';
+import { PLANS, PlanType } from './stripe-client';
 import type { Subscription, SubscriptionStatus } from '@/types/subscription';
-
-export function getTrialEndDate(): Date {
-  const trialEnd = new Date();
-  trialEnd.setDate(trialEnd.getDate() + 14); // 14 days trial
-  return trialEnd;
-}
 
 export function isSubscriptionActive(subscription: Subscription | null): boolean {
   if (!subscription) return false;
   
   if (subscription.status === 'active') return true;
-  if (subscription.status === 'trial' && subscription.trialEndsAt && subscription.trialEndsAt > new Date()) return true;
   
   return false;
-}
-
-export function isTrialExpired(subscription: Subscription | null): boolean {
-  if (!subscription) return true;
-  
-  if (subscription.status === 'trial' && subscription.trialEndsAt) {
-    return subscription.trialEndsAt <= new Date();
-  }
-  
-  return false;
-}
-
-export function getDaysLeftInTrial(subscription: Subscription | null): number {
-  if (!subscription || !subscription.trialEndsAt) return 0;
-  
-  const now = new Date();
-  const trialEnd = new Date(subscription.trialEndsAt);
-  const diffTime = trialEnd.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  
-  return Math.max(0, diffDays);
 }
 
 export function getPlanFeatures(planType: PlanType): string[] {
@@ -53,24 +25,46 @@ export function getPlanPeriod(planType: PlanType): string {
   return PLANS[planType]?.period || '';
 }
 
+export function getPlanMagnetLimit(planType: PlanType): number {
+  return PLANS[planType]?.magnets || 1;
+}
+
+export function getPlanLeadLimit(planType: PlanType): number {
+  return PLANS[planType]?.leadsPerMonth || 20;
+}
+
 export function canCreateMagnet(subscription: Subscription | null, currentMagnetCount: number): boolean {
-  if (!subscription) return currentMagnetCount < 3; // Free trial limit
+  if (!subscription) return currentMagnetCount < 1; // Free plan limit
   
-  if (subscription.planType === 'free') {
-    return currentMagnetCount < 3;
-  }
+  const planType = subscription.planType;
+  const magnetLimit = getPlanMagnetLimit(planType);
   
-  // Paid plans have unlimited magnets
-  return true;
+  return currentMagnetCount < magnetLimit;
 }
 
 export function canCaptureLeads(subscription: Subscription | null, currentMonthLeads: number): boolean {
-  if (!subscription) return currentMonthLeads < 100; // Free trial limit
+  if (!subscription) return currentMonthLeads < 20; // Free plan limit
   
-  if (subscription.planType === 'free') {
-    return currentMonthLeads < 100;
-  }
+  const planType = subscription.planType;
+  const leadLimit = getPlanLeadLimit(planType);
   
-  // Paid plans have unlimited leads
-  return true;
+  return currentMonthLeads < leadLimit;
+}
+
+export function getRemainingMagnets(subscription: Subscription | null, currentMagnetCount: number): number {
+  if (!subscription) return Math.max(0, 1 - currentMagnetCount);
+  
+  const planType = subscription.planType;
+  const magnetLimit = getPlanMagnetLimit(planType);
+  
+  return Math.max(0, magnetLimit - currentMagnetCount);
+}
+
+export function getRemainingLeads(subscription: Subscription | null, currentMonthLeads: number): number {
+  if (!subscription) return Math.max(0, 20 - currentMonthLeads);
+  
+  const planType = subscription.planType;
+  const leadLimit = getPlanLeadLimit(planType);
+  
+  return Math.max(0, leadLimit - currentMonthLeads);
 } 

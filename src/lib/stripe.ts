@@ -1,45 +1,37 @@
 import Stripe from 'stripe';
 
+// This file should only be imported on the server side
+// Client-side code should not access this file
+
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
 if (!stripeSecretKey) {
   console.error('STRIPE_SECRET_KEY is not set in environment variables');
-  // Don't throw error in client-side code
-  if (typeof window === 'undefined') {
-    throw new Error('STRIPE_SECRET_KEY is not set in environment variables');
-  }
+  throw new Error('STRIPE_SECRET_KEY is not set in environment variables');
 }
 
-export const stripe = stripeSecretKey ? new Stripe(stripeSecretKey, {
+export const stripe = new Stripe(stripeSecretKey, {
   apiVersion: '2025-07-30.basil',
   typescript: true,
-}) : null;
+});
 
-// Plan configurations
+// Plan configurations - Updated to new pricing structure
 export const PLANS = {
   FREE: {
-    name: "Free Trial",
-    period: "14 days",
+    name: "Free",
+    period: "month",
     price: 0,
-    features: ["3 magnets", "100 leads/month", "Basic templates"]
+    magnets: 1,
+    leadsPerMonth: 20,
+    features: ["1 live Magnet", "20 responses per month", "Basic templates"]
   },
   MONTHLY: {
     name: "Monthly",
-    period: "1 month", 
+    period: "month", 
     price: 29,
-    features: ["Unlimited magnets", "Unlimited leads", "All templates", "Analytics"]
-  },
-  QUARTERLY: {
-    name: "Quarterly",
-    period: "3 months",
-    price: 79, // ~10% discount
-    features: ["Unlimited magnets", "Unlimited leads", "All templates", "Analytics", "Priority support"]
-  },
-  SEMI_ANNUAL: {
-    name: "Semi-Annual", 
-    period: "6 months",
-    price: 149, // ~15% discount
-    features: ["Unlimited magnets", "Unlimited leads", "All templates", "Analytics", "Priority support", "Custom branding"]
+    magnets: 5,
+    leadsPerMonth: 100,
+    features: ["5 live Magnets", "100 responses per month", "All templates", "Analytics"]
   }
 } as const;
 

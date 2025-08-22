@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { loadStripe } from "@stripe/stripe-js";
-import { PLANS, PlanType } from "@/lib/stripe";
+import { PLANS, PlanType } from "@/lib/stripe-client";
 import { getPlanFeatures, getPlanPrice, getPlanName, getPlanPeriod } from "@/lib/subscription";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
@@ -68,7 +68,7 @@ export default function PricingPage() {
     }
   };
 
-  const plans: PlanType[] = ["FREE", "MONTHLY", "QUARTERLY", "SEMI_ANNUAL"];
+  const plans: PlanType[] = ["FREE", "MONTHLY"];
 
   return (
     <div className="bg-gray-50 dark:bg-gray-950 min-h-screen">
@@ -80,7 +80,7 @@ export default function PricingPage() {
               Choose Your Plan
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Start with a 14-day free trial. No credit card required. Cancel anytime.
+              Start a free trial. Cancel anytime
             </p>
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function PricingPage() {
 
       {/* Pricing Cards */}
       <div className="max-w-7xl mx-auto px-6 py-12">
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           {plans.map((planType) => {
             const isPopular = planType === "MONTHLY";
             const features = getPlanFeatures(planType);
@@ -128,11 +128,6 @@ export default function PricingPage() {
                         </span>
                       )}
                     </div>
-                    {planType === "FREE" && (
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        14-day free trial
-                      </p>
-                    )}
                   </div>
 
                   <ul className="space-y-4 mb-8">
@@ -168,11 +163,11 @@ export default function PricingPage() {
                         <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
                         Processing...
                       </div>
-                                         ) : planType === "FREE" ? (
-                       "Start Free Trial"
-                     ) : (
-                       `Subscribe to ${name}`
-                     )}
+                    ) : planType === "FREE" ? (
+                      "Start Free"
+                    ) : (
+                      `Subscribe to ${name}`
+                    )}
                   </button>
                 </div>
               </div>
@@ -196,10 +191,10 @@ export default function PricingPage() {
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                What happens after the free trial?
+                What happens when I reach my limits?
               </h3>
               <p className="text-gray-600 dark:text-gray-400">
-                After 14 days, you'll be automatically charged for the plan you selected. You can upgrade, downgrade, or cancel anytime.
+                When you reach your magnet or lead limits, you'll need to upgrade to continue creating magnets or capturing leads.
               </p>
             </div>
             <div>
@@ -212,10 +207,10 @@ export default function PricingPage() {
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                Can I change my plan?
+                Can I upgrade my plan?
               </h3>
               <p className="text-gray-600 dark:text-gray-400">
-                Yes, you can upgrade or downgrade your plan at any time. Changes take effect immediately.
+                Yes, you can upgrade your plan at any time. Changes take effect immediately and you'll be charged the prorated amount.
               </p>
             </div>
           </div>

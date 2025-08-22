@@ -1,7 +1,24 @@
-import { loadStripe } from '@stripe/stripe-js';
+// Client-side Stripe configuration
+// This file is safe to import in client-side components
 
-if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
-  throw new Error('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set in environment variables');
-}
+// Plan configurations - Updated to new pricing structure
+export const PLANS = {
+  FREE: {
+    name: "Free",
+    period: "month",
+    price: 0,
+    magnets: 1,
+    leadsPerMonth: 20,
+    features: ["1 live Magnet", "20 responses per month", "Basic templates"]
+  },
+  MONTHLY: {
+    name: "Monthly",
+    period: "month", 
+    price: 29,
+    magnets: 5,
+    leadsPerMonth: 100,
+    features: ["5 live Magnets", "100 responses per month", "All templates", "Analytics"]
+  }
+} as const;
 
-export const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY); 
+export type PlanType = keyof typeof PLANS; 
