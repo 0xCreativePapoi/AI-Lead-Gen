@@ -51,7 +51,7 @@ export default function TemplatesLibraryPage() {
           console.warn("Failed to ensure user:", ensureError);
         }
         
-        const response = await axios.get("/api/templates");
+        const response = await axios.get("/api/templates?public=true");
         setTemplates(response.data.templates);
       } catch (error) {
         console.error("Error fetching templates:", error);

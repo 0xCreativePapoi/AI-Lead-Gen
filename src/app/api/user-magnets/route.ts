@@ -30,11 +30,7 @@ export async function POST(request: Request) {
       console.error("❌ Database connection failed:", dbError);
       return NextResponse.json({ 
         error: "Database connection failed. Please check your database configuration.",
-        details: dbError instanceof Error ? dbError.message : String(dbError),
-        // env: {
-        //   DATABASE_URL: process.env.DATABASE_URL ? "Set" : "NOT SET",
-        //   NODE_ENV: process.env.NODE_ENV
-        // }
+        details: dbError instanceof Error ? dbError.message : String(dbError)
       }, { status: 500 });
     }
     
@@ -63,250 +59,114 @@ export async function POST(request: Request) {
     console.log("🔍 Content type:", typeof content);
     console.log("🔍 Content keys:", content ? Object.keys(content) : "null");
     
-    if (!name || !description || !type || !content || !originalTemplateId) {
-      console.log("❌ Missing required fields:", { name: !!name, description: !!description, type: !!type, content: !!content, originalTemplateId: !!originalTemplateId });
+    if (!name || !description || !type || !content) {
+      console.log("❌ Missing required fields:", { name: !!name, description: !!description, type: !!type, content: !!content });
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
     
-    // First, find the actual template to get its UUID
-    // Try to find by UUID first, then by name, then by content JSON id
-    let template = await prisma.template.findFirst({
-      where: { 
-        OR: [
-          { id: originalTemplateId },
-          { name: originalTemplateId }
-        ]
-      }
-    });
+    let template;
     
-    // If not found, try to find by content JSON id
-    if (!template) {
-      console.log("Template not found by UUID or name, trying JSON content lookup...");
-      template = await prisma.template.findFirst({
-        where: {
-          content: {
-            path: ['id'],
-            equals: originalTemplateId
-          }
-        }
-      });
-    }
-    
-    if (!template) {
-      console.error("❌ Template not found for ID:", originalTemplateId);
-      
+    // Handle user-created magnets from scratch
+    if (!originalTemplateId || originalTemplateId === "user-created") {
+      console.log("🔍 Creating new template for user-created magnet");
       try {
-        // Let's see what templates exist in the database
-        const allTemplates = await prisma.template.findMany({
-          select: { id: true, name: true, content: true }
-        });
-        console.log("🔍 Available templates:", allTemplates.map(t => ({
-          id: t.id,
-          name: t.name,
-          contentId: (t.content as any)?.id
-        })));
-        
-        // Check if the template table exists at all
-        const tableExists = await prisma.$queryRaw`
-          SELECT EXISTS (
-            SELECT FROM information_schema.tables 
-            WHERE table_schema = 'public' 
-            AND table_name = 'Template'
-          );
-        `;
-        console.log("🔍 Template table exists:", tableExists);
-        
-      } catch (debugError) {
-        console.error("❌ Error checking templates:", debugError);
-      }
-      
-      return NextResponse.json({ 
-        error: "Template not found", 
-        details: `No template found with ID: ${originalTemplateId}`,
-        suggestion: "Please ensure the template exists and you have access to it."
-      }, { status: 404 });
-    }
-    
-    console.log("✅ Found template:", template.id, "for originalTemplateId:", originalTemplateId);
-    
-    // Check if user already has a customized version of this template
-    const existingUserMagnet = await prisma.userMagnet.findFirst({
-      where: {
-        userId: user.id,
-        originalTemplateId: originalTemplateId
-      }
-    });
-    
-    let userMagnet;
-    let magnet; // Declare magnet here
-    
-    if (existingUserMagnet) {
-      console.log("🔄 Updating existing UserMagnet:", existingUserMagnet.id);
-      // Update existing customized magnet
-      try {
-        userMagnet = await prisma.userMagnet.update({
-          where: { id: existingUserMagnet.id },
+        // Create a new template for this user-created magnet
+        template = await prisma.template.create({
           data: {
-            name,
-            description,
-            type,
-            content: content as any,
+            userId: user.id,
+            name: name,
+            type: type,
+            description: description,
+            content: content,
+            isPublic: false // Keep it private to the user
           }
         });
-        console.log("✅ Updated existing UserMagnet:", userMagnet.id);
-      } catch (userMagnetError) {
-        console.error("❌ Error updating UserMagnet:", userMagnetError);
-        console.error("❌ Error details:", {
-          code: (userMagnetError as any)?.code,
-          meta: (userMagnetError as any)?.meta,
-          message: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)
-        });
+        console.log("✅ Created new template:", template.id, "for user-created magnet");
+      } catch (templateCreateError) {
+        console.error("❌ Error creating template:", templateCreateError);
         return NextResponse.json({ 
-          error: "Failed to update UserMagnet",
-          details: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError),
-          code: (userMagnetError as any)?.code || 'UNKNOWN'
+          error: "Failed to create template for user magnet",
+          details: templateCreateError instanceof Error ? templateCreateError.message : String(templateCreateError)
         }, { status: 500 });
-      }
-      
-      // Also update/create corresponding Magnet record for leads
-      const existingMagnet = await prisma.magnet.findFirst({
-        where: { 
-          userId: user.id, 
-          templateId: template.id // Use the actual template UUID
-        }
-      });
-      
-      console.log("🔍 Saving magnet with content:", content);
-      console.log("🔍 Gating strategy in content:", (content as any).gatingStrategy);
-      
-      if (existingMagnet) {
-        try {
-          magnet = await prisma.magnet.update({
-            where: { id: existingMagnet.id },
-            data: { 
-              name, 
-              description, 
-              config: content as any 
-            }
-          });
-          console.log("✅ Updated existing magnet:", magnet.id);
-        } catch (magnetError) {
-          console.error("❌ Error updating magnet:", magnetError);
-          console.error("❌ Magnet error details:", {
-            code: (magnetError as any)?.code,
-            meta: (magnetError as any)?.meta,
-            message: magnetError instanceof Error ? magnetError.message : String(magnetError)
-          });
-          return NextResponse.json({ 
-            error: "Failed to update magnet",
-            details: magnetError instanceof Error ? magnetError.message : String(magnetError),
-            code: (magnetError as any)?.code || 'UNKNOWN'
-          }, { status: 500 });
-        }
-      } else {
-        try {
-          magnet = await prisma.magnet.create({
-            data: { 
-              userId: user.id, 
-              templateId: template.id, // Use the actual template UUID
-              name, 
-              description, 
-              config: content as any 
-            }
-          });
-          console.log("✅ Created new magnet:", magnet.id);
-        } catch (magnetError) {
-          console.error("❌ Error creating magnet:", magnetError);
-          console.error("❌ Magnet creation error details:", {
-            code: (magnetError as any)?.code,
-            meta: (magnetError as any)?.meta,
-            message: magnetError instanceof Error ? magnetError.message : String(magnetError)
-          });
-          return NextResponse.json({ 
-            error: "Failed to create magnet",
-            details: magnetError instanceof Error ? magnetError.message : String(magnetError),
-            code: (magnetError as any)?.code || 'UNKNOWN'
-          }, { status: 500 });
-        }
       }
     } else {
-      console.log("🆕 Creating new UserMagnet");
-      // Create new customized magnet
-      try {
-        userMagnet = await prisma.userMagnet.create({
-          data: {
-            name,
-            description,
-            type,
-            content: content as any,
-            originalTemplateId,
-            userId: user.id
-          }
-        });
-        console.log("✅ Created new UserMagnet:", userMagnet.id);
-      } catch (userMagnetError) {
-        console.error("❌ Error creating UserMagnet:", userMagnetError);
-        console.error("❌ UserMagnet creation error details:", {
-          code: (userMagnetError as any)?.code,
-          meta: (userMagnetError as any)?.meta,
-          message: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)
-        });
-        return NextResponse.json({ 
-          error: "Failed to create UserMagnet",
-          details: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError),
-          code: (userMagnetError as any)?.code || 'UNKNOWN'
-        }, { status: 500 });
-      }
+      // Handle existing template customization
+      template = await prisma.template.findFirst({
+        where: { 
+          OR: [
+            { id: originalTemplateId },
+            { name: originalTemplateId }
+          ]
+        }
+      });
       
-      // Also create corresponding Magnet record for leads
-      console.log("🔍 Creating new magnet with content:", content);
-      console.log("🔍 Gating strategy in new magnet:", (content as any).gatingStrategy);
-      
-      try {
-        magnet = await prisma.magnet.create({
-          data: { 
-            userId: user.id, 
-            templateId: template.id, // Use the actual template UUID
-            name, 
-            description, 
-            config: content as any 
-          }
-        });
-        console.log("✅ Created new magnet in else block:", magnet.id);
-      } catch (magnetError) {
-        console.error("❌ Error creating magnet:", magnetError);
-        console.error("❌ Magnet creation error details:", {
-          code: (magnetError as any)?.code,
-          meta: (magnetError as any)?.meta,
-          message: magnetError instanceof Error ? magnetError.message : String(magnetError)
-        });
+      if (!template) {
         return NextResponse.json({ 
-          error: "Failed to create magnet",
-          details: magnetError instanceof Error ? magnetError.message : String(magnetError),
-          code: (magnetError as any)?.code || 'UNKNOWN'
-        }, { status: 500 });
+          error: "Template not found", 
+          details: `No template found with ID: ${originalTemplateId}`
+        }, { status: 404 });
       }
     }
     
-    console.log("✅ Successfully completed all database operations");
+    // Create UserMagnet record
+    let userMagnet;
+    try {
+      userMagnet = await prisma.userMagnet.create({
+        data: {
+          name,
+          description,
+          type,
+          content: content as any,
+          originalTemplateId: template.id,
+          userId: user.id
+        }
+      });
+      console.log("✅ Created new UserMagnet:", userMagnet.id);
+    } catch (userMagnetError) {
+      console.error("❌ Error creating UserMagnet:", userMagnetError);
+      return NextResponse.json({ 
+        error: "Failed to create UserMagnet",
+        details: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)
+      }, { status: 500 });
+    }
+    
+    // Create corresponding Magnet record for leads
+    let magnet;
+    try {
+      magnet = await prisma.magnet.create({
+        data: { 
+          userId: user.id, 
+          templateId: template.id,
+          name, 
+          description, 
+          config: content as any 
+        }
+      });
+      console.log("✅ Created new magnet:", magnet.id);
+    } catch (magnetError) {
+      console.error("❌ Error creating magnet:", magnetError);
+      // Don't fail the entire request if magnet creation fails
+      console.warn("⚠️ Magnet creation failed, but UserMagnet was created successfully");
+    }
     
     return NextResponse.json({ 
-      message: "User magnet saved successfully",
-      userMagnet,
-      magnetId: magnet.id // Return the magnet ID for lead saving
+      message: "User magnet created successfully",
+      userMagnet: {
+        id: userMagnet.id,
+        name: userMagnet.name,
+        description: userMagnet.description,
+        type: userMagnet.type,
+        content: userMagnet.content,
+        createdAt: userMagnet.createdAt
+      },
+      magnetId: magnet?.id || null
     });
-  } catch (err) {
-    console.error("❌ API error:", err);
-    console.error("❌ Error stack:", err instanceof Error ? err.stack : "No stack trace");
-    console.error("❌ Error name:", err instanceof Error ? err.name : "Unknown error type");
-    console.error("❌ Error code:", (err as any)?.code || "No code");
-    console.error("❌ Error meta:", (err as any)?.meta || "No meta");
     
+  } catch (err) {
+    console.error("API error:", err);
     return NextResponse.json({ 
       error: "Internal server error",
-      details: err instanceof Error ? err.message : String(err),
-      code: (err as any)?.code || 'UNKNOWN',
-      timestamp: new Date().toISOString()
+      details: err instanceof Error ? err.message : String(err)
     }, { status: 500 });
   }
 }

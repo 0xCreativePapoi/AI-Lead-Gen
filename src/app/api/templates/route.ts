@@ -12,8 +12,8 @@ export async function POST(request: Request) {
     
     const user = await prisma.user.findUnique({ where: { clerkId: userId } });
     
-    if (!user || user.role !== "admin") {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     
     const body = await request.json();
@@ -21,6 +21,11 @@ export async function POST(request: Request) {
     
     if (!name || !description || !type || !content) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+    
+    // Only admins can create public templates
+    if (isPublic && user.role !== "admin") {
+      return NextResponse.json({ error: "Admin access required to create public templates" }, { status: 403 });
     }
     
     const template = await prisma.template.create({
@@ -67,9 +72,48 @@ export async function GET(request: Request) {
     
     const { searchParams } = new URL(request.url);
     const isPublic = searchParams.get("public") === "true";
+    const userPrivate = searchParams.get("userPrivate") === "true";
     const limit = searchParams.get("limit");
     
-    console.log("🔍 Request params:", { isPublic, limit });
+    console.log("🔍 Request params:", { isPublic, userPrivate, limit });
+    
+    // If requesting user's private templates, require authentication
+    if (userPrivate) {
+      const { userId } = await auth();
+      
+      if (!userId) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      
+      const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+      
+      if (!user) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+      }
+      
+      console.log("🔍 Fetching user's private templates for user:", user.id);
+      
+      try {
+        const templates = await prisma.template.findMany({
+          where: {
+            userId: user.id,
+            isPublic: false
+          },
+          orderBy: { createdAt: "desc" },
+          ...(limit && { take: parseInt(limit) })
+        });
+        
+        console.log("🔍 Found user's private templates:", templates.length);
+        
+        return NextResponse.json({ templates });
+      } catch (dbError: any) {
+        console.error("❌ Database error fetching user templates:", dbError);
+        return NextResponse.json({ 
+          error: "Database error", 
+          details: dbError.message 
+        }, { status: 500 });
+      }
+    }
     
     // If requesting public templates, allow unauthenticated access
     if (isPublic) {
@@ -98,52 +142,65 @@ export async function GET(request: Request) {
       } catch (dbError: any) {
         console.error("❌ Database error fetching templates:", dbError);
         
-        // If it's a table missing error, return empty templates instead of crashing
-        if (dbError?.message && typeof dbError.message === 'string' && 
-            dbError.message.includes('relation') && dbError.message.includes('does not exist')) {
-          console.log("⚠️ Database tables missing, returning empty templates");
-          return NextResponse.json({ templates: [] });
-        }
-        
-        throw dbError;
+        return NextResponse.json({ 
+          error: "Database error", 
+          details: dbError.message 
+        }, { status: 500 });
       }
     }
     
-    // For authenticated requests, require user authentication
+    // If no specific request, check if user is admin and return all templates
     const { userId } = await auth();
     
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-    
-    const templates = await prisma.template.findMany({
-      where: {
-        OR: [
-          { isPublic: true },
-          { userId: user.id }
-        ]
-      },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true
-          }
+    if (userId) {
+      const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+      
+      if (user && user.role === "admin") {
+        console.log("🔍 Admin user, fetching admin-created templates...");
+        
+        try {
+          const templates = await prisma.template.findMany({
+            where: {
+              user: {
+                role: "admin"
+              }
+            },
+            include: {
+              user: {
+                select: {
+                  name: true,
+                  email: true
+                }
+              }
+            },
+            orderBy: { createdAt: "desc" },
+            ...(limit && { take: parseInt(limit) })
+          });
+          
+          console.log("🔍 Found admin-created templates:", templates.length);
+          
+          return NextResponse.json({ templates });
+        } catch (dbError: any) {
+          console.error("❌ Database error fetching admin templates:", dbError);
+          return NextResponse.json({ 
+            error: "Database error", 
+            details: dbError.message 
+          }, { status: 500 });
         }
-      },
-      orderBy: { createdAt: "desc" },
-      ...(limit && { take: parseInt(limit) })
-    });
+      }
+    }
     
-    return NextResponse.json({ templates });
+    // Default: return error for invalid request
+    return NextResponse.json({ 
+      error: "Invalid request", 
+      details: "Must specify either 'public=true' or 'userPrivate=true', or be an admin user" 
+    }, { status: 400 });
+    
   } catch (err) {
-    console.error("API error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    console.error("❌ Templates API error:", err);
+    return NextResponse.json({ 
+      error: "Internal server error", 
+      details: err instanceof Error ? err.message : 'Unknown error'
+    }, { status: 500 });
   }
 } 

@@ -14,14 +14,22 @@ interface UserMagnet {
   description: string;
   type: string;
   content: any;
-  originalTemplateId: string;
+  isPublic: boolean;
   createdAt: string;
-  magnetInfo?: {
-    id: string;
-    published: boolean;
-    publishedAt: string | null;
-    publishData: any;
-  } | null;
+  user?: {
+    name: string;
+    email: string;
+  };
+  // Template-specific properties
+  published?: boolean;
+  publishedAt?: string | null;
+  publishData?: any;
+  // Additional properties for different magnet types
+  isDraft?: boolean;
+  title?: string;
+  // IDs for different magnet types
+  templateId?: string;
+  magnetId?: string;
 }
 
 export default function MyMagnetsPage() {
@@ -54,8 +62,47 @@ export default function MyMagnetsPage() {
           console.warn("Failed to ensure user:", ensureError);
         }
         
-        const response = await axios.get("/api/user-magnets");
-        setUserMagnets(response.data.userMagnets);
+        // Fetch user's private templates (drafts)
+        const templatesResponse = await axios.get("/api/templates?userPrivate=true");
+        const drafts = templatesResponse.data.templates || [];
+        
+        // Fetch user's published magnets
+        const magnetsResponse = await axios.get("/api/magnets?userPublished=true");
+        const publishedMagnets = magnetsResponse.data.magnets || [];
+        
+        // Filter out drafts that have been published (to avoid duplicates)
+        const publishedTemplateIds = publishedMagnets.map((magnet: any) => magnet.templateId).filter(Boolean);
+        const unpublishedDrafts = drafts.filter((draft: any) => !publishedTemplateIds.includes(draft.id));
+        
+        // Combine unpublished drafts and published magnets
+        const allMagnets = [
+          ...unpublishedDrafts.map((draft: any) => ({
+            ...draft,
+            isDraft: true,
+            published: false,
+            // For drafts, we need to store the template ID for editing
+            templateId: draft.id
+          })),
+          ...publishedMagnets.map((magnet: any) => ({
+            ...magnet,
+            isDraft: false,
+            published: true,
+            // Map magnet properties to match our interface
+            name: magnet.name || magnet.title,
+            description: magnet.description,
+            type: magnet.type,
+            content: magnet.content,
+            isPublic: magnet.isPublic || false,
+            createdAt: magnet.createdAt,
+            publishedAt: magnet.publishedAt,
+            publishData: magnet.publishData,
+            // For published magnets, we need both the magnet ID and template ID
+            magnetId: magnet.id,
+            templateId: magnet.templateId || magnet.id
+          }))
+        ];
+        
+        setUserMagnets(allMagnets);
       } catch (error) {
         console.error("Error fetching user magnets:", error);
       } finally {
@@ -68,8 +115,8 @@ export default function MyMagnetsPage() {
 
   const handleShowPublishedLinks = (magnet: UserMagnet) => {
     console.log("Magnet data for published links:", magnet);
-    console.log("Magnet info:", magnet.magnetInfo);
-    console.log("Publish data:", magnet.magnetInfo?.publishData);
+    console.log("Published status:", magnet.published);
+    console.log("Publish data:", magnet.publishData);
     setSelectedMagnet(magnet);
     setShowPublishedLinks(true);
   };
@@ -90,8 +137,13 @@ export default function MyMagnetsPage() {
     try {
       setActionLoading(true);
       
-      // Delete the magnet from the database
-      await axios.delete(`/api/magnets/${magnetToDelete.magnetInfo?.id}`);
+      if (magnetToDelete.isDraft) {
+        // Delete the template from the database
+        await axios.delete(`/api/templates/${magnetToDelete.templateId || magnetToDelete.id}`);
+      } else {
+        // Delete the published magnet from the database
+        await axios.delete(`/api/magnets/${magnetToDelete.magnetId || magnetToDelete.id}`);
+      }
       
       // Remove from local state
       setUserMagnets(prev => prev.filter(m => m.id !== magnetToDelete.id));
@@ -117,19 +169,17 @@ export default function MyMagnetsPage() {
       setActionLoading(true);
       
       // Unpublish the magnet
-      await axios.patch(`/api/magnets/${magnetToUnpublish.magnetInfo?.id}/unpublish`);
+      await axios.patch(`/api/magnets/${magnetToUnpublish.magnetId || magnetToUnpublish.id}/unpublish`);
       
       // Update local state
       setUserMagnets(prev => prev.map(m => {
-        if (m.id === magnetToUnpublish.id && m.magnetInfo) {
+        if (m.id === magnetToUnpublish.id) {
           return {
             ...m,
-            magnetInfo: {
-              ...m.magnetInfo,
-              published: false,
-              publishedAt: null,
-              publishData: {}
-            }
+            isDraft: true,
+            published: false,
+            publishedAt: null,
+            publishData: {}
           };
         }
         return m;
@@ -213,12 +263,12 @@ export default function MyMagnetsPage() {
                 {/* Magnet Content */}
                 <div className="flex flex-col flex-1 p-6 gap-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{magnet.name}</h3>
+                    <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{magnet.name || magnet.title}</h3>
                     <div className="flex gap-2">
-                      {magnet.magnetInfo?.published ? (
-                        <span className="px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">✅&nbsp;Published</span>
-                      ) : (
+                      {magnet.isDraft ? (
                         <span className="px-2 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">⏳ Draft</span>
+                      ) : (
+                        <span className="px-2 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">✅&nbsp;Published</span>
                       )}
                     </div>
                   </div>
@@ -244,26 +294,25 @@ export default function MyMagnetsPage() {
                   </div>
 
                   <div className="flex gap-2">
-                    <Link href={`/magnet/${magnet.originalTemplateId}`} className="flex-1">
+                    <Link href={`/magnet/${magnet.templateId}`} className="flex-1">
                       <Button variant="outline" className="w-full flex items-center justify-center gap-2">
-                        🎨
-                        Edit
+                        🎨&nbsp;Edit
                       </Button>
                     </Link>
                     <Button 
                       variant="primary" 
                       className="flex-1 w-full flex items-center justify-center gap-2"
                       onClick={() => handleShowPublishedLinks(magnet)}
-                      disabled={!magnet.magnetInfo?.published}
+                      disabled={magnet.isDraft}
                     >
                       🔗
-                      {magnet.magnetInfo?.published ? 'Published Links' : 'Not Published'}
+                      {magnet.isDraft ? 'Not Published' : 'Published Links'}
                     </Button>
                   </div>
                   
                   {/* Action Buttons */}
                   <div className="flex gap-2">
-                    {magnet.magnetInfo?.published && (
+                    {!magnet.isDraft && (
                       <Button 
                         variant="outline" 
                         className="flex-1 text-orange-600 border-orange-600 hover:bg-orange-50"
@@ -332,7 +381,7 @@ export default function MyMagnetsPage() {
                   </div>
                 </div> */}
 
-                {selectedMagnet.magnetInfo?.published ? (
+                {selectedMagnet.published ? (
                   <div className="space-y-6">
                     {/* Standalone Page Link */}
                     <div>
@@ -343,15 +392,15 @@ export default function MyMagnetsPage() {
                         <div className="flex items-center gap-2 mb-2">
                           <span className="text-sm text-gray-600 dark:text-gray-400">URL:</span>
                           <span className="text-sm font-mono text-gray-900 dark:text-white">
-                            {selectedMagnet.magnetInfo.publishData?.standaloneUrl || 'Not available'}
+                            {selectedMagnet.publishData?.standaloneUrl || 'Not available'}
                           </span>
                         </div>
-                        {selectedMagnet.magnetInfo.publishData?.standaloneUrl && (
+                        {selectedMagnet.publishData?.standaloneUrl && (
                           <div className="flex gap-2">
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => window.open(selectedMagnet.magnetInfo!.publishData.standaloneUrl, '_blank')}
+                              onClick={() => window.open(selectedMagnet.publishData.standaloneUrl, '_blank')}
                               className="flex items-center gap-2"
                             >
                               🔗 Open Link
@@ -360,7 +409,7 @@ export default function MyMagnetsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                navigator.clipboard.writeText(selectedMagnet.magnetInfo!.publishData.standaloneUrl);
+                                navigator.clipboard.writeText(selectedMagnet.publishData.standaloneUrl);
                                 // You could add a toast notification here
                               }}
                               className="flex items-center gap-2"
@@ -382,15 +431,15 @@ export default function MyMagnetsPage() {
                           <span className="text-sm text-gray-600 dark:text-gray-400">HTML Code:</span>
                         </div>
                         <div className="bg-gray-900 text-green-400 p-3 rounded font-mono text-xs overflow-x-auto">
-                          {selectedMagnet.magnetInfo.publishData?.embedCode || 'Not available'}
+                          {selectedMagnet.publishData?.embedCode || 'Not available'}
                         </div>
-                        {selectedMagnet.magnetInfo.publishData?.embedCode && (
+                        {selectedMagnet.publishData?.embedCode && (
                           <div className="mt-3">
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                navigator.clipboard.writeText(selectedMagnet.magnetInfo!.publishData.embedCode);
+                                navigator.clipboard.writeText(selectedMagnet.publishData.embedCode);
                                 // You could add a toast notification here
                               }}
                               className="flex items-center justify-center gap-2 w-full"
@@ -407,8 +456,8 @@ export default function MyMagnetsPage() {
                       <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
                         <span>✅</span>
                         <span className="text-sm">
-                          Published on {selectedMagnet.magnetInfo.publishedAt ? 
-                            new Date(selectedMagnet.magnetInfo.publishedAt).toLocaleDateString() : 
+                          Published on {selectedMagnet.publishedAt ? 
+                            new Date(selectedMagnet.publishedAt).toLocaleDateString() : 
                             'Unknown date'
                           }
                         </span>
@@ -421,10 +470,10 @@ export default function MyMagnetsPage() {
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
                       Not Published Yet
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4">
+                    <p className="text-gray-400 mb-4">
                       This magnet hasn't been published yet. Publish it to get standalone page and embed code links.
                     </p>
-                    <Link href={`/magnet/${selectedMagnet.originalTemplateId}`}>
+                    <Link href={`/magnet/${selectedMagnet.id}`}>
                       <Button variant="primary">
                         🚀 Publish Magnet
                       </Button>

@@ -27,10 +27,13 @@ export async function POST(request: Request) {
     const user = await prisma.user.findUnique({ where: { clerkId: userId } });
     console.log("🔍 User found:", user ? { id: user.id, role: user.role } : "NOT FOUND");
     
-    if (!user || user.role !== "admin") {
-      console.log("❌ User not admin:", user?.role);
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    if (!user) {
+      console.log("❌ User not found in database");
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+    
+    // Allow both admin and regular users to generate magnets
+    console.log("🔍 User role:", user.role);
     
     const body = await request.json();
     const { prompt, type = "calculator" } = body;

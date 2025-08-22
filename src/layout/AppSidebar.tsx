@@ -14,13 +14,17 @@ import {
   GridIcon,
   BoxCubeIcon,
   FileIcon,
+  PlusIcon,
+  CheckLineIcon,
+  DocsIcon,
+  ListIcon,
 } from "../icons/index";
 
 type NavItem = {
   name: string;
   icon: React.ReactNode;
   path?: string;
-  subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
+  subItems?: { name: string; path: string; icon?: React.ReactNode; pro?: boolean; new?: boolean }[];
 };
 
 const getNavItems = (userRole: string | null): NavItem[] => {
@@ -46,6 +50,7 @@ const getNavItems = (userRole: string | null): NavItem[] => {
   } else {
     // Regular user menu items
     return [
+      
       {
         icon: <GridIcon />,
         name: "Analytics",
@@ -60,6 +65,43 @@ const getNavItems = (userRole: string | null): NavItem[] => {
         icon: <BoxCubeIcon />,
         name: "Template Library",
         path: "/templates",
+      },
+      {
+        icon: <PlugInIcon />,
+        name: "Create",
+        path: "/create-magnet",
+        subItems: [
+          {
+            icon: <FileIcon />,
+            name: "Quiz",
+            path: "/create-magnet?type=quiz",
+          },
+          {
+            icon: <FileIcon />,
+            name: "Assessment", 
+            path: "/create-magnet?type=assessment",
+          },
+          {
+            icon: <PlugInIcon />,
+            name: "Calculator",
+            path: "/create-magnet?type=calculator",
+          },
+          {
+            icon: <CheckLineIcon />,
+            name: "Checklist",
+            path: "/create-magnet?type=checklist",
+          },
+          {
+            icon: <DocsIcon />,
+            name: "Document",
+            path: "/create-magnet?type=document",
+          },
+          {
+            icon: <ListIcon />,
+            name: "Multi-step Form",
+            path: "/create-magnet?type=multistep-form",
+          },
+        ],
       },
       {
         icon: <FileIcon />,
