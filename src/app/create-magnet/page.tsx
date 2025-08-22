@@ -130,6 +130,16 @@ export default function CreateMagnetPage() {
     isVisible: false
   });
   
+  // Document upload state for document magnets
+  const [documentTitle, setDocumentTitle] = useState("");
+  const [documentSummary, setDocumentSummary] = useState("");
+  const [uploadedDocument, setUploadedDocument] = useState<{
+    name: string;
+    size: number;
+    type: string;
+    data: string;
+  } | null>(null);
+  
   // Test functionality state
   const [testValues, setTestValues] = useState<{ [key: string]: any }>({});
   const [testResult, setTestResult] = useState<number | null>(null);
@@ -201,6 +211,13 @@ export default function CreateMagnetPage() {
     setGeneratedMagnet(null);
     setTestValues({});
     setTestResult(null);
+    
+    // Reset document fields when switching to document type
+    if (type === "document") {
+      setDocumentTitle("");
+      setDocumentSummary("");
+      setUploadedDocument(null);
+    }
   };
 
   const generateMagnet = async () => {
@@ -497,74 +514,314 @@ export default function CreateMagnetPage() {
       </div> */}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Left Side - AI Prompt Interface */}
+        {/* Left Side - Document Creation Form (for Documents) or AI Prompt (for others) */}
         <div className="space-y-6">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
-            <div className="flex items-center space-x-2 mb-4">
-              <span className="text-2xl">✨</span>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Generate with AI
-              </h2>
-            </div>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">
-              Create a custom {selectedType} using AI. Describe what you want to build.
-            </p>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Describe your {selectedType}
-                </label>
-                <textarea
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder={`e.g., ${SAMPLE_PROMPTS[selectedType]?.[0]?.substring(0, 60) || 'Create a useful tool for your audience'}...`}
-                  className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
-                />
+          {selectedType === "document" ? (
+            // Document Creation Form (No AI needed)
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+              <div className="flex items-center space-x-2 mb-4">
+                <span className="text-2xl">📄</span>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  Create Document Magnet
+                </h2>
               </div>
-
-              {/* Sample Prompts */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                  Examples for {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}:
-                </h4>
-                <div className="space-y-2">
-                  {SAMPLE_PROMPTS[selectedType]?.map((samplePrompt, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setPrompt(samplePrompt)}
-                      className="block w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all duration-200 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                    >
-                      {samplePrompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
+                Upload a document and configure the gating system. No AI generation needed.
+              </p>
               
-              <Button
-                onClick={generateMagnet}
-                disabled={isGenerating || !prompt.trim()}
-                variant="primary"
-                className="w-full"
-              >
-                {isGenerating ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <BoltIcon className="w-4 h-4 mr-2" />
-                    Generate with AI
-                  </>
-                )}
-              </Button>
+              <div className="space-y-6">
+                {/* Document Title */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Document Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={documentTitle}
+                    onChange={(e) => setDocumentTitle(e.target.value)}
+                    placeholder="Enter document title (e.g., Business Plan Template)"
+                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    required
+                  />
+                </div>
+
+                {/* Document Summary */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Document Summary *
+                  </label>
+                  <textarea
+                    value={documentSummary}
+                    onChange={(e) => setDocumentSummary(e.target.value)}
+                    placeholder="Describe what this document contains and its value to users"
+                    rows={3}
+                    className="w-full rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-2 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white"
+                    required
+                  />
+                </div>
+
+                {/* Document Upload */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Upload Document *
+                  </label>
+                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">
+                    <input
+                      type="file"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          // Check file size (50MB = 50 * 1024 * 1024 bytes)
+                          const maxSize = 50 * 1024 * 1024; // 50MB
+                          if (file.size > maxSize) {
+                            alert(`File size too large. Maximum allowed size is 50MB. Current file size: ${(file.size / 1024 / 1024).toFixed(2)}MB`);
+                            return;
+                          }
+                          
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const base64Data = reader.result as string;
+                            setUploadedDocument({
+                              name: file.name,
+                              size: file.size,
+                              type: file.type,
+                              data: base64Data
+                            });
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="hidden"
+                      id="document-file-upload"
+                      accept=".pdf,.doc,.docx,.txt,.rtf"
+                    />
+                    <label htmlFor="document-file-upload" className="cursor-pointer">
+                      <div className="text-gray-600 dark:text-gray-400 mb-2">
+                        <span className="text-2xl">📎</span>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {uploadedDocument?.name 
+                          ? `Uploaded: ${uploadedDocument.name}`
+                          : "Click to upload document"
+                        }
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                        PDF, DOC, DOCX, TXT, RTF (Max 50MB)
+                      </p>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Create Document Magnet Button */}
+                <Button
+                  onClick={() => {
+                    // Create a simple document magnet structure with NO gating
+                    const documentMagnet = {
+                      id: `document_${Date.now()}`,
+                      type: "document" as const,
+                      title: documentTitle || "Document Download",
+                      description: documentSummary || "Download this valuable resource",
+                      fields: [], // No fields needed for document magnets
+                      logic: [{
+                        id: "doc_logic_1",
+                        condition: "true",
+                        action: "set",
+                        target: "result",
+                        value: "Document available for download"
+                      }],
+                      styling: {
+                        primaryColor: "#3B82F6",
+                        secondaryColor: "#6B7280",
+                        backgroundColor: "#FFFFFF",
+                        resultBackgroundColor: "#F3F4F6",
+                        textColor: "#1F2937",
+                        borderRadius: 8,
+                        fontFamily: "Inter, sans-serif",
+                        showLogo: false,
+                        theme: "light"
+                      },
+                      gatingStrategy: {
+                        type: "no-gate" as const,
+                        leadFormId: undefined,
+                        ctaText: undefined
+                      },
+                      leadForms: [], // No lead forms needed
+                      documentData: {
+                        title: documentTitle,
+                        summary: documentSummary,
+                        file: uploadedDocument
+                      }
+                    };
+                    
+                    setGeneratedMagnet(documentMagnet);
+                  }}
+                  disabled={!documentTitle.trim() || !documentSummary.trim() || !uploadedDocument}
+                  variant="primary"
+                  className="w-full"
+                >
+                  Create Document Magnet
+                </Button>
+              </div>
             </div>
-          </div>
+          ) : (
+            // AI Prompt Interface (for other magnet types)
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+              <div className="flex items-center space-x-2 mb-4">
+                <span className="text-2xl">✨</span>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  Generate with AI
+                </h2>
+              </div>
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
+                Create a custom {selectedType} using AI. Describe what you want to build.
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Describe your {selectedType}
+                  </label>
+                  <textarea
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder={`e.g., ${SAMPLE_PROMPTS[selectedType]?.[0]?.substring(0, 60) || 'Create a useful tool for your audience'}...`}
+                    className="w-full h-32 rounded-lg border border-gray-200 dark:border-gray-800 px-3 py-3 text-sm bg-white dark:bg-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900 outline-none text-gray-800 dark:text-white resize-none"
+                  />
+                </div>
+
+                {/* Sample Prompts */}
+                <div>
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    Examples for {selectedType.charAt(0).toUpperCase() + selectedType.slice(1)}:
+                  </h4>
+                  <div className="space-y-2">
+                    {SAMPLE_PROMPTS[selectedType]?.map((samplePrompt, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setPrompt(samplePrompt)}
+                        className="block w-full text-left p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all duration-200 text-sm text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                      >
+                        {samplePrompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                
+                <Button
+                  onClick={generateMagnet}
+                  disabled={isGenerating || !prompt.trim()}
+                  variant="primary"
+                  className="w-full"
+                >
+                  {isGenerating ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <BoltIcon className="w-4 h-4 mr-2" />
+                      Generate with AI
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right Side - Live Preview & Testing */}
+        {/* Right Side - Live Preview & Testing OR Document Magnet Preview */}
         <div className="space-y-6">
+          {selectedType === "document" ? (
+            // Document Magnet Preview (shows how it will look when saved)
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
+                          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+              📄 Document Magnet Preview
+            </h3>
+            
+            {generatedMagnet ? (
+              <div className="space-y-4">
+                {/* Document Preview Card */}
+                <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 text-center">
+                  <div className="text-4xl mb-4">📄</div>
+                  <h3 className="text-xl font-semibold mb-2 text-gray-900 dark:text-white">
+                    {generatedMagnet.title || "Document Title"}
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    {generatedMagnet.description || "Document description"}
+                  </p>
+                  
+                  {/* Document Info */}
+                  {uploadedDocument && (
+                    <div className="flex items-center justify-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-4">
+                      <span>📎 {uploadedDocument.name}</span>
+                      <span>•</span>
+                      <span>{(uploadedDocument.size / 1024 / 1024).toFixed(2)} MB</span>
+                    </div>
+                  )}
+                  
+                  {/* Download Button Preview */}
+                  <button
+                    disabled
+                    className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg opacity-75 cursor-not-allowed"
+                  >
+                    📥 Download Document
+                  </button>
+                </div>
+                
+                {/* Magnet Details */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                  <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">
+                    Magnet Details
+                  </h4>
+                  <div className="space-y-2 text-xs text-blue-800 dark:text-blue-200">
+                    <p><strong>Type:</strong> Document Magnet</p>
+                    <p><strong>Gating:</strong> No Gate (Direct Download)</p>
+                    <p><strong>Status:</strong> Ready to Save</p>
+                    {uploadedDocument && (
+                      <p><strong>File:</strong> {uploadedDocument.name}</p>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Save Instructions */}
+                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                  <h4 className="text-sm font-medium text-green-900 dark:text-green-100 mb-2">
+                    ✅ Ready to Save
+                  </h4>
+                  <p className="text-xs text-green-800 dark:text-green-200">
+                    This document magnet is ready to be saved. Users will be able to download the document directly without any forms or gating.
+                  </p>
+                </div>
+                
+                {/* Save Button for Document */}
+                <Button
+                  onClick={handleSave}
+                  disabled={loading}
+                  variant="primary"
+                  className="w-full"
+                >
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      💾 Save as Draft
+                    </>
+                  )}
+                </Button>
+              </div>
+            ) : (
+              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+                <div className="text-4xl mb-4">📄</div>
+                <p>Fill out the document form on the left to see the preview here</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          // Live Preview & Testing (for other magnet types)
           <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-theme-xs">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
               Live Preview & Testing
@@ -878,22 +1135,60 @@ export default function CreateMagnetPage() {
                     </div>
                   </div>
                 )}
+                
+                {/* Draft Information */}
+                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <div className="text-center">
+                    <div className="text-2xl mb-2">💾</div>
+                    <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-1">
+                      Save as Draft
+                    </h4>
+                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                      Your magnet will be saved as a draft in "My Magnets" where you can edit, customize, and publish it when ready.
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Save Button */}
+                <Button
+                  onClick={handleSave}
+                  disabled={loading}
+                  variant="primary"
+                  className="w-full"
+                >
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      💾 Save as Draft
+                    </>
+                  )}
+                </Button>
               </div>
             ) : (
               <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                 <div className="text-4xl mb-4">
-                  {selectedType === "calculator" ? "🧮" :
-                   selectedType === "quiz" ? "❓" :
-                   selectedType === "checklist" ? "✅" :
-                   selectedType === "assessment" ? "📊" :
-                   selectedType === "document" ? "📄" :
-                   selectedType === "multistep-form" ? "📋" : "🧮"}
+                  {(() => {
+                    const icons: Record<string, string> = {
+                      calculator: "🧮",
+                      quiz: "❓", 
+                      checklist: "✅",
+                      assessment: "📊",
+                      document: "📄",
+                      "multistep-form": "📋"
+                    };
+                    return icons[selectedType] || "🧮";
+                  })()}
                 </div>
                 <p>Generate a {selectedType} to see the live preview here</p>
               </div>
             )}
           </div>
-        </div>
+        )}
+      </div>
       </div>
 
       {/* Quiz Builder Modal */}
