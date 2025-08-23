@@ -80,7 +80,7 @@ export default function PricingPage() {
               Choose Your Plan
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Start a free trial. Cancel anytime
+              Choose the plan that fits your needs. Cancel anytime
             </p>
           </div>
         </div>

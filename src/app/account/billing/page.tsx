@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { loadStripe } from "@stripe/stripe-js";
-import { getPlanName, getPlanPrice, getPlanPeriod, getDaysLeftInTrial, isSubscriptionActive } from "@/lib/subscription";
+import { getPlanName, getPlanPrice, getPlanPeriod, isSubscriptionActive } from "@/lib/subscription";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
@@ -11,12 +11,10 @@ interface Subscription {
   id: string;
   planType: string;
   status: string;
-  trialEndsAt?: string;
   currentPeriodStart?: string;
   currentPeriodEnd?: string;
   canceledAt?: string;
   isActive: boolean;
-  daysLeftInTrial: number;
 }
 
 export default function BillingPage() {
@@ -126,19 +124,6 @@ export default function BillingPage() {
                 </div>
               </div>
 
-              {subscription.status === "trial" && subscription.daysLeftInTrial > 0 && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                  <div className="flex items-center">
-                    <svg className="w-5 h-5 text-blue-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                    </svg>
-                    <span className="text-blue-800 dark:text-blue-200">
-                      {subscription.daysLeftInTrial} days left in your free trial
-                    </span>
-                  </div>
-                </div>
-              )}
-
               {subscription.currentPeriodEnd && (
                 <div className="text-sm text-gray-600 dark:text-gray-400">
                   <p>Next billing date: {new Date(subscription.currentPeriodEnd).toLocaleDateString()}</p>
@@ -168,7 +153,7 @@ export default function BillingPage() {
                 No Active Subscription
               </h3>
               <p className="text-gray-600 dark:text-gray-400 mb-6">
-                You're currently on the free trial. Upgrade to unlock all features.
+                You're currently on the free plan. Upgrade to unlock more features and higher limits.
               </p>
               <button
                 onClick={() => window.location.href = "/pricing"}

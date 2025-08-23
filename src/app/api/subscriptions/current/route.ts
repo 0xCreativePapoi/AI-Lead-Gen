@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
-import { isSubscriptionActive, getDaysLeftInTrial } from "@/lib/subscription";
+import { isSubscriptionActive } from "@/lib/subscription";
 
 export async function GET() {
   try {
@@ -22,19 +22,16 @@ export async function GET() {
     
     const subscription = (user as any).subscription;
     const isActive = isSubscriptionActive(subscription);
-    const daysLeftInTrial = getDaysLeftInTrial(subscription);
     
     return NextResponse.json({
       subscription: subscription ? {
         id: subscription.id,
         planType: subscription.planType,
         status: subscription.status,
-        trialEndsAt: subscription.trialEndsAt,
         currentPeriodStart: subscription.currentPeriodStart,
         currentPeriodEnd: subscription.currentPeriodEnd,
         canceledAt: subscription.canceledAt,
-        isActive,
-        daysLeftInTrial
+        isActive
       } : null,
       user: {
         id: user.id,

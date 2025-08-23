@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { stripe } from "@/lib/stripe";
 import prisma from "@/lib/prisma";
-import { getTrialEndDate } from "@/lib/subscription";
 
 export async function POST(request: Request) {
   try {

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
@@ -109,7 +109,8 @@ const SAMPLE_PROMPTS = {
   ]
 };
 
-export default function CreateMagnetPage() {
+// Component that uses useSearchParams - must be wrapped in Suspense
+function CreateMagnetContent() {
   const { isLoaded, isSignedIn } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1347,5 +1348,21 @@ export default function CreateMagnetPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// Main wrapper component with Suspense boundary
+export default function CreateMagnetPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading create magnet page...</p>
+        </div>
+      </div>
+    }>
+      <CreateMagnetContent />
+    </Suspense>
   );
 } 
