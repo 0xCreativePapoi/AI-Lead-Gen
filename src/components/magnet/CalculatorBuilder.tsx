@@ -35,6 +35,7 @@ interface CalculatorConfig {
     backgroundColor: string;
     textColor: string;
     buttonTextColor: string;
+    resultBackgroundColor: string;
     borderRadius: number;
     fontFamily: string;
     showLogo: boolean;
@@ -77,6 +78,7 @@ const defaultCalculatorConfig: CalculatorConfig = {
     backgroundColor: '#ffffff',
     textColor: '#101828',
     buttonTextColor: '#ffffff',
+    resultBackgroundColor: '#465fff',
     borderRadius: 12,
     fontFamily: 'Inter',
     showLogo: false,
@@ -85,7 +87,17 @@ const defaultCalculatorConfig: CalculatorConfig = {
 };
 
 export default function CalculatorBuilder({ initialConfig, onSave, onCancel }: CalculatorBuilderProps) {
-  const [config, setConfig] = useState<CalculatorConfig>(initialConfig || defaultCalculatorConfig);
+  // Ensure resultBackgroundColor is set if not provided
+  const initialConfigWithDefaults = initialConfig ? {
+    ...initialConfig,
+    styling: {
+      ...defaultCalculatorConfig.styling,
+      ...initialConfig.styling,
+      resultBackgroundColor: initialConfig.styling?.resultBackgroundColor || initialConfig.styling?.primaryColor || defaultCalculatorConfig.styling.primaryColor
+    }
+  } : defaultCalculatorConfig;
+  
+  const [config, setConfig] = useState<CalculatorConfig>(initialConfigWithDefaults);
   const [activeTab, setActiveTab] = useState<'fields' | 'logic' | 'styling'>('fields');
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editingLogic, setEditingLogic] = useState<number | null>(null);
@@ -626,23 +638,34 @@ export default function CalculatorBuilder({ initialConfig, onSave, onCancel }: C
               />
             </div>
             
-            <div>
+                        <div>
               <Label htmlFor="primaryColor">Primary Color</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                This color will be used for buttons and the result panel background
+              </p>
               <div className="flex items-center space-x-2">
                 <input
                   type="color"
                   value={config.styling.primaryColor}
                   onChange={(e) => setConfig(prev => ({ 
                     ...prev, 
-                    styling: { ...prev.styling, primaryColor: e.target.value }
+                    styling: { 
+                      ...prev.styling, 
+                      primaryColor: e.target.value,
+                      resultBackgroundColor: e.target.value // Also update result background
+                    }
                   }))}
                   className="w-12 h-10 border border-gray-300 dark:border-gray-600 rounded"
                 />
                 <InputField
                   defaultValue={config.styling.primaryColor}
                   onChange={(e) => setConfig(prev => ({ 
-                    ...prev,
-                    styling: { ...prev.styling, primaryColor: e.target.value }
+                    ...prev, 
+                    styling: { 
+                      ...prev.styling, 
+                      primaryColor: e.target.value,
+                      resultBackgroundColor: e.target.value // Also update result background
+                    }
                   }))}
                   placeholder="#465fff"
                 />
