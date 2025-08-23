@@ -20,6 +20,7 @@ import MultiStepFormRenderer from "@/components/magnet/MultiStepFormRenderer";
 import QuizBuilder from "@/components/magnet/QuizBuilder";
 import AssessmentBuilder from "@/components/magnet/AssessmentBuilder";
 import MultiStepFormBuilder from "@/components/magnet/MultiStepFormBuilder";
+import CalculatorBuilder from "@/components/magnet/CalculatorBuilder";
 import { QuizSubmission } from "@/types/quiz";
 import { AssessmentSubmission } from "@/types/assessment";
 import { MultiStepFormResponse } from "@/types/multistep-form";
@@ -150,6 +151,7 @@ export default function CreateMagnetPage() {
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
   const [showMultiStepFormBuilder, setShowMultiStepFormBuilder] = useState(false);
+  const [showCalculatorBuilder, setShowCalculatorBuilder] = useState(false);
 
   // Auto-hide notifications after 5 seconds
   useEffect(() => {
@@ -1093,6 +1095,17 @@ export default function CreateMagnetPage() {
                     📝 Customize Multi-Step Form
                   </Button>
                 )}
+
+                {/* Calculator Builder Button for Calculator Magnets */}
+                {generatedMagnet.type === "calculator" && (
+                  <Button
+                    onClick={() => setShowCalculatorBuilder(true)}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    🧮 Customize Calculator
+                  </Button>
+                )}
                 
                 {/* Draft Information */}
                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
@@ -1286,6 +1299,42 @@ export default function CreateMagnetPage() {
                 }
               }}
               onCancel={() => setShowMultiStepFormBuilder(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Calculator Builder Modal */}
+      {showCalculatorBuilder && generatedMagnet?.type === "calculator" && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                🧮 Calculator Builder - {generatedMagnet.title}
+              </h2>
+              <button
+                onClick={() => setShowCalculatorBuilder(false)}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <CalculatorBuilder
+              initialConfig={{
+                fields: generatedMagnet.fields || [],
+                logic: generatedMagnet.logic || [],
+                resultLabel: "Result",
+                resultUnit: "",
+                styling: generatedMagnet.styling || {}
+              }}
+              onSave={(config: any) => {
+                if (generatedMagnet) {
+                  setGeneratedMagnet({ ...generatedMagnet, fields: config.fields, logic: config.logic, styling: config.styling });
+                }
+                setShowCalculatorBuilder(false);
+              }}
+              onCancel={() => setShowCalculatorBuilder(false)}
             />
           </div>
         </div>

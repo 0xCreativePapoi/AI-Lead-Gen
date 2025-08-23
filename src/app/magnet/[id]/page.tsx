@@ -14,6 +14,7 @@ import Notification from "@/components/ui/Notification";
 import QuizBuilder from "@/components/magnet/QuizBuilder";
 import AssessmentBuilder from "@/components/magnet/AssessmentBuilder";
 import MultiStepFormBuilder from "@/components/magnet/MultiStepFormBuilder";
+import CalculatorBuilder from "@/components/magnet/CalculatorBuilder";
 
 interface MagnetConfig {
   id: string;
@@ -159,6 +160,7 @@ export default function UserMagnetCustomizationPage() {
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
   const [showMultiStepFormBuilder, setShowMultiStepFormBuilder] = useState(false);
+  const [showCalculatorBuilder, setShowCalculatorBuilder] = useState(false);
   const [publishData, setPublishData] = useState<any>(null);
   const [notification, setNotification] = useState<{
     type: "warning" | "success" | "error" | "info";
@@ -752,6 +754,25 @@ export default function UserMagnetCustomizationPage() {
     });
   };
 
+  // Handle calculator configuration updates
+  const handleCalculatorConfigUpdate = (calculatorConfig: any) => {
+    if (customizedMagnet) {
+      setCustomizedMagnet(prev => prev ? {
+        ...prev,
+        fields: calculatorConfig.fields,
+        logic: calculatorConfig.logic,
+        styling: calculatorConfig.styling
+      } : null);
+    }
+    setShowCalculatorBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Calculator Updated!",
+      message: "Calculator configuration has been updated successfully!",
+      isVisible: true
+    });
+  };
+
   if (!isLoaded) {
     return (
       <div className="bg-gray-50 dark:bg-gray-950">
@@ -1092,6 +1113,19 @@ export default function UserMagnetCustomizationPage() {
                           className="w-full"
                         >
                           📝 Customize Multi-Step Form
+                        </Button>
+                      </div>
+                    )}
+
+                    {/* Calculator Builder Button - Only for Calculator Magnets */}
+                    {customizedMagnet?.type === "calculator" && (
+                      <div className="mt-4">
+                        <Button
+                          onClick={() => setShowCalculatorBuilder(true)}
+                          variant="outline"
+                          className="w-full"
+                        >
+                          🧮 Customize Calculator
                         </Button>
                       </div>
                     )}
@@ -1454,6 +1488,37 @@ export default function UserMagnetCustomizationPage() {
                 setShowMultiStepFormBuilder(false);
               }}
               onCancel={() => setShowMultiStepFormBuilder(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Calculator Builder Modal */}
+      {showCalculatorBuilder && customizedMagnet?.type === "calculator" && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                🧮 Calculator Builder - {customizedMagnet.title}
+              </h2>
+              <button
+                onClick={() => setShowCalculatorBuilder(false)}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <CalculatorBuilder
+              initialConfig={{
+                fields: customizedMagnet.fields || [],
+                logic: customizedMagnet.logic || [],
+                resultLabel: "Result",
+                resultUnit: "",
+                styling: customizedMagnet.styling || {}
+              }}
+              onSave={handleCalculatorConfigUpdate}
+              onCancel={() => setShowCalculatorBuilder(false)}
             />
           </div>
         </div>
