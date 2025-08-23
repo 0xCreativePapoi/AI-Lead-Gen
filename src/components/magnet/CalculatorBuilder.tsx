@@ -32,6 +32,7 @@ interface CalculatorConfig {
   resultUnit?: string;
   styling: {
     primaryColor: string;
+    secondaryColor: string;
     backgroundColor: string;
     textColor: string;
     buttonTextColor: string;
@@ -75,6 +76,7 @@ const defaultCalculatorConfig: CalculatorConfig = {
   resultUnit: 'units',
   styling: {
     primaryColor: '#465fff',
+    secondaryColor: '#6B7280',
     backgroundColor: '#ffffff',
     textColor: '#101828',
     buttonTextColor: '#ffffff',
@@ -617,28 +619,8 @@ export default function CalculatorBuilder({ initialConfig, onSave, onCancel }: C
             Calculator Styling
           </h3>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <div>
-              <Label htmlFor="resultLabel">Result Label</Label>
-              <InputField
-                id="resultLabel"
-                defaultValue={config.resultLabel}
-                onChange={(e) => setConfig(prev => ({ ...prev, resultLabel: e.target.value }))}
-                placeholder="e.g., Total, Result, Score"
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="resultUnit">Result Unit</Label>
-              <InputField
-                id="resultUnit"
-                defaultValue={config.resultUnit || ''}
-                onChange={(e) => setConfig(prev => ({ ...prev, resultUnit: e.target.value }))}
-                placeholder="e.g., kg, %, $, points"
-              />
-            </div>
-            
-                        <div>
               <Label htmlFor="primaryColor">Primary Color</Label>
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
                 This color will be used for buttons and the result panel background
@@ -670,6 +652,153 @@ export default function CalculatorBuilder({ initialConfig, onSave, onCancel }: C
                   placeholder="#465fff"
                 />
               </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="backgroundColor">Background Color</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                Main background color for the calculator
+              </p>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="color"
+                  value={config.styling.backgroundColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, backgroundColor: e.target.value }
+                  }))}
+                  className="w-12 h-10 border border-gray-300 dark:border-gray-600 rounded"
+                />
+                <InputField
+                  defaultValue={config.styling.backgroundColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, backgroundColor: e.target.value }
+                  }))}
+                  placeholder="#ffffff"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="secondaryColor">Secondary Color</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                Secondary color for borders and subtle elements
+              </p>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="color"
+                  value={config.styling.secondaryColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, secondaryColor: e.target.value }
+                  }))}
+                  className="w-12 h-10 border border-gray-300 dark:border-gray-600 rounded"
+                />
+                <InputField
+                  defaultValue={config.styling.secondaryColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, secondaryColor: e.target.value }
+                  }))}
+                  placeholder="#6B7280"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="textColor">Text Color</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                Color for labels and input text
+              </p>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="color"
+                  value={config.styling.textColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, textColor: e.target.value }
+                  }))}
+                  className="w-12 h-10 border border-gray-300 dark:border-gray-600 rounded"
+                />
+                <InputField
+                  defaultValue={config.styling.textColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, textColor: e.target.value }
+                  }))}
+                  placeholder="#101828"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="buttonTextColor">Button Text Color</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                Color for button text (usually white for good contrast)
+              </p>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="color"
+                  value={config.styling.buttonTextColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, buttonTextColor: e.target.value }
+                  }))}
+                  className="w-12 h-10 border border-gray-300 dark:border-gray-600 rounded"
+                />
+                <InputField
+                  defaultValue={config.styling.buttonTextColor}
+                  onChange={(e) => setConfig(prev => ({ 
+                    ...prev, 
+                    styling: { ...prev.styling, buttonTextColor: e.target.value }
+                  }))}
+                  placeholder="#ffffff"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="theme">Theme</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                Overall color scheme for the calculator
+              </p>
+              <select
+                id="theme"
+                value={config.styling.theme}
+                onChange={(e) => setConfig(prev => ({ 
+                  ...prev, 
+                  styling: { ...prev.styling, theme: e.target.value as 'light' | 'dark' }
+                }))}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="light">Light Theme</option>
+                <option value="dark">Dark Theme</option>
+              </select>
+            </div>
+            
+            <div>
+              <Label htmlFor="fontFamily">Font Family</Label>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                Font style for all text in the calculator
+              </p>
+              <select
+                id="fontFamily"
+                value={config.styling.fontFamily}
+                onChange={(e) => setConfig(prev => ({ 
+                  ...prev, 
+                  styling: { ...prev.styling, fontFamily: e.target.value }
+                }))}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="Inter">Inter (Modern)</option>
+                <option value="Arial">Arial (Classic)</option>
+                <option value="Helvetica">Helvetica (Clean)</option>
+                <option value="Georgia">Georgia (Serif)</option>
+                <option value="Times New Roman">Times New Roman (Traditional)</option>
+                <option value="Roboto">Roboto (Google)</option>
+                <option value="Open Sans">Open Sans (Friendly)</option>
+              </select>
             </div>
             
             <div>

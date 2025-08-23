@@ -1330,7 +1330,14 @@ export default function CreateMagnetPage() {
               }}
               onSave={(config: any) => {
                 if (generatedMagnet) {
-                  setGeneratedMagnet({ ...generatedMagnet, fields: config.fields, logic: config.logic, styling: config.styling });
+                  setGeneratedMagnet({ 
+                    ...generatedMagnet, 
+                    fields: config.fields, 
+                    logic: config.logic, 
+                    resultLabel: config.resultLabel,
+                    resultUnit: config.resultUnit,
+                    styling: config.styling 
+                  });
                 }
                 setShowCalculatorBuilder(false);
               }}

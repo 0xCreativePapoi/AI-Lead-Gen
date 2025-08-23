@@ -23,6 +23,8 @@ interface MagnetConfig {
   type: "calculator" | "quiz" | "checklist" | "assessment" | "document" | "multistep-form";
   fields: any[];
   logic: any[];
+  resultLabel?: string;
+  resultUnit?: string;
   styling: any;
   documentData?: {
     title: string;
@@ -292,6 +294,59 @@ export default function UserMagnetCustomizationPage() {
       ]
     }
   ];
+
+  // Handler functions for configuration updates
+  const handleCalculatorConfigUpdate = (config: any) => {
+    if (customizedMagnet) {
+      setCustomizedMagnet({
+        ...customizedMagnet,
+        fields: config.fields,
+        logic: config.logic,
+        resultLabel: config.resultLabel,
+        resultUnit: config.resultUnit,
+        styling: config.styling
+      });
+    }
+    setShowCalculatorBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Calculator Updated!",
+      message: "Calculator configuration has been updated successfully!",
+      isVisible: true
+    });
+  };
+
+  const handleQuizConfigUpdate = (config: any) => {
+    if (customizedMagnet) {
+      setCustomizedMagnet({
+        ...customizedMagnet,
+        quizConfig: config
+      });
+    }
+    setShowQuizBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Quiz Updated!",
+      message: "Quiz configuration has been updated successfully!",
+      isVisible: true
+    });
+  };
+
+  const handleAssessmentConfigUpdate = (config: any) => {
+    if (customizedMagnet) {
+      setCustomizedMagnet({
+        ...customizedMagnet,
+        assessmentConfig: config
+      });
+    }
+    setShowAssessmentBuilder(false);
+    setNotification({
+      type: "success",
+      title: "Assessment Updated!",
+      message: "Assessment configuration has been updated successfully!",
+      isVisible: true
+    });
+  };
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -718,59 +773,6 @@ export default function UserMagnetCustomizationPage() {
         isVisible: true
       });
     }
-  };
-
-  // Handle quiz configuration updates
-  const handleQuizConfigUpdate = (quizConfig: any) => {
-    if (customizedMagnet) {
-      setCustomizedMagnet(prev => prev ? {
-        ...prev,
-        quizConfig: quizConfig
-      } : null);
-    }
-    setShowQuizBuilder(false);
-    setNotification({
-      type: "success",
-      title: "Quiz Updated!",
-      message: "Quiz configuration has been updated successfully!",
-      isVisible: true
-    });
-  };
-
-  // Handle assessment configuration updates
-  const handleAssessmentConfigUpdate = (assessmentConfig: any) => {
-    if (customizedMagnet) {
-      setCustomizedMagnet(prev => prev ? {
-        ...prev,
-        assessmentConfig: assessmentConfig
-      } : null);
-    }
-    setShowAssessmentBuilder(false);
-    setNotification({
-      type: "success",
-      title: "Assessment Updated!",
-      message: "Assessment configuration has been updated successfully!",
-      isVisible: true
-    });
-  };
-
-  // Handle calculator configuration updates
-  const handleCalculatorConfigUpdate = (calculatorConfig: any) => {
-    if (customizedMagnet) {
-      setCustomizedMagnet(prev => prev ? {
-        ...prev,
-        fields: calculatorConfig.fields,
-        logic: calculatorConfig.logic,
-        styling: calculatorConfig.styling
-      } : null);
-    }
-    setShowCalculatorBuilder(false);
-    setNotification({
-      type: "success",
-      title: "Calculator Updated!",
-      message: "Calculator configuration has been updated successfully!",
-      isVisible: true
-    });
   };
 
   if (!isLoaded) {
@@ -1513,8 +1515,8 @@ export default function UserMagnetCustomizationPage() {
               initialConfig={{
                 fields: customizedMagnet.fields || [],
                 logic: customizedMagnet.logic || [],
-                resultLabel: "Result",
-                resultUnit: "",
+                resultLabel: customizedMagnet.resultLabel || "Result",
+                resultUnit: customizedMagnet.resultUnit || "",
                 styling: customizedMagnet.styling || {}
               }}
               onSave={handleCalculatorConfigUpdate}
