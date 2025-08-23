@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     });
 
     // Get plan limits
-    const planType = (user.subscription?.planType as 'FREE' | 'MONTHLY') || 'FREE';
+    const planType = (user.subscription?.[0]?.planType as 'FREE' | 'MONTHLY') || 'FREE';
     const magnetLimit = getPlanMagnetLimit(planType);
     const leadLimit = getPlanLeadLimit(planType);
 
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
       },
       plan: {
         type: planType,
-        isActive: user.subscription?.status === 'active'
+        isActive: user.subscription?.[0]?.status === 'active'
       }
     });
 

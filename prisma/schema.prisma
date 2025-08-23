@@ -1,12 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
-
 }
 
 datasource db {
@@ -15,148 +8,154 @@ datasource db {
 }
 
 model User {
-  id                String   @id @default(uuid())
-  clerkId           String   @unique
-  email             String   @unique
-  password          String?
-  name              String?
-  role              String   @default("user") // 'user' or 'admin'
-  stripeCustomerId  String?  @unique
-  templates         Template[]
-  magnets           Magnet[]
-  userMagnets       UserMagnet[]
-  leads             Lead[]
-  subscription      Subscription?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id               String         @id @default(uuid())
+  clerkId          String         @unique
+  email            String         @unique
+  password         String?
+  name             String?
+  role             String         @default("user")
+  stripeCustomerId String?        @unique
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  leads            Lead[]
+  magnets          Magnet[]
+  subscription     Subscription[]
+  templates        Template[]
+  userMagnets      UserMagnet[]
 }
 
 model Template {
   id          String   @id @default(uuid())
-  user        User?    @relation(fields: [userId], references: [id])
   userId      String?
   name        String
-  type        String // calculator, quiz, poll, etc.
+  type        String
   description String?
-  content     Json    // stores the template structure (fields, logic, etc.)
-  isPublic    Boolean @default(false)
-  magnets     Magnet[]
+  content     Json
+  isPublic    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  magnets     Magnet[]
+  user        User?    @relation(fields: [userId], references: [id])
 }
 
 model Magnet {
-  id          String   @id @default(uuid())
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String
-  template    Template @relation(fields: [templateId], references: [id])
-  templateId  String
-  name        String
-  description String?
-  config      Json     // stores user-specific config/logic
-  leads       Lead[]
-  published   Boolean  @default(false)
-  isPublic    Boolean  @default(false)
-  publishedAt DateTime?
-  publishData Json?    // stores publish information (URLs, embed codes, etc.)
-  quizResults QuizResult[]
-  quizQuestions QuizQuestion[]
+  id                  String               @id @default(uuid())
+  userId              String
+  templateId          String
+  name                String
+  description         String?
+  config              Json
+  published           Boolean              @default(false)
+  isPublic            Boolean              @default(false)
+  publishedAt         DateTime?
+  publishData         Json?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
   assessmentQuestions AssessmentQuestion[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  template            Template             @relation(fields: [templateId], references: [id])
+  user                User                 @relation(fields: [userId], references: [id])
+  quizQuestions       QuizQuestion[]
+  quizResults         QuizResult[]
+  leads               Lead[]
 }
 
 model QuizResult {
   id          String   @id @default(uuid())
-  magnet      Magnet   @relation(fields: [magnetId], references: [id])
   magnetId    String
-  name        String   // e.g., "Creative", "Analytical", "Social"
-  description String   // Result description
-  nextSteps   String   // What to do next for this result
-  color       String?  // Hex color for styling
-  order       Int      // Display order
+  name        String
+  description String
+  nextSteps   String
+  color       String?
+  order       Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  magnet      Magnet   @relation(fields: [magnetId], references: [id])
 }
 
 model QuizQuestion {
-  id          String   @id @default(uuid())
-  magnet      Magnet   @relation(fields: [magnetId], references: [id])
-  magnetId    String
-  question    String   // The question text
-  order       Int      // Question order
-  options     QuizOption[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String       @id @default(uuid())
+  magnetId  String
+  question  String
+  order     Int
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  options   QuizOption[]
+  magnet    Magnet       @relation(fields: [magnetId], references: [id])
 }
 
 model QuizOption {
-  id          String   @id @default(uuid())
-  question    QuizQuestion @relation(fields: [questionId], references: [id])
-  questionId  String
-  text        String   // Answer option text
-  scores      Json     // { "resultId": points } mapping
-  order       Int      // Option order
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String       @id @default(uuid())
+  questionId String
+  text       String
+  scores     Json
+  order      Int
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  question   QuizQuestion @relation(fields: [questionId], references: [id])
 }
 
 model AssessmentQuestion {
-  id          String   @id @default(uuid())
-  magnet      Magnet   @relation(fields: [magnetId], references: [id])
-  magnetId    String
-  question    String   // The question text
-  order       Int      // Question order
-  options     AssessmentOption[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String             @id @default(uuid())
+  magnetId  String
+  question  String
+  order     Int
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  options   AssessmentOption[]
+  magnet    Magnet             @relation(fields: [magnetId], references: [id])
 }
 
 model AssessmentOption {
-  id          String   @id @default(uuid())
-  question    AssessmentQuestion @relation(fields: [questionId], references: [id])
-  questionId  String
-  text        String   // Answer option text
-  isCorrect   Boolean  // Whether this option is correct
-  order       Int      // Option order
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String             @id @default(uuid())
+  questionId String
+  text       String
+  isCorrect  Boolean
+  order      Int
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  question   AssessmentQuestion @relation(fields: [questionId], references: [id])
 }
 
 model UserMagnet {
-  id                String   @id @default(uuid())
-  user              User     @relation(fields: [userId], references: [id])
-  userId            String
-  originalTemplateId String  // ID of the original template
-  name              String
-  description       String?
-  type              String
-  content           Json     // stores customized magnet configuration
-  createdAt         DateTime @default(now())
+  id                 String    @id @default(uuid())
+  userId             String
+  originalTemplateId String
+  name               String
+  description        String?
+  type               String
+  content            Json
+  createdAt          DateTime  @default(now())
+  magnetId           String?
+  publishData        Json?
+  published          Boolean   @default(false)
+  publishedAt        DateTime?
+  templateId         String?
+  updatedAt          DateTime  @default(now())
+  user               User      @relation(fields: [userId], references: [id])
 }
 
 model Lead {
-  id          String   @id @default(uuid())
-  magnet      Magnet   @relation(fields: [magnetId], references: [id])
-  magnetId    String
-  user        User?    @relation(fields: [userId], references: [id])
-  userId      String?
-  data        Json     // stores lead form submission
-  createdAt   DateTime @default(now())
+  id        String   @id @default(uuid())
+  magnetId  String
+  userId    String?
+  data      Json
+  createdAt DateTime @default(now())
+  magnet    Magnet   @relation(fields: [magnetId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
 }
 
 model Subscription {
-  id                    String   @id @default(uuid())
-  user                  User     @relation(fields: [userId], references: [id])
-  userId                String   @unique
-  stripeSubscriptionId   String?  @unique
-  stripeCustomerId      String?  @unique
-  planType              String   // 'free', 'monthly', 'quarterly', 'semi_annual'
-  status                String   // 'trial', 'active', 'canceled', 'past_due'
-  trialEndsAt           DateTime?
-  currentPeriodStart    DateTime?
-  currentPeriodEnd      DateTime?
-  canceledAt            DateTime?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id                   String    @id @default(uuid())
+  userId               String
+  stripeSubscriptionId String?
+  stripeCustomerId     String?
+  planType             String
+  status               String
+  trialEndsAt          DateTime?
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  canceledAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  user                 User      @relation(fields: [userId], references: [id])
 }

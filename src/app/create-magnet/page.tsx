@@ -1170,38 +1170,6 @@ function CreateMagnetContent() {
                     </div>
                   </div>
                 )}
-                
-                {/* Draft Information */}
-                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                  <div className="text-center">
-                    <div className="text-2xl mb-2">💾</div>
-                    <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-1">
-                      Save as Draft
-                    </h4>
-                    <p className="text-xs text-blue-700 dark:text-blue-300">
-                      Your magnet will be saved as a draft in "My Magnets" where you can edit, customize, and publish it when ready.
-                    </p>
-                  </div>
-                </div>
-                
-                {/* Save Button */}
-                <Button
-                  onClick={handleSave}
-                  disabled={loading}
-                  variant="primary"
-                  className="w-full"
-                >
-                  {loading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      💾 Save as Draft
-                    </>
-                  )}
-                </Button>
               </div>
             ) : (
               <div className="text-center py-12 text-gray-500 dark:text-gray-400">

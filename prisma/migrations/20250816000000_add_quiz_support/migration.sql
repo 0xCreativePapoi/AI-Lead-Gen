@@ -38,11 +38,9 @@ CREATE TABLE "QuizOption" (
     CONSTRAINT "QuizOption_pkey" PRIMARY KEY ("id")
 );
 
--- AddForeignKey
-ALTER TABLE "QuizResult" ADD CONSTRAINT "QuizResult_magnetId_fkey" FOREIGN KEY ("magnetId") REFERENCES "Magnet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "QuizQuestion" ADD CONSTRAINT "QuizQuestion_magnetId_fkey" FOREIGN KEY ("magnetId") REFERENCES "Magnet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- Note: Foreign key constraints will be added in a later migration after the Magnet table exists
+-- ALTER TABLE "QuizResult" ADD CONSTRAINT "QuizResult_magnetId_fkey" FOREIGN KEY ("magnetId") REFERENCES "Magnet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- ALTER TABLE "QuizQuestion" ADD CONSTRAINT "QuizQuestion_magnetId_fkey" FOREIGN KEY ("magnetId") REFERENCES "Magnet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "QuizOption" ADD CONSTRAINT "QuizOption_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "QuizQuestion"("id") ON DELETE CASCADE ON UPDATE CASCADE; 
