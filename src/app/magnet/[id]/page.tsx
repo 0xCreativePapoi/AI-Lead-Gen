@@ -446,10 +446,6 @@ export default function UserMagnetCustomizationPage() {
     return samplePrompts[magnetType as keyof typeof samplePrompts] || samplePrompts.calculator;
   };
 
-  const handlePromptClick = (prompt: string) => {
-    setAiPrompt(prompt);
-  };
-
   const handleSubmit = async (data: Record<string, any>, result: any) => {
     console.log("🚀 handleSubmit FUNCTION CALLED!");
     console.log("🔍 handleSubmit called with data:", data);
@@ -908,19 +904,43 @@ export default function UserMagnetCustomizationPage() {
                         </p>
                       </div>
                     </div>
-                    <textarea
-                      placeholder={customizedMagnet?.type === "calculator" 
-                        ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
-                        : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
-                        ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
-                        : customizedMagnet?.type === "checklist"
-                        ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
-                        : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
-                      }
-                      className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
-                      value={aiPrompt}
-                      onChange={(e) => setAiPrompt(e.target.value)}
-                    />
+                    <div className="mb-3">
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Choose a customization prompt:
+                      </label>
+                      <select
+                        value={aiPrompt}
+                        onChange={(e) => setAiPrompt(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+                      >
+                        <option value="">Select a prompt...</option>
+                        {getSamplePrompts().map((prompt: string, index: number) => (
+                          <option key={index} value={prompt}>
+                            {prompt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    {/* Custom Prompt Input */}
+                    <div className="mb-3">
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Or write your own custom prompt:
+                      </label>
+                      <textarea
+                        placeholder={customizedMagnet?.type === "calculator" 
+                          ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
+                          : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
+                          ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
+                          : customizedMagnet?.type === "checklist"
+                          ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
+                          : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
+                        }
+                        className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                        value={aiPrompt}
+                        onChange={(e) => setAiPrompt(e.target.value)}
+                      />
+                    </div>
                     <Button
                       variant="primary"
                       onClick={handleAIGeneration}
@@ -1057,81 +1077,66 @@ export default function UserMagnetCustomizationPage() {
                     </div>
                   )}
 
-                  {/* Sample Prompts Section - Hidden for Document Magnets */}
+                  {/* Customization Buttons Section */}
                   {customizedMagnet?.type !== "document" && (
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                      <span className="text-blue-500">💡</span>
-                      {customizedMagnet?.type === "calculator" ? "CALCULATOR PROMPTS" : 
-                       customizedMagnet?.type === "quiz" ? "QUIZ PROMPTS" :
-                       customizedMagnet?.type === "assessment" ? "ASSESSMENT PROMPTS" :
-                       customizedMagnet?.type === "checklist" ? "CHECKLIST PROMPTS" :
-                       "SAMPLE PROMPTS"}
-                    </h3>
-                    <div className="space-y-2">
-                      {getSamplePrompts().map((prompt: string, index: number) => (
-                        <button
-                          key={index}
-                          onClick={() => handlePromptClick(prompt)}
-                            className="w-full text-left text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2 px-3 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500 hover:border-transparent"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                    
-                    {/* Quiz Builder Button - Only for Quiz Magnets */}
-                    {customizedMagnet?.type === "quiz" && (
-                      <div className="mt-4">
-                        <Button
-                          onClick={() => setShowQuizBuilder(true)}
-                          variant="outline"
-                          className="w-full"
-                        >
-                          🎯 Customize Quiz
-                        </Button>
-                      </div>
-                    )}
-                    
-                    {/* Assessment Builder Button - Only for Assessment Magnets */}
-                    {customizedMagnet?.type === "assessment" && (
-                      <div className="mt-4">
-                        <Button
-                          onClick={() => setShowAssessmentBuilder(true)}
-                          variant="outline"
-                          className="w-full"
-                        >
-                          📊 Customize Assessment
-                        </Button>
-                      </div>
-                    )}
-                    
-                    {/* Multi-Step Form Builder Button - Only for Multi-Step Form Magnets */}
-                    {customizedMagnet?.type === "multistep-form" && (
-                      <div className="mt-4">
-                        <Button
-                          onClick={() => setShowMultiStepFormBuilder(true)}
-                          variant="outline"
-                          className="w-full"
-                        >
-                          📝 Customize Multi-Step Form
-                        </Button>
-                      </div>
-                    )}
+                    <div className="mb-6">
+                      <h3 className="font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        <span className="text-blue-500">⚙️</span>
+                        ADVANCED CUSTOMIZATION
+                      </h3>
+                      
+                      {/* Quiz Builder Button - Only for Quiz Magnets */}
+                      {customizedMagnet?.type === "quiz" && (
+                        <div className="mb-3">
+                          <Button
+                            onClick={() => setShowQuizBuilder(true)}
+                            variant="outline"
+                            className="w-full"
+                          >
+                            🎯 Customize Quiz
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {/* Assessment Builder Button - Only for Assessment Magnets */}
+                      {customizedMagnet?.type === "assessment" && (
+                        <div className="mb-3">
+                          <Button
+                            onClick={() => setShowAssessmentBuilder(true)}
+                            variant="outline"
+                            className="w-full"
+                          >
+                            📊 Customize Assessment
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {/* Multi-Step Form Builder Button - Only for Multi-Step Form Magnets */}
+                      {customizedMagnet?.type === "multistep-form" && (
+                        <div className="mb-3">
+                          <Button
+                            onClick={() => setShowMultiStepFormBuilder(true)}
+                            variant="outline"
+                            className="w-full"
+                          >
+                            📝 Customize Multi-Step Form
+                          </Button>
+                        </div>
+                      )}
 
-                    {/* Calculator Builder Button - Only for Calculator Magnets */}
-                    {customizedMagnet?.type === "calculator" && (
-                      <div className="mt-4">
-                        <Button
-                          onClick={() => setShowCalculatorBuilder(true)}
-                          variant="outline"
-                          className="w-full"
-                        >
-                          🧮 Customize Calculator
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                      {/* Calculator Builder Button - Only for Calculator Magnets */}
+                      {customizedMagnet?.type === "calculator" && (
+                        <div className="mb-3">
+                          <Button
+                            onClick={() => setShowCalculatorBuilder(true)}
+                            variant="outline"
+                            className="w-full"
+                          >
+                            🧮 Customize Calculator
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {/* Color Selection Section */}
