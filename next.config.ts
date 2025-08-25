@@ -15,12 +15,14 @@ const nextConfig: NextConfig = {
     return config;
   },
   serverExternalPackages: ['@prisma/client'],
-  // Fix for Vercel deployment issues
+  // Aggressive fixes for Vercel deployment issues
   experimental: {
     // Disable problematic features that cause Vercel issues
     serverComponentsExternalPackages: ['@prisma/client'],
     // Ensure proper client component handling
     clientRouterFilter: true,
+    // Disable route groups that cause build issues
+    typedRoutes: false,
   },
   // Optimize for Vercel
   output: 'standalone',
@@ -28,6 +30,16 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   // Fix route group issues
   pageExtensions: ['tsx', 'ts', 'jsx', 'js'],
+  // Disable problematic optimizations
+  swcMinify: false,
+  // Force proper build output
+  distDir: '.next',
+  // Ensure proper asset handling
+  assetPrefix: '',
+  // Fix build cache issues
+  generateBuildId: async () => {
+    return 'build-' + Date.now();
+  },
 };
 
 export default nextConfig;
