@@ -59,12 +59,12 @@ export default function Header({ showNavigation = false, showLogoLink = false }:
             <SignedIn>
               {userRole === "admin" ? (
                 <div className="flex gap-4 mr-4">
-                  <Link href="/admin/create-magnet">
+                  <Link href="/admin-create-magnet">
                     <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">
                       Create Magnet
                     </div>
                   </Link>
-                  <Link href="/admin/user-management">
+                  <Link href="/admin-user-management">
                     <div className="text-gray-800 hover:underline hover:text-black dark:text-white font-medium dark:hover:text-gray-400">
                       User Management
                     </div>

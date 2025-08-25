@@ -60,7 +60,7 @@ export default function LandingPage() {
             // Admin goes to create-magnet page
             console.log("👑 Admin user - redirecting to create-magnet page");
             try {
-              await router.push("/admin/create-magnet");
+              await router.push("/admin-create-magnet");
             } catch (redirectError) {
               console.error("❌ Admin redirect failed:", redirectError);
               // If redirect fails, stay on landing page

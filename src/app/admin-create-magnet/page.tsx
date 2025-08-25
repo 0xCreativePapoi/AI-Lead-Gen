@@ -744,7 +744,7 @@ export default function CreateMagnetPage() {
         isVisible: true
       });
       setTimeout(() => {
-        router.push("/admin/magnets");
+        router.push("/admin-magnets");
       }, 2000);
     } catch (error) {
       console.error("Error saving magnet:", error);

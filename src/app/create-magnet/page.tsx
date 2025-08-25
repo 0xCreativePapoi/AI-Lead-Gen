@@ -186,7 +186,7 @@ function CreateMagnetContent() {
         
         // Redirect admin users to admin create-magnet page
         if (res.data.role === "admin") {
-          router.push("/admin/create-magnet");
+          router.push("/admin-create-magnet");
         }
       } catch {
         setRole("user");

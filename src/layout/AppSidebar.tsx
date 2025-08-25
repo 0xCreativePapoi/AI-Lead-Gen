@@ -34,17 +34,17 @@ const getNavItems = (userRole: string | null): NavItem[] => {
       {
         icon: <PlugInIcon />,
         name: "Create Magnet",
-        path: "/admin/create-magnet",
+        path: "/admin-create-magnet",
       },
       {
         icon: <GridIcon />,
         name: "Saved Magnets",
-        path: "/admin/magnets",
+        path: "/admin-magnets",
       },
       {
         icon: <TableIcon />,
         name: "User Management",
-        path: "/admin/user-management",
+        path: "/admin-user-management",
       },
     ];
   } else {

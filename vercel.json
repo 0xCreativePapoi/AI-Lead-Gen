@@ -21,12 +21,44 @@
     {
       "src": "/admin",
       "dest": "/admin-dashboard"
+    },
+    {
+      "src": "/admin/create-magnet",
+      "dest": "/admin-create-magnet"
+    },
+    {
+      "src": "/admin/magnets",
+      "dest": "/admin-magnets"
+    },
+    {
+      "src": "/admin/user-management",
+      "dest": "/admin-user-management"
+    },
+    {
+      "src": "/admin/magnet/(.*)",
+      "dest": "/admin-magnet/$1"
     }
   ],
   "rewrites": [
     {
       "source": "/admin",
       "destination": "/admin-dashboard"
+    },
+    {
+      "source": "/admin/create-magnet",
+      "destination": "/admin-create-magnet"
+    },
+    {
+      "source": "/admin/magnets",
+      "destination": "/admin-magnets"
+    },
+    {
+      "source": "/admin/user-management",
+      "destination": "/admin-user-management"
+    },
+    {
+      "source": "/admin/magnet/:id",
+      "destination": "/admin-magnet/:id"
     }
   ]
 } 

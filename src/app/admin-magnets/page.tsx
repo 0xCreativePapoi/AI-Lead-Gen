@@ -143,7 +143,7 @@ export default function MagnetsPage() {
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
             Saved Magnets
           </h1>
-          <Link href="/admin/create-magnet">
+          <Link href="/admin-create-magnet">
             <Button variant="primary">
               Create New Magnet
             </Button>
@@ -215,7 +215,7 @@ export default function MagnetsPage() {
               }
             </p>
             {templates.length === 0 && (
-              <Link href="/admin/create-magnet">
+              <Link href="/admin-create-magnet">
                 <Button variant="primary">
                   Create Your First Magnet
                 </Button>
@@ -268,7 +268,7 @@ export default function MagnetsPage() {
                 
                 {/* Buttons - Push to bottom */}
                 <div className="flex gap-2 mt-auto">
-                                  <Link href={`/admin/magnet/${template.id}`} className="flex-1">
+                                  <Link href={`/admin-magnet/${template.id}`} className="flex-1">
                   <Button variant="outline" className="w-full">
                     View Magnet
                   </Button>
