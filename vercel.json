@@ -4,41 +4,6 @@
   "framework": "nextjs",
   "installCommand": "npm install",
   "devCommand": "npm run vercel-dev",
-  "functions": {
-    "app/api/**/*.ts": {
-      "runtime": "nodejs18.x"
-    }
-  },
-  "env": {
-    "NODE_ENV": "production"
-  },
-  "build": {
-    "env": {
-      "NODE_ENV": "production"
-    }
-  },
-  "routes": [
-    {
-      "src": "/admin",
-      "dest": "/admin-dashboard"
-    },
-    {
-      "src": "/admin/create-magnet",
-      "dest": "/admin-create-magnet"
-    },
-    {
-      "src": "/admin/magnets",
-      "dest": "/admin-magnets"
-    },
-    {
-      "src": "/admin/user-management",
-      "dest": "/admin-user-management"
-    },
-    {
-      "src": "/admin/magnet/(.*)",
-      "dest": "/admin-magnet/$1"
-    }
-  ],
   "rewrites": [
     {
       "source": "/admin",
