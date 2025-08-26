@@ -506,7 +506,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   const [storedContactInfo, setStoredContactInfo] = useState<any>(null); // Store contact info from gating
   const [emailValidation, setEmailValidation] = useState<{ isValid: boolean; message: string }>({ isValid: true, message: '' });
   const [isSubmittingGating, setIsSubmittingGating] = useState(false);
-  const [isContinuing, setIsContinuing] = useState(false);
+
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
   const [formValues, setFormValues] = useState<Record<string, any>>({});
   const [formErrors, setFormErrors] = useState<Record<string, any>>({});
@@ -515,6 +515,128 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
   useEffect(() => {
     console.log("MagnetRenderer - State changed - isGated:", isGated, "showLeadForm:", showLeadForm, "successMessage:", successMessage);
   }, [isGated, showLeadForm, successMessage]);
+
+  // Auto-save lead for checklist magnets when they reach 100% completion
+  useEffect(() => {
+    if (magnet.type === "checklist" && !successMessage) {
+      const totalQuestions = magnet.fields?.length || 0;
+      const answeredQuestions = Object.keys(values).filter(key => {
+        const value = values[key];
+        if (Array.isArray(value)) return value.length > 0;
+        return value !== undefined && value !== null && value !== '' && value !== 0;
+      }).length;
+      
+      const progress = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+      
+      // If checklist is 100% complete
+              if (progress === 100) {
+          if (magnet.gatingStrategy?.type === "gate-before" && storedContactInfo) {
+            // For gate-before: auto-save lead since we already have contact info
+            console.log("🔍 Checklist 100% complete - auto-saving lead for gate-before");
+            handleAutoSaveChecklistLead();
+          }
+          // For gate-output: do nothing - let the existing gating form handle lead capture
+          // For no-gate: do nothing (user can see results without lead capture)
+        }
+    }
+  }, [values, magnet.fields, magnet.type, successMessage, storedContactInfo, magnet.gatingStrategy]);
+
+  // Function to auto-save checklist lead and reset checklist
+  const handleAutoSaveChecklistLead = async () => {
+    try {
+      console.log("🔍 Auto-saving checklist lead...");
+      
+      // Check if magnet is published
+      const isPublished = magnet.id && 
+                         magnet.id.length > 20 && 
+                         !magnet.id.startsWith('template-') &&
+                         magnet.id.includes('-');
+      
+      if (!isPublished) {
+        console.log("❌ Magnet not published, cannot auto-save lead");
+        return;
+      }
+      
+      // Prepare question-answer pairs
+      const questionAnswers: Array<{
+        question: string;
+        answer: any;
+        questionType: string;
+        options: string[];
+      }> = [];
+      
+      const fields = magnet.fields || [];
+      fields.forEach((field: any) => {
+        const answer = values[field.id];
+        if (answer !== undefined && answer !== null && answer !== '' && answer !== 0) {
+          questionAnswers.push({
+            question: field.label || 'Unknown Field',
+            answer: answer,
+            questionType: field.type || 'unknown',
+            options: field.options || []
+          });
+        }
+      });
+      
+      // Save lead to database
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          magnetId: magnet.id,
+          userId: magnet.userId || null,
+          data: {
+            inputs: storedContactInfo,
+            contactInfo: storedContactInfo,
+            formId: magnet.gatingStrategy?.leadFormId || 'default',
+            formName: 'Checklist Lead Capture',
+            questionAnswers: questionAnswers,
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: storedContactInfo,
+            formType: "checklist_completion",
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+      
+      if (!response.ok) {
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch (parseError) {
+          console.error('Failed to parse error response:', parseError);
+          errorData = { error: 'Failed to parse error response' };
+        }
+        throw new Error(`Failed to save lead: ${response.status} - ${errorData.error || errorData.details || 'Unknown error'}`);
+      }
+      
+      console.log("✅ Checklist lead auto-saved successfully");
+      
+      // Show success message
+      setSuccessMessage("🎉 Thank you! Your checklist responses have been saved. We'll review your progress and send you a detailed analysis within 24 hours.");
+      
+      // Reset checklist values after successful lead save
+      setTimeout(() => {
+        resetChecklistValues();
+      }, 2000); // Wait 2 seconds before resetting
+      
+    } catch (error) {
+      console.error("❌ Error auto-saving checklist lead:", error);
+      showNotification('error', 'Failed to save your responses. Please try again.');
+    }
+  };
+
+  // Function to reset checklist values
+  const resetChecklistValues = () => {
+    console.log("🔍 Resetting checklist values...");
+    setValues({});
+    setResult(null);
+    setSuccessMessage(null);
+    // Note: We don't reset storedContactInfo as user might want to complete multiple checklists
+  };
 
   // Email validation function
   const validateEmail = (email: string): boolean => {
@@ -1339,46 +1461,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
     }
   };
 
-  // Handle continue button for lead generation
-  const handleContinue = () => {
-    // Check if this is a template (not yet customized/published)
-    // Templates typically don't have gating strategy configured yet
-    const isTemplate = !magnet.gatingStrategy?.type || 
-                      magnet.gatingStrategy.type === "no-gate";
-    
-    if (isTemplate) {
-      showNotification('warning', 'Please customize this template and select a gating strategy before using it. Click "Lead Gating" to set up your capture form.');
-      return;
-    }
-    
-    // Check if magnet has been published (has a real database ID, not template ID)
-    // Template IDs are typically short, while published magnets have UUID format
-    const isPublished = magnet.id && 
-                       magnet.id.length > 20 && 
-                       !magnet.id.startsWith('template-') &&
-                       magnet.id.includes('-'); // UUIDs contain hyphens
-    
-    if (!isPublished) {
-      showNotification('warning', 'Please publish your magnet first before using it. Click the "Publish" button to save it to My Magnets.');
-      return;
-    }
-    
-    // For gate-before access, we already have contact info, so just save question-answers
-    if (magnet.gatingStrategy?.type === "gate-before" && storedContactInfo) {
-      handleGateBeforeContinue();
-    } else {
-      // Check if all questions are answered before showing lead capture
-      const allQuestionsAnswered = checkAllQuestionsAnswered();
-      if (!allQuestionsAnswered) {
-        const incompleteQuestions = getIncompleteQuestions();
-        const questionLabels = incompleteQuestions.map((q: any) => q.question || q.label || 'Unknown Question').join(', ');
-        showNotification('warning', `Please ${magnet.type === "document" ? "upload all files" : "answer all questions"} before proceeding.`);
-        return;
-      }
-      // For other cases, show the lead capture modal
-      setShowLeadCapture(true);
-    }
-  };
+
 
   // Show notification
   const showNotification = (type: 'success' | 'error' | 'warning', message: string) => {
@@ -1600,7 +1683,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
 
   // Handle continue for gate-before access (contact info already provided)
   const handleGateBeforeContinue = async (assessmentData?: { answers: { [questionId: string]: string }; calculatedResult: any }) => {
-    setIsContinuing(true);
+    
     try {
       // Prepare question-answer pairs
       const questionAnswers: Array<{
@@ -1786,12 +1869,19 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       if (response.ok) {
         // For non-calculator magnets, show success message
         if (magnet.type !== "calculator") {
-          setSuccessMessage(magnet.type === "assessment"
-            ? "🎉 Perfect! Your assessment results and contact information have been saved. We'll be in touch soon!"
-            : magnet.type === "document" 
-            ? "🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-            : "🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours."
-          );
+          if (magnet.type === "checklist") {
+            setSuccessMessage("🎉 Thank you! Your checklist responses have been saved. We'll review your progress and send you a detailed analysis within 24 hours.");
+            // Reset checklist values after successful lead save
+            setTimeout(() => {
+              resetChecklistValues();
+            }, 2000);
+          } else if (magnet.type === "assessment") {
+            setSuccessMessage("🎉 Perfect! Your assessment results and contact information have been saved. We'll be in touch soon!");
+          } else if (magnet.type === "document") {
+            setSuccessMessage("🎉 Perfect! Your document has been uploaded. We will see your document and will contact you again soon.");
+          } else {
+            setSuccessMessage("🎉 Brilliant! Your insights are being processed by our AI. We'll deliver personalized recommendations straight to your inbox within 24 hours.");
+          }
         }
         
         // Reset values and result
@@ -1819,7 +1909,7 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
       console.error("Error saving question-answers:", error);
       showNotification('error', "We couldn't save your responses. Please try again or refresh the page.");
     } finally {
-      setIsContinuing(false);
+
     }
   };
 
@@ -1943,10 +2033,17 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           
           // For non-calculator magnets, show success notification
           if (magnet.type !== "calculator") {
-            setSuccessMessage(magnet.type === "document" 
-            ? "🎯 Perfect! Your document has been uploaded. We will see your document and will contact you again soon."
-            : "🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours."
-            );
+            if (magnet.type === "checklist") {
+              setSuccessMessage("🎉 Thank you! Your checklist responses have been saved. We'll review your progress and send you a detailed analysis within 24 hours.");
+              // Reset checklist values after successful lead save for gate-output
+              setTimeout(() => {
+                resetChecklistValues();
+              }, 2000);
+            } else if (magnet.type === "document") {
+              setSuccessMessage("🎯 Perfect! Your document has been uploaded. We will see your document and will contact you again soon.");
+            } else {
+              setSuccessMessage("🎯 Perfect! Your information has been captured. Our team will analyze your inputs and reach out with personalized insights within 24 hours.");
+            }
           }
         }
       } else {
@@ -2961,17 +3058,9 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                 </div>
               )}
 
-                            {/* Call to Action - Show when there's a result (including 0) and no success message, but not for gate-output magnets, calculators, or assessments */}
-              {result !== null && !successMessage && magnet.gatingStrategy?.type !== "gate-output" && magnet.type === "checklist" && (
+                            {/* Call to Action - Show when there's a result (including 0) and no success message, but not for calculators or assessments */}
+              {result !== null && !successMessage && magnet.type === "checklist" && (
                 <div className="text-center">
-                  {/* Progress Saved - Show continue button for lead generation */}
-                  <h4 className="text-lg font-semibold mb-2 text-white">
-                    Progress Saved!
-                  </h4>
-                  <p className="text-sm opacity-90 mb-4 text-white">
-                    We'll review your progress and send you a detailed analysis.
-                  </p>
-                  
                   {/* Progress indicator */}
                   {(() => {
                     const fieldsToCount = magnet.fields;
@@ -3005,28 +3094,28 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
                               ⚠️ Complete all questions to proceed
                           </p>
                         )}
+                        {progress === 100 && (
+                          <>
+                            {magnet.gatingStrategy?.type === "gate-before" && storedContactInfo && (
+                              <p className="text-xs text-green-300 mt-2 opacity-90">
+                                ✅ All questions completed! Your responses will be saved automatically.
+                              </p>
+                            )}
+                            {magnet.gatingStrategy?.type === "gate-output" && (
+                              <p className="text-xs text-blue-300 mt-2 opacity-90">
+                                ✅ All questions completed! Use the form on the right to see your results.
+                              </p>
+                            )}
+                            {(!magnet.gatingStrategy?.type || magnet.gatingStrategy.type === "no-gate") && (
+                              <p className="text-xs text-green-300 mt-2 opacity-90">
+                                ✅ All questions completed! You can view your results below.
+                              </p>
+                            )}
+                          </>
+                        )}
                       </div>
                     );
                   })()}
-                  
-                  <button 
-                    onClick={handleContinue}
-                    disabled={isContinuing}
-                    className={`font-medium py-3 px-6 rounded-lg transition-all ${
-                      isContinuing 
-                        ? 'bg-gray-400 cursor-not-allowed' 
-                        : 'bg-black hover:bg-gray-800'
-                    } text-white`}
-                  >
-                    {isContinuing ? (
-                      <>
-                        <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Processing...
-                      </>
-                    ) : (
-                      'Continue'
-                    )}
-                  </button>
                 </div>
               )}
             </div>
