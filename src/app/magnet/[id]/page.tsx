@@ -886,21 +886,17 @@ export default function UserMagnetCustomizationPage() {
                     Build
                   </h2>
                   
-                  {/* AI Generator Card - Hidden for Document Magnets */}
+                  {/* AI Magnet Customizer - Hidden for Document Magnets */}
                   {customizedMagnet?.type !== "document" && (
                   <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
                     <div className="flex items-center gap-3 mb-3">
                       <span className="text-2xl">✨</span>
                       <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
-                          {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
-                           customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
-                           customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
-                           customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
-                           "AI Magnet Generator"}
+                        <h3 className="font-semibold text-gray-900 dark:text-white" style={{ fontFamily: 'Geist Sans, sans-serif' }}>
+                          AI Magnet Customizer
                         </h3>
                         <p className="text-sm text-gray-600 dark:text-gray-300">
-                          Describe your changes in plain language
+                          Describe what you want to change or improve
                         </p>
                       </div>
                     </div>
@@ -912,9 +908,18 @@ export default function UserMagnetCustomizationPage() {
                         value={aiPrompt}
                         onChange={(e) => setAiPrompt(e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+                        style={{ fontFamily: 'Geist Sans, sans-serif' }}
                       >
                         <option value="">Select a prompt...</option>
-                        {getSamplePrompts().map((prompt: string, index: number) => (
+                        {[
+                          "Change the color scheme to a professional blue theme",
+                          "Make all text fields larger and more prominent",
+                          "Add more options to the dropdown menus",
+                          "Make the form more mobile-friendly with better spacing",
+                          "Add helpful tooltips and field descriptions",
+                          "Change the font to Geist Sans for a modern look",
+                          "Optimize the layout for better user flow"
+                        ].map((prompt: string, index: number) => (
                           <option key={index} value={prompt}>
                             {prompt}
                           </option>
@@ -928,17 +933,11 @@ export default function UserMagnetCustomizationPage() {
                         Or write your own custom prompt:
                       </label>
                       <textarea
-                        placeholder={customizedMagnet?.type === "calculator" 
-                          ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
-                          : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
-                          ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
-                          : customizedMagnet?.type === "checklist"
-                          ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
-                          : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
-                        }
-                        className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                        placeholder="e.g., Change the color scheme to blue and green, make the fields larger, add more options to the dropdown, improve the calculation logic..."
+                        className="w-full h-20 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
                         value={aiPrompt}
                         onChange={(e) => setAiPrompt(e.target.value)}
+                        style={{ fontFamily: 'Geist Sans, sans-serif' }}
                       />
                     </div>
                     <Button
@@ -950,12 +949,12 @@ export default function UserMagnetCustomizationPage() {
                       {aiGenerating ? (
                         <>
                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Generating...
+                          Customizing...
                         </>
                       ) : (
                         <>
                           ✨
-                          Generate with AI
+                          Apply Customizations
                         </>
                       )}
                     </Button>
