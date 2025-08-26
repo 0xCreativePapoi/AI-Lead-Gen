@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import axios from "axios";
 import MagnetRenderer from "@/components/magnet/MagnetRenderer";
@@ -147,6 +147,7 @@ interface UserMagnet {
 export default function UserMagnetCustomizationPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { isLoaded, isSignedIn } = useUser();
   const [originalMagnet, setOriginalMagnet] = useState<MagnetConfig | null>(null);
   const [customizedMagnet, setCustomizedMagnet] = useState<MagnetConfig | null>(null);
@@ -396,6 +397,15 @@ export default function UserMagnetCustomizationPage() {
       fetchOriginalMagnet();
     }
   }, [params.id, isLoaded, isSignedIn, router]);
+
+  // Auto-open Lead Gating tab when coming from Edit Lead Form
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'lead-gating') {
+      setShowCustomization(false);
+      setShowGatingSettings(true);
+    }
+  }, [searchParams]);
 
 
 

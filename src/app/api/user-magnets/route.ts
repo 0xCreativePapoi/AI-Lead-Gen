@@ -3,6 +3,160 @@ import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
 export const runtime = "nodejs";
 
+export async function GET(request: Request) {
+  try {
+    console.log("🔍 User-magnets GET API called");
+    
+    // Check environment variables first
+    console.log("🔍 Environment check:");
+    console.log("- DATABASE_URL:", process.env.DATABASE_URL ? "Set" : "NOT SET");
+    console.log("- NODE_ENV:", process.env.NODE_ENV);
+    console.log("- CLERK_SECRET_KEY:", process.env.CLERK_SECRET_KEY ? "Set" : "NOT SET");
+    
+    if (!process.env.DATABASE_URL) {
+      console.error("❌ DATABASE_URL environment variable is not set");
+      return NextResponse.json({ 
+        error: "Database configuration missing",
+        details: "DATABASE_URL environment variable is not set",
+        suggestion: "Please check your environment configuration"
+      }, { status: 500 });
+    }
+    
+    // Test database connection first
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      console.log("✅ Database connection successful");
+    } catch (dbError) {
+      console.error("❌ Database connection failed:", dbError);
+      return NextResponse.json({ 
+        error: "Database connection failed. Please check your database configuration.",
+        details: dbError instanceof Error ? dbError.message : String(dbError)
+      }, { status: 500 });
+    }
+    
+    const { userId } = await auth();
+    
+    if (!userId) {
+      console.log("❌ No user ID from auth");
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    
+    console.log("🔍 User ID from auth:", userId);
+    
+    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
+    
+    if (!user) {
+      console.log("❌ User not found in database");
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    
+    console.log("✅ User found:", { id: user.id, email: user.email });
+    
+    const { searchParams } = new URL(request.url);
+    const templateId = searchParams.get("templateId");
+    
+    if (templateId) {
+      // Get specific user magnet for a template
+      const userMagnet = await prisma.userMagnet.findFirst({
+        where: {
+          userId: user.id,
+          originalTemplateId: templateId
+        }
+      });
+      
+      // Also find the corresponding Magnet record
+      let magnetId = null;
+      if (userMagnet) {
+        // Find the template to get its UUID
+        const template = await prisma.template.findFirst({
+          where: { 
+            OR: [
+              { id: templateId },
+              { name: templateId }
+            ]
+          }
+        });
+        
+        if (template) {
+          // Find the Magnet record
+          const magnet = await prisma.magnet.findFirst({
+            where: { 
+              userId: user.id, 
+              templateId: template.id 
+            }
+          });
+          
+          if (magnet) {
+            magnetId = magnet.id;
+          }
+        }
+      }
+      
+      return NextResponse.json({ userMagnet, magnetId });
+    } else {
+            // Get all user magnets with their corresponding Magnet records for publish info
+      const userMagnets = await prisma.userMagnet.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" }
+      });
+      
+      console.log("Found user magnets:", userMagnets);
+      
+      // If no user magnets found, return empty array
+      if (userMagnets.length === 0) {
+        console.log("No user magnets found, returning empty array");
+        return NextResponse.json({ userMagnets: [] });
+      }
+      
+      // For each user magnet, find the corresponding Magnet record to get publish info
+      const userMagnetsWithPublishInfo = await Promise.all(
+        userMagnets.map(async (userMagnet) => {
+          // Find the template to get its UUID
+          const template = await prisma.template.findFirst({
+            where: { 
+              OR: [
+                { id: userMagnet.originalTemplateId },
+                { name: userMagnet.originalTemplateId }
+              ]
+            }
+          });
+          
+          let magnetInfo = null;
+          if (template) {
+            // Find the Magnet record
+            const magnet = await prisma.magnet.findFirst({
+              where: { 
+                userId: user.id, 
+                templateId: template.id 
+              }
+            });
+            
+            if (magnet) {
+              magnetInfo = {
+                id: magnet.id,
+                published: magnet.published,
+                publishedAt: magnet.publishedAt,
+                publishData: magnet.publishData
+              };
+            }
+          }
+          
+          return {
+            ...userMagnet,
+            magnetInfo
+          };
+        })
+      );
+      
+      console.log("Returning user magnets with publish info:", userMagnetsWithPublishInfo);
+      return NextResponse.json({ userMagnets: userMagnetsWithPublishInfo });
+    }
+  } catch (err) {
+    console.error("API error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     console.log("🔍 User-magnets POST API called");
@@ -171,113 +325,4 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
-  try {
-    const { userId } = await auth();
-    
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-    
-    const { searchParams } = new URL(request.url);
-    const templateId = searchParams.get("templateId");
-    
-    if (templateId) {
-      // Get specific user magnet for a template
-      const userMagnet = await prisma.userMagnet.findFirst({
-        where: {
-          userId: user.id,
-          originalTemplateId: templateId
-        }
-      });
-      
-      // Also find the corresponding Magnet record
-      let magnetId = null;
-      if (userMagnet) {
-        // Find the template to get its UUID
-        const template = await prisma.template.findFirst({
-          where: { 
-            OR: [
-              { id: templateId },
-              { name: templateId }
-            ]
-          }
-        });
-        
-        if (template) {
-          // Find the Magnet record
-          const magnet = await prisma.magnet.findFirst({
-            where: { 
-              userId: user.id, 
-              templateId: template.id 
-            }
-          });
-          
-          if (magnet) {
-            magnetId = magnet.id;
-          }
-        }
-      }
-      
-      return NextResponse.json({ userMagnet, magnetId });
-    } else {
-      // Get all user magnets with their corresponding Magnet records for publish info
-      const userMagnets = await prisma.userMagnet.findMany({
-        where: { userId: user.id },
-        orderBy: { createdAt: "desc" }
-      });
-      
-      // For each user magnet, find the corresponding Magnet record to get publish info
-      const userMagnetsWithPublishInfo = await Promise.all(
-        userMagnets.map(async (userMagnet) => {
-          // Find the template to get its UUID
-          const template = await prisma.template.findFirst({
-            where: { 
-              OR: [
-                { id: userMagnet.originalTemplateId },
-                { name: userMagnet.originalTemplateId }
-              ]
-            }
-          });
-          
-          let magnetInfo = null;
-          if (template) {
-            // Find the Magnet record
-            const magnet = await prisma.magnet.findFirst({
-              where: { 
-                userId: user.id, 
-                templateId: template.id 
-              }
-            });
-            
-            if (magnet) {
-              magnetInfo = {
-                id: magnet.id,
-                published: magnet.published,
-                publishedAt: magnet.publishedAt,
-                publishData: magnet.publishData
-              };
-            }
-          }
-          
-          return {
-            ...userMagnet,
-            magnetInfo
-          };
-        })
-      );
-      
-      console.log("Returning user magnets with publish info:", userMagnetsWithPublishInfo);
-      return NextResponse.json({ userMagnets: userMagnetsWithPublishInfo });
-    }
-  } catch (err) {
-    console.error("API error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-} 
+ 

@@ -14,10 +14,10 @@ import {
   GridIcon,
   BoxCubeIcon,
   FileIcon,
-  PlusIcon,
   CheckLineIcon,
   DocsIcon,
   ListIcon,
+  PencilIcon,
 } from "../icons/index";
 
 type NavItem = {
@@ -107,6 +107,11 @@ const getNavItems = (userRole: string | null): NavItem[] => {
         icon: <FileIcon />,
         name: "My Magnets",
         path: "/my-magnets",
+      },
+      {
+        icon: <PencilIcon />,
+        name: "Edit Lead Form",
+        path: "/edit-lead-forms",
       },
       {
         icon: (
