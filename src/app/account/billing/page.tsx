@@ -33,6 +33,37 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(true);
   const [usageLoading, setUsageLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+
+  // Check for subscription creation success
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const subscriptionCreated = urlParams.get('subscription_created');
+    
+    if (subscriptionCreated === 'true') {
+      setShowSuccessMessage(true);
+      // Remove the query parameter
+      window.history.replaceState({}, document.title, window.location.pathname);
+      
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => setShowSuccessMessage(false), 5000);
+      
+      // Refresh subscription data
+      fetchSubscription();
+    }
+  }, []);
+
+  // Poll for subscription updates every 10 seconds
+  useEffect(() => {
+    if (!subscription && isSignedIn) {
+      const interval = setInterval(() => {
+        console.log("🔍 Polling for subscription updates...");
+        fetchSubscription();
+      }, 10000); // Check every 10 seconds
+
+      return () => clearInterval(interval);
+    }
+  }, [subscription, isSignedIn]);
 
   useEffect(() => {
     if (isSignedIn) {
@@ -250,12 +281,97 @@ export default function BillingPage() {
               >
                 Webhook Status
               </button>
+              <button
+                onClick={async () => {
+                  try {
+                    console.log("🔍 Manually checking subscription status...");
+                    await fetchSubscription();
+                    await fetchUsage();
+                    alert("Subscription status refreshed! Check the page for updates.");
+                  } catch (error) {
+                    console.error("Manual refresh error:", error);
+                    alert("Refresh failed: " + error);
+                  }
+                }}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm"
+              >
+                Check Status
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    console.log("🔍 Creating direct subscription...");
+                    const response = await fetch("/api/stripe/create-subscription", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ planType: "MONTHLY" })
+                    });
+                    const data = await response.json();
+                    console.log("🔍 Direct subscription result:", data);
+                    if (data.subscription) {
+                      alert("Direct subscription created! Refreshing page...");
+                      window.location.reload();
+                    } else {
+                      alert("Direct subscription failed: " + (data.error || "Unknown error"));
+                    }
+                  } catch (error) {
+                    console.error("Direct subscription error:", error);
+                    alert("Direct subscription failed: " + error);
+                  }
+                }}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm"
+              >
+                Direct Subscribe
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    console.log("🔍 Debugging subscription data...");
+                    const [subResponse, usageResponse] = await Promise.all([
+                      fetch("/api/subscriptions/current"),
+                      fetch("/api/usage")
+                    ]);
+                    
+                    const subData = await subResponse.json();
+                    const usageData = await usageResponse.json();
+                    
+                    console.log("🔍 Raw subscription data:", subData);
+                    console.log("🔍 Raw usage data:", usageData);
+                    
+                    alert("Check console for raw subscription and usage data!");
+                  } catch (error) {
+                    console.error("Debug error:", error);
+                    alert("Debug failed: " + error);
+                  }
+                }}
+                className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm"
+              >
+                Debug Data
+              </button>
             </div> */}
           </div>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-6 py-12">
+        {/* Success Message */}
+        {/* {showSuccessMessage && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3">
+                <p className="text-sm font-medium text-green-800">
+                  🎉 Subscription activated successfully! You now have access to 20 magnets and 100 leads.
+                </p>
+              </div>
+            </div>
+          </div>
+        )} */}
+
         {/* Current Plan */}
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8 mb-8">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">

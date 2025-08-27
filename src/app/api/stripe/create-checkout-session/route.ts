@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { stripe } from "@/lib/stripe";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { getPlanName } from "@/lib/subscription";
 
 export async function POST(request: Request) {
@@ -102,6 +102,25 @@ export async function POST(request: Request) {
       success_url: session.success_url,
       cancel_url: session.cancel_url
     });
+
+    // Create a pending subscription record as backup
+    try {
+      console.log("🔍 Creating pending subscription as backup...");
+      const pendingSubscription = await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          stripeCustomerId: customerId,
+          planType: planType,
+          status: "pending",
+          stripeSubscriptionId: null, // Will be updated when webhook is received
+        }
+      });
+      console.log("✅ Pending subscription created:", pendingSubscription.id);
+    } catch (error) {
+      console.error("❌ Error creating pending subscription:", error);
+      // Don't fail the checkout if this backup creation fails
+    }
+
     return NextResponse.json({ sessionId: session.id });
   } catch (error) {
     console.error("Error creating checkout session:", error);

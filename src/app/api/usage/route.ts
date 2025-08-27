@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { getPlanMagnetLimit, getPlanLeadLimit } from "@/lib/subscription";
 
 export async function GET(request: Request) {
@@ -77,6 +77,18 @@ export async function GET(request: Request) {
     
     const magnetLimit = getPlanMagnetLimit(planType);
     const leadLimit = getPlanLeadLimit(planType);
+    
+    console.log("🔍 Usage API - Plan limits calculated:", {
+      planType,
+      magnetLimit,
+      leadLimit,
+      isSubscriptionActive
+    });
+    
+    console.log("🔍 Usage API - PLANS object:", {
+      FREE: { magnets: 1, leadsPerMonth: 20 },
+      MONTHLY: { magnets: 20, leadsPerMonth: 100 }
+    });
 
     // Calculate remaining
     const remainingMagnets = Math.max(0, magnetLimit - magnetCount);
