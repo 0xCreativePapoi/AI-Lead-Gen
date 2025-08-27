@@ -44,8 +44,37 @@ export async function GET(request: Request) {
       }
     });
 
-    // Get plan limits
-    const planType = (user.subscription?.[0]?.planType as 'FREE' | 'MONTHLY') || 'FREE';
+    // Get plan limits - properly handle subscription array
+    let planType: 'FREE' | 'MONTHLY' = 'FREE';
+    let isSubscriptionActive = false;
+    
+    console.log("🔍 Usage API - User:", { id: user.id, email: user.email });
+    console.log("🔍 Usage API - Raw subscription data:", user.subscription);
+    
+    if (user.subscription && Array.isArray(user.subscription)) {
+      console.log("🔍 Usage API - Subscription is an array with", user.subscription.length, "items");
+      // Find active subscription
+      const activeSubscription = user.subscription.find(sub => sub.status === 'active');
+      console.log("🔍 Usage API - Active subscription found:", activeSubscription);
+      if (activeSubscription) {
+        planType = (activeSubscription.planType as 'FREE' | 'MONTHLY') || 'FREE';
+        isSubscriptionActive = true;
+      }
+    } else if (user.subscription && !Array.isArray(user.subscription)) {
+      console.log("🔍 Usage API - Subscription is a single object");
+      // Single subscription object
+      const singleSub = user.subscription as any;
+      console.log("🔍 Usage API - Single subscription:", singleSub);
+      if (singleSub.status === 'active') {
+        planType = (singleSub.planType as 'FREE' | 'MONTHLY') || 'FREE';
+        isSubscriptionActive = true;
+      }
+    } else {
+      console.log("🔍 Usage API - No subscription data found");
+    }
+    
+    console.log("🔍 Usage API - Final plan type:", planType, "Active:", isSubscriptionActive);
+    
     const magnetLimit = getPlanMagnetLimit(planType);
     const leadLimit = getPlanLeadLimit(planType);
 

@@ -94,7 +94,14 @@ export async function POST(request: Request) {
       }
     });
     
-    console.log("Checkout session created:", session.id);
+    console.log("✅ Checkout session created:", session.id);
+    console.log("🔍 Session details:", {
+      id: session.id,
+      customer: session.customer,
+      metadata: session.metadata,
+      success_url: session.success_url,
+      cancel_url: session.cancel_url
+    });
     return NextResponse.json({ sessionId: session.id });
   } catch (error) {
     console.error("Error creating checkout session:", error);

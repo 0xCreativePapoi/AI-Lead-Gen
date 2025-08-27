@@ -50,6 +50,17 @@ export default function BillingPage() {
       if (response.ok) {
         const data = await response.json();
         console.log("Subscription data received:", data);
+        
+        if (data.subscription) {
+          console.log("✅ Subscription found:", {
+            planType: data.subscription.planType,
+            status: data.subscription.status,
+            isActive: data.subscription.isActive
+          });
+        } else {
+          console.log("❌ No subscription found in response");
+        }
+        
         setSubscription(data.subscription);
       } else {
         console.error("Failed to fetch subscription:", response.status, response.statusText);
@@ -64,10 +75,28 @@ export default function BillingPage() {
   const fetchUsage = async () => {
     try {
       setUsageLoading(true);
+      console.log("🔍 Fetching usage data...");
       const response = await fetch("/api/usage");
+      console.log("Usage response status:", response.status);
+      
       if (response.ok) {
         const data = await response.json();
+        console.log("Usage data received:", data);
+        
+        if (data.usage) {
+          console.log("✅ Usage found:", {
+            magnetCount: data.usage.magnetCount,
+            leadCount: data.usage.leadCount,
+            magnetLimit: data.usage.magnetLimit,
+            leadLimit: data.usage.leadLimit
+          });
+        } else {
+          console.log("❌ No usage data found in response");
+        }
+        
         setUsage(data.usage);
+      } else {
+        console.error("Failed to fetch usage:", response.status, response.statusText);
       }
     } catch (error) {
       console.error("Error fetching usage:", error);
@@ -117,12 +146,112 @@ export default function BillingPage() {
       {/* Header */}
       <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Billing & Subscription
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            Manage your subscription and billing information
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                Billing & Subscription
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage your subscription and billing information
+              </p>
+            </div>
+            {/* <div className="flex gap-2">
+              <button
+                onClick={async () => {
+                  try {
+                    const response = await fetch("/api/debug/stripe-subscription");
+                    const data = await response.json();
+                    console.log("🔍 Debug subscription data:", data);
+                    alert("Check console for debug info");
+                  } catch (error) {
+                    console.error("Debug error:", error);
+                  }
+                }}
+                className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg text-sm"
+              >
+                Debug Subscription
+              </button>
+              {subscription?.planType === 'MONTHLY' && (
+                <button
+                  onClick={async () => {
+                    try {
+                      const response = await fetch("/api/debug/all-subscriptions");
+                      const data = await response.json();
+                      console.log("🔍 All users subscription data:", data);
+                      alert("Check console for all users data");
+                    } catch (error) {
+                      console.error("Debug all users error:", error);
+                    }
+                  }}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm"
+                >
+                  Debug All Users
+                </button>
+              )}
+              <button
+                onClick={async () => {
+                  try {
+                    const response = await fetch("/api/debug/test-subscription", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ planType: "MONTHLY" })
+                    });
+                    const data = await response.json();
+                    console.log("🔍 Test subscription result:", data);
+                    if (data.subscription) {
+                      alert("Test subscription created! Check console for details.");
+                      // Refresh the page to show the new subscription
+                      window.location.reload();
+                    } else {
+                      alert("Test failed: " + (data.error || "Unknown error"));
+                    }
+                  } catch (error) {
+                    console.error("Test subscription error:", error);
+                    alert("Test failed: " + error);
+                  }
+                }}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm"
+              >
+                Test Subscription
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    const response = await fetch("/api/debug/webhook-test", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ test: "webhook" })
+                    });
+                    const data = await response.json();
+                    console.log("🔍 Webhook test result:", data);
+                    alert("Webhook test completed! Check console for details.");
+                  } catch (error) {
+                    console.error("Webhook test error:", error);
+                    alert("Webhook test failed: " + error);
+                  }
+                }}
+                className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm"
+              >
+                Test Webhook
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    const response = await fetch("/api/debug/webhook-status");
+                    const data = await response.json();
+                    console.log("🔍 Webhook status:", data);
+                    alert("Check console for webhook configuration instructions!");
+                  } catch (error) {
+                    console.error("Webhook status error:", error);
+                    alert("Webhook status check failed: " + error);
+                  }
+                }}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
+              >
+                Webhook Status
+              </button>
+            </div> */}
+          </div>
         </div>
       </div>
 

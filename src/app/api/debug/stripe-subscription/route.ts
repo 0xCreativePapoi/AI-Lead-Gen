@@ -16,7 +16,7 @@ export async function GET() {
 
     // Get user from database
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { clerkId: userId },
       include: { subscription: true }
     });
 
@@ -35,7 +35,7 @@ export async function GET() {
     const subscriptions = await stripe.subscriptions.list({
       customer: user.stripeCustomerId,
       status: 'active',
-      expand: ['data.items.data.price.product']
+      expand: ['data.items.data.price']
     });
 
     const activeSubscription = subscriptions.data[0];

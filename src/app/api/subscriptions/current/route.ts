@@ -21,8 +21,31 @@ export async function GET() {
     }
     
     const subscriptions = (user as any).subscription;
-    const subscription = Array.isArray(subscriptions) ? subscriptions[0] : subscriptions;
+    console.log("🔍 Raw subscription data:", subscriptions);
+    console.log("🔍 User ID:", user.id, "Clerk ID:", user.clerkId, "Email:", user.email);
+    
+    // Handle both array and single subscription cases
+    let subscription = null;
+    if (Array.isArray(subscriptions)) {
+      console.log("🔍 Subscription is an array with", subscriptions.length, "items");
+      subscription = subscriptions.find(sub => sub.status === 'active') || subscriptions[0];
+      console.log("🔍 All subscriptions:", subscriptions.map(sub => ({
+        id: sub.id,
+        planType: sub.planType,
+        status: sub.status,
+        stripeSubscriptionId: sub.stripeSubscriptionId
+      })));
+    } else if (subscriptions) {
+      console.log("🔍 Subscription is a single object");
+      subscription = subscriptions;
+    } else {
+      console.log("🔍 No subscription data found");
+    }
+    
+    console.log("🔍 Processed subscription:", subscription);
+    
     const isActive = isSubscriptionActive(subscription);
+    console.log("🔍 Is subscription active:", isActive);
     
     return NextResponse.json({
       subscription: subscription ? {

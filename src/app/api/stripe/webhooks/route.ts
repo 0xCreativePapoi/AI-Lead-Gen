@@ -1,18 +1,25 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { stripe } from "@/lib/stripe";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
+  console.log("🔄 Webhook received");
+  
   const body = await request.text();
   const headersList = await headers();
   const signature = headersList.get("stripe-signature");
 
+  console.log("🔍 Webhook signature:", signature ? "Present" : "Missing");
+  console.log("🔍 Stripe configured:", stripe ? "Yes" : "No");
+
   if (!signature) {
+    console.error("❌ No webhook signature");
     return NextResponse.json({ error: "No signature" }, { status: 400 });
   }
 
   if (!stripe) {
+    console.error("❌ Stripe not configured");
     return NextResponse.json({ error: "Stripe not configured" }, { status: 500 });
   }
 
@@ -30,20 +37,29 @@ export async function POST(request: Request) {
   }
 
   try {
+    console.log("🔍 Processing webhook event:", event.type);
+    console.log("🔍 Event data:", JSON.stringify(event.data.object, null, 2));
+    
     switch (event.type) {
       case "customer.subscription.created":
+        console.log("🔄 Handling subscription created");
         await handleSubscriptionCreated(event.data.object);
         break;
       case "customer.subscription.updated":
+        console.log("🔄 Handling subscription updated");
         await handleSubscriptionUpdated(event.data.object);
         break;
       case "customer.subscription.deleted":
+        console.log("🔄 Handling subscription deleted");
         await handleSubscriptionDeleted(event.data.object);
         break;
       case "checkout.session.completed":
+        console.log("🔄 Handling checkout completed");
+        console.log("🔍 Checkout session data:", JSON.stringify(event.data.object, null, 2));
         await handleCheckoutCompleted(event.data.object);
         break;
       default:
+        console.log("⚠️ Unhandled event type:", event.type);
         // Unhandled event type
     }
 
@@ -69,17 +85,9 @@ export async function handleSubscriptionCreated(subscription: any) {
   const planType = getPlanTypeFromSubscription(subscription);
 
   try {
-    await (prisma as any).subscription.upsert({
-      where: { userId: user.id },
-      update: {
-        stripeSubscriptionId: subscription.id,
-        stripeCustomerId: customerId,
-        planType: planType,
-        status: subscription.status,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-      },
-      create: {
+    // Create new subscription record (don't upsert since we support multiple subscriptions)
+    await (prisma as any).subscription.create({
+      data: {
         userId: user.id,
         stripeSubscriptionId: subscription.id,
         stripeCustomerId: customerId,
@@ -89,8 +97,9 @@ export async function handleSubscriptionCreated(subscription: any) {
         currentPeriodEnd: new Date(subscription.current_period_end * 1000),
       }
     });
+    console.log("✅ New subscription record created for user:", user.id, "plan:", planType);
   } catch (error) {
-    console.error("Error creating/updating subscription:", error);
+    console.error("Error creating subscription:", error);
   }
 }
 
@@ -105,9 +114,12 @@ async function handleSubscriptionUpdated(subscription: any) {
     return;
   }
 
-  // Update subscription
-  await (prisma as any).subscription.update({
-    where: { userId: user.id },
+  // Find and update the specific subscription by stripeSubscriptionId
+  await (prisma as any).subscription.updateMany({
+    where: { 
+      userId: user.id,
+      stripeSubscriptionId: subscription.id
+    },
     data: {
       status: subscription.status,
       currentPeriodStart: new Date(subscription.current_period_start * 1000),
@@ -115,6 +127,7 @@ async function handleSubscriptionUpdated(subscription: any) {
       canceledAt: subscription.canceled_at ? new Date(subscription.canceled_at * 1000) : null,
     }
   });
+  console.log("✅ Subscription updated for user:", user.id, "status:", subscription.status);
 }
 
 async function handleSubscriptionDeleted(subscription: any) {
@@ -128,54 +141,85 @@ async function handleSubscriptionDeleted(subscription: any) {
     return;
   }
 
-  // Update subscription status
-  await (prisma as any).subscription.update({
-    where: { userId: user.id },
+  // Find and update the specific subscription by stripeSubscriptionId
+  await (prisma as any).subscription.updateMany({
+    where: { 
+      userId: user.id,
+      stripeSubscriptionId: subscription.id
+    },
     data: {
       status: "canceled",
       canceledAt: new Date(),
     }
   });
+  console.log("✅ Subscription canceled for user:", user.id);
 }
 
 export async function handleCheckoutCompleted(session: any) {
   console.log("🔄 Handling checkout completed:", session.id);
+  console.log("🔍 Full session object:", JSON.stringify(session, null, 2));
   
   const customerId = session.customer as string;
-  const user = await prisma.user.findFirst({
+  console.log("🔍 Customer ID:", customerId);
+  
+  // First try to find user by stripeCustomerId
+  let user = await prisma.user.findFirst({
     where: { stripeCustomerId: customerId } as any
   });
 
   if (!user) {
-    console.error("User not found for customer:", customerId);
-    return;
+    console.log("🔍 User not found by stripeCustomerId, trying to find by session metadata...");
+    
+    // If not found by stripeCustomerId, try to find by session metadata
+    if (session.metadata?.userId) {
+      user = await prisma.user.findUnique({
+        where: { id: session.metadata.userId }
+      });
+      
+      if (user) {
+        console.log("✅ Found user by metadata userId:", user.id);
+        // Update user with stripeCustomerId
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { stripeCustomerId: customerId }
+        });
+        console.log("✅ Updated user with stripeCustomerId:", customerId);
+      }
+    }
+    
+    if (!user) {
+      console.error("❌ User not found for customer:", customerId);
+      console.log("🔍 Available users with stripeCustomerId:", await prisma.user.findMany({
+        select: { id: true, email: true, stripeCustomerId: true }
+      }));
+      return;
+    }
   }
 
-  console.log("Found user:", user.id, "for customer:", customerId);
-  console.log("Session metadata:", session.metadata);
+  console.log("✅ Found user:", user.id, "for customer:", customerId);
+  console.log("🔍 Session metadata:", session.metadata);
 
   // Create initial subscription record
   const planType = session.metadata?.planType || "MONTHLY";
-  console.log("Using plan type from metadata:", planType);
+  console.log("🔍 Using plan type:", planType);
 
   try {
-    await (prisma as any).subscription.upsert({
-      where: { userId: user.id },
-      update: {
-        stripeCustomerId: customerId,
-        planType: planType,
-        status: "active",
-      },
-      create: {
+    // Create new subscription record (don't upsert since we support multiple subscriptions)
+    const newSubscription = await (prisma as any).subscription.create({
+      data: {
         userId: user.id,
         stripeCustomerId: customerId,
         planType: planType,
         status: "active",
       }
     });
-    console.log("✅ Initial subscription record created/updated for user:", user.id);
+    console.log("✅ Initial subscription record created:", newSubscription);
   } catch (error) {
-    console.error("❌ Error creating/updating initial subscription:", error);
+    console.error("❌ Error creating initial subscription:", error);
+    console.error("❌ Error details:", {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    });
   }
 }
 
