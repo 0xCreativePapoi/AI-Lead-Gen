@@ -40,41 +40,23 @@ export default function EditLeadFormsPage() {
       // The API returns userMagnets, not magnets
       const userMagnets = response.data.userMagnets || [];
       
-      // Transform the data to match our interface
-      const transformedMagnets = userMagnets.map((userMagnet: any) => ({
-        id: userMagnet.originalTemplateId || userMagnet.id,
-        title: userMagnet.name || "Untitled Magnet",
-        description: userMagnet.description || "No description",
-        type: userMagnet.type || "unknown",
-        createdAt: userMagnet.createdAt || new Date().toISOString(),
-        isPublished: userMagnet.magnetInfo?.published || false
-      }));
+      // Transform the data to match our interface - ONLY PUBLISHED MAGNETS
+      const transformedMagnets = userMagnets
+        .filter((userMagnet: any) => userMagnet.magnetInfo?.published === true)
+        .map((userMagnet: any) => ({
+          id: userMagnet.originalTemplateId || userMagnet.id,
+          title: userMagnet.name || "Untitled Magnet",
+          description: userMagnet.description || "No description",
+          type: userMagnet.type || "unknown",
+          createdAt: userMagnet.createdAt || new Date().toISOString(),
+          isPublished: userMagnet.magnetInfo?.published || false
+        }));
       
-      console.log("Transformed magnets:", transformedMagnets);
+      console.log("Published magnets found:", transformedMagnets);
       
-      // If no user magnets found, try to get templates
       if (transformedMagnets.length === 0) {
-        console.log("No user magnets found, trying to get templates...");
-        try {
-          const templatesResponse = await axios.get("/api/templates");
-          const templates = templatesResponse.data.templates || [];
-          console.log("Templates found:", templates);
-          
-          // Transform templates to show as available magnets
-          const templateMagnets = templates.map((template: any) => ({
-            id: `template-${template.id}`, // Add prefix to avoid ID conflicts
-            title: template.name || "Template",
-            description: template.description || "Template description",
-            type: template.type || "unknown",
-            createdAt: template.createdAt || new Date().toISOString(),
-            isPublished: false // Templates are not published by default
-          }));
-          
-          setMagnets(templateMagnets);
-        } catch (templateError) {
-          console.error("Error fetching templates:", templateError);
-          setMagnets([]);
-        }
+        console.log("No published magnets found");
+        setMagnets([]);
       } else {
         // Ensure unique IDs by adding a prefix if needed
         const uniqueMagnets = transformedMagnets.map((magnet: any, index: number) => ({
@@ -137,11 +119,11 @@ export default function EditLeadFormsPage() {
           <div className="text-center py-12">
             <FileIcon className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              No magnets found yet
+              No published magnets found yet
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-4">
-              You need to create magnets first before you can edit their lead forms. 
-              Start with a template or create from scratch.
+              You need to publish magnets first before you can edit their lead forms. 
+              Create a magnet and publish it to get started.
             </p>
             <div className="space-x-4">
               <button
@@ -151,10 +133,10 @@ export default function EditLeadFormsPage() {
                 Create Magnet
               </button>
               <button
-                onClick={() => router.push("/templates")}
+                onClick={() => router.push("/my-magnets")}
                 className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg"
               >
-                Browse Templates
+                View My Magnets
               </button>
             </div>
           </div>
