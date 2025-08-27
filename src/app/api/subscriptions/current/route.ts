@@ -20,7 +20,8 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     
-    const subscription = (user as any).subscription;
+    const subscriptions = (user as any).subscription;
+    const subscription = Array.isArray(subscriptions) ? subscriptions[0] : subscriptions;
     const isActive = isSubscriptionActive(subscription);
     
     return NextResponse.json({

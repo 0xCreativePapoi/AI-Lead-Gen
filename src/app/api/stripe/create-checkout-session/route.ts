@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { stripe } from "@/lib/stripe";
 import prisma from "@/lib/prisma";
+import { getPlanName } from "@/lib/subscription";
 
 export async function POST(request: Request) {
   try {
@@ -73,8 +74,8 @@ export async function POST(request: Request) {
           price_data: {
             currency: "usd",
             product_data: {
-              name: `${planType.charAt(0).toUpperCase() + planType.slice(1)} Plan`,
-              description: `Lead Magnet Platform - ${planType} subscription`
+              name: `${getPlanName(planType)} Plan`,
+              description: `Lead Magnet Platform - ${getPlanName(planType)} subscription`
             },
             unit_amount: getPlanPrice(planType) * 100, // Convert to cents
             recurring: {
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
 
 function getPlanPrice(planType: string): number {
   const prices = {
+    MONTHLY: 29,
     monthly: 29,
     quarterly: 79,
     semi_annual: 149

@@ -160,6 +160,7 @@ export default function UserMagnetCustomizationPage() {
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [showPublishResultsModal, setShowPublishResultsModal] = useState(false);
   const [showGatingSettings, setShowGatingSettings] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
   const [showMultiStepFormBuilder, setShowMultiStepFormBuilder] = useState(false);
@@ -721,23 +722,35 @@ export default function UserMagnetCustomizationPage() {
       });
       
     } catch (error: any) {
-      console.error("Error publishing magnet:", error);
-      
-      // Show more detailed error information
+      // Clean error handling without verbose console logging
       if (error.response) {
-        console.error("Response data:", error.response.data);
-        console.error("Response status:", error.response.status);
-        setNotification({
-          type: "error",
-          title: "Publish Failed",
-          message: `Failed to publish magnet: ${error.response.data?.error || 'Unknown error'}`,
-          isVisible: true
-        });
+        // Check if it's a subscription limit error
+        if (error.response.status === 403) {
+          // Assume 403 is plan limit error (most common case)
+          setNotification({
+            type: "error",
+            title: "Plan Limit Reached",
+            message: "You've reached your plan limit. Please upgrade to create more magnets.",
+            isVisible: true
+          });
+          
+          // Show upgrade modal
+          setShowUpgradeModal(true);
+        } else {
+          // Other error
+          setNotification({
+            type: "error",
+            title: "Operation Failed",
+            message: `Failed to ${error.config?.url?.includes('user-magnets') ? 'save' : 'publish'} magnet. Please try again.`,
+            isVisible: true
+          });
+        }
       } else {
+        // Network or other error
         setNotification({
           type: "error",
-          title: "Publish Failed",
-          message: "Failed to publish magnet. Please try again.",
+          title: "Operation Failed",
+          message: "Failed to process magnet. Please check your connection and try again.",
           isVisible: true
         });
       }
@@ -1536,6 +1549,56 @@ export default function UserMagnetCustomizationPage() {
               onSave={handleCalculatorConfigUpdate}
               onCancel={() => setShowCalculatorBuilder(false)}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-md w-full mx-4">
+            <div className="text-center">
+              <div className="text-6xl mb-4">🚀</div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                Plan Limit Reached
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-6">
+                You've reached your current plan limit. Upgrade to unlock more magnets and features!
+              </p>
+              
+              <div className="space-y-3 mb-6">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Current Plan:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">Free Plan</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Magnets Limit:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">1 magnet</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Leads Limit:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">20/month</span>
+                </div>
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowUpgradeModal(false);
+                    window.location.href = "/pricing";
+                  }}
+                  className="flex-1 bg-brand-500 hover:bg-brand-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+                >
+                  Upgrade Now
+                </button>
+                <button
+                  onClick={() => setShowUpgradeModal(false)}
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-900 dark:text-white px-6 py-3 rounded-lg font-medium transition-colors"
+                >
+                  Maybe Later
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

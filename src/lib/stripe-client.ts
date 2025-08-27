@@ -15,9 +15,9 @@ export const PLANS = {
     name: "Monthly",
     period: "month", 
     price: 29,
-    magnets: 5,
+    magnets: 20,
     leadsPerMonth: 100,
-    features: ["5 live Magnets", "100 responses per month", "All templates", "Analytics"]
+    features: ["20 live Magnets", "100 responses per month", "All templates", "Analytics"]
   }
 } as const;
 

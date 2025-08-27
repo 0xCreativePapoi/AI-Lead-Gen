@@ -55,16 +55,12 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       usage: {
-        magnets: {
-          current: magnetCount,
-          limit: magnetLimit,
-          remaining: remainingMagnets
-        },
-        leads: {
-          current: leadCount,
-          limit: leadLimit,
-          remaining: remainingLeads
-        }
+        magnetCount: magnetCount,
+        leadCount: leadCount,
+        magnetLimit: magnetLimit,
+        leadLimit: leadLimit,
+        remainingMagnets: remainingMagnets,
+        remainingLeads: remainingLeads
       },
       plan: {
         type: planType,

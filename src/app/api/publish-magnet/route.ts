@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import prisma from "@/lib/prisma";
+import { canCreateMagnet, getPlanMagnetLimit } from "@/lib/subscription";
 
 export async function POST(request: Request) {
   try {
@@ -30,6 +31,52 @@ export async function POST(request: Request) {
     
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    
+    // Check subscription limits before allowing magnet creation
+    const userSubscription = await prisma.subscription.findFirst({
+      where: { userId: user.id }
+    });
+    
+    // Count current published magnets
+    const currentMagnetCount = await prisma.magnet.count({
+      where: { 
+        userId: user.id,
+        published: true
+      }
+    });
+    
+    // Convert Prisma subscription to our Subscription type
+    const subscription = userSubscription ? {
+      id: userSubscription.id,
+      userId: userSubscription.userId,
+      stripeSubscriptionId: userSubscription.stripeSubscriptionId || undefined,
+      stripeCustomerId: userSubscription.stripeCustomerId || undefined,
+      planType: userSubscription.planType as any,
+      status: userSubscription.status as any,
+      currentPeriodStart: userSubscription.currentPeriodStart || undefined,
+      currentPeriodEnd: userSubscription.currentPeriodEnd || undefined,
+      canceledAt: userSubscription.canceledAt || undefined,
+      createdAt: userSubscription.createdAt,
+      updatedAt: userSubscription.updatedAt
+    } : null;
+    
+    console.log("Subscription check:", { 
+      hasSubscription: !!subscription, 
+      planType: subscription?.planType,
+      currentMagnetCount,
+      canCreate: canCreateMagnet(subscription, currentMagnetCount)
+    });
+    
+    if (!canCreateMagnet(subscription, currentMagnetCount)) {
+      const planLimit = getPlanMagnetLimit(subscription?.planType as any || 'FREE');
+      return NextResponse.json({ 
+        error: "Plan limit reached", 
+        message: `You've reached your limit of ${planLimit} magnets on the ${subscription?.planType || 'FREE'} plan. Please upgrade to create more magnets.`,
+        currentCount: currentMagnetCount,
+        planLimit: planLimit,
+        requiresUpgrade: true
+      }, { status: 403 });
     }
     
     const body = await request.json();

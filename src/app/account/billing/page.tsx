@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { loadStripe } from "@stripe/stripe-js";
-import { getPlanName, getPlanPrice, getPlanPeriod, isSubscriptionActive } from "@/lib/subscription";
+import { getPlanName, getPlanPrice, getPlanPeriod, isSubscriptionActive, getPlanMagnetLimit, getPlanLeadLimit } from "@/lib/subscription";
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
@@ -17,29 +17,62 @@ interface Subscription {
   isActive: boolean;
 }
 
+interface Usage {
+  magnetCount: number;
+  leadCount: number;
+  magnetLimit: number;
+  leadLimit: number;
+  remainingMagnets: number;
+  remainingLeads: number;
+}
+
 export default function BillingPage() {
   const { isSignedIn, user } = useUser();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [usageLoading, setUsageLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
 
   useEffect(() => {
     if (isSignedIn) {
       fetchSubscription();
+      fetchUsage();
     }
   }, [isSignedIn]);
 
   const fetchSubscription = async () => {
     try {
+      console.log("🔍 Fetching subscription data...");
       const response = await fetch("/api/subscriptions/current");
+      console.log("Response status:", response.status);
+      
       if (response.ok) {
         const data = await response.json();
+        console.log("Subscription data received:", data);
         setSubscription(data.subscription);
+      } else {
+        console.error("Failed to fetch subscription:", response.status, response.statusText);
       }
     } catch (error) {
       console.error("Error fetching subscription:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchUsage = async () => {
+    try {
+      setUsageLoading(true);
+      const response = await fetch("/api/usage");
+      if (response.ok) {
+        const data = await response.json();
+        setUsage(data.usage);
+      }
+    } catch (error) {
+      console.error("Error fetching usage:", error);
+    } finally {
+      setUsageLoading(false);
     }
   };
 
@@ -131,7 +164,7 @@ export default function BillingPage() {
               )}
 
               <div className="flex gap-4">
-                <button
+                {/* <button
                   onClick={handleManageBilling}
                   disabled={portalLoading}
                   className="bg-brand-500 hover:bg-brand-600 text-white px-6 py-2 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
@@ -141,6 +174,12 @@ export default function BillingPage() {
                 <button
                   onClick={() => window.location.href = "/pricing"}
                   className="bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-900 dark:text-white px-6 py-2 rounded-lg font-medium"
+                >
+                  Change Plan
+                </button> */}
+                <button
+                  onClick={() => window.location.href = "/pricing"}
+                  className="bg-brand-500 hover:bg-brand-600 text-white px-6 py-2 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Change Plan
                 </button>
@@ -166,43 +205,141 @@ export default function BillingPage() {
         </div>
 
         {/* Usage Stats */}
-        {/* <div className="grid md:grid-cols-2 gap-8">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Magnet Usage
-            </h3>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-400">Magnets Created</span>
-                <span className="font-semibold text-gray-900 dark:text-white">0</span>
+        {usageLoading ? (
+          <div className="grid md:grid-cols-2 gap-8 mb-8">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+              <div className="flex items-center justify-center h-32">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-500"></div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-400">Leads Captured</span>
-                <span className="font-semibold text-gray-900 dark:text-white">0</span>
+            </div>
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+              <div className="flex items-center justify-center h-32">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-500"></div>
               </div>
             </div>
           </div>
+        ) : usage ? (
+          <div className="grid md:grid-cols-2 gap-8 mb-8">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                Magnet Usage
+              </h3>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600 dark:text-gray-400">Magnets Created</span>
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {usage.magnetCount}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600 dark:text-gray-400">Remaining Magnets</span>
+                  <span className={`font-semibold ${
+                    usage.remainingMagnets > 0 ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                    {usage.remainingMagnets}
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-brand-500 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min((usage.magnetCount / usage.magnetLimit) * 100, 100)}%` }}
+                  ></div>
+                </div>
+                <div className="text-xs text-gray-500 text-center">
+                  {usage.magnetCount} of {usage.magnetLimit} magnets used
+                </div>
+              </div>
+            </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Plan Limits
-            </h3>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-400">Magnets Limit</span>
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {subscription?.planType === "FREE" ? "3" : "Unlimited"}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-400">Leads Limit</span>
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {subscription?.planType === "FREE" ? "100/month" : "Unlimited"}
-                </span>
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                Lead Capture Usage
+              </h3>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600 dark:text-gray-400">Leads This Month</span>
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {usage.leadCount}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600 dark:text-gray-400">Remaining Leads</span>
+                  <span className={`font-semibold ${
+                    usage.remainingLeads > 0 ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                    {usage.remainingLeads}
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-brand-500 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min((usage.leadCount / usage.leadLimit) * 100, 100)}%` }}
+                  ></div>
+                </div>
+                <div className="text-xs text-gray-500 text-center">
+                  {usage.leadCount} of {usage.leadLimit} leads used this month
+                </div>
               </div>
             </div>
           </div>
-        </div> */}
+        ) : null}
+
+        {/* Plan Limits Summary */}
+        {subscription && (
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+              Plan Limits & Features
+            </h3>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <h4 className="font-medium text-gray-900 dark:text-white mb-3">Current Plan Features</h4>
+                <ul className="space-y-2">
+                  <li className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="w-4 h-4 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    {getPlanMagnetLimit(subscription.planType as any)} live magnets
+                  </li>
+                  <li className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="w-4 h-4 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    {getPlanLeadLimit(subscription.planType as any)} leads per month
+                  </li>
+                  <li className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="w-4 h-4 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    All templates & analytics
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-medium text-gray-900 dark:text-white mb-3">Upgrade Benefits</h4>
+                <ul className="space-y-2">
+                  <li className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="w-4 h-4 text-blue-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    Unlimited magnets
+                  </li>
+                  <li className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="w-4 h-4 text-blue-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    Unlimited leads per month
+                  </li>
+                  <li className="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="w-4 h-4 text-blue-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                    Priority support
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

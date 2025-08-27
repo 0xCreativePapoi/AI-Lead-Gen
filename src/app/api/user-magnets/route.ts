@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
+import { canCreateMagnet, getPlanMagnetLimit } from "@/lib/subscription";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
@@ -206,12 +207,53 @@ export async function POST(request: Request) {
     
     console.log("✅ User found:", { id: user.id, email: user.email });
     
+    // Check subscription limits before allowing magnet creation
+    const userSubscription = await prisma.subscription.findFirst({
+      where: { userId: user.id }
+    });
+    
+    // Count current published magnets
+    const currentMagnetCount = await prisma.magnet.count({
+      where: { 
+        userId: user.id,
+        published: true
+      }
+    });
+    
+    // Convert Prisma subscription to our Subscription type
+    const subscription = userSubscription ? {
+      id: userSubscription.id,
+      userId: userSubscription.userId,
+      stripeSubscriptionId: userSubscription.stripeSubscriptionId || undefined,
+      stripeCustomerId: userSubscription.stripeCustomerId || undefined,
+      planType: userSubscription.planType as any,
+      status: userSubscription.status as any,
+      currentPeriodStart: userSubscription.currentPeriodStart || undefined,
+      currentPeriodEnd: userSubscription.currentPeriodEnd || undefined,
+      canceledAt: userSubscription.canceledAt || undefined,
+      createdAt: userSubscription.createdAt,
+      updatedAt: userSubscription.updatedAt
+    } : null;
+    
+    // Subscription check completed
+    
+    if (!canCreateMagnet(subscription, currentMagnetCount)) {
+      const planLimit = getPlanMagnetLimit(subscription?.planType as any || 'FREE');
+      const errorResponse = { 
+        error: "Plan limit reached", 
+        message: `You've reached your limit of ${planLimit} magnets on the ${subscription?.planType || 'FREE'} plan. Please upgrade to create more magnets.`,
+        currentCount: currentMagnetCount,
+        planLimit: planLimit,
+        requiresUpgrade: true
+      };
+      
+      return NextResponse.json(errorResponse, { status: 403 });
+    }
+    
     const body = await request.json();
     const { name, description, type, content, originalTemplateId } = body;
     
-    console.log("🔍 Request body:", { name, description, type, originalTemplateId });
-    console.log("🔍 Content type:", typeof content);
-    console.log("🔍 Content keys:", content ? Object.keys(content) : "null");
+    // Processing request data
     
     if (!name || !description || !type || !content) {
       console.log("❌ Missing required fields:", { name: !!name, description: !!description, type: !!type, content: !!content });
@@ -220,30 +262,28 @@ export async function POST(request: Request) {
     
     let template;
     
-    // Handle user-created magnets from scratch
-    if (!originalTemplateId || originalTemplateId === "user-created") {
-      console.log("🔍 Creating new template for user-created magnet");
-      try {
-        // Create a new template for this user-created magnet
-        template = await prisma.template.create({
-          data: {
-            userId: user.id,
-            name: name,
-            type: type,
-            description: description,
-            content: content,
-            isPublic: false // Keep it private to the user
-          }
-        });
-        console.log("✅ Created new template:", template.id, "for user-created magnet");
-      } catch (templateCreateError) {
-        console.error("❌ Error creating template:", templateCreateError);
-        return NextResponse.json({ 
-          error: "Failed to create template for user magnet",
-          details: templateCreateError instanceof Error ? templateCreateError.message : String(templateCreateError)
-        }, { status: 500 });
-      }
-    } else {
+          // Handle user-created magnets from scratch
+      if (!originalTemplateId || originalTemplateId === "user-created") {
+        try {
+          // Create a new template for this user-created magnet
+          template = await prisma.template.create({
+            data: {
+              userId: user.id,
+              name: name,
+              type: type,
+              description: description,
+              content: content,
+              isPublic: false // Keep it private to the user
+            }
+          });
+        } catch (templateCreateError) {
+          console.error("Error creating template:", templateCreateError);
+          return NextResponse.json({ 
+            error: "Failed to create template for user magnet",
+            details: templateCreateError instanceof Error ? templateCreateError.message : String(templateCreateError)
+          }, { status: 500 });
+        }
+      } else {
       // Handle existing template customization
       template = await prisma.template.findFirst({
         where: { 
