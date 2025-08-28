@@ -159,6 +159,18 @@ class MagnetWidget extends HTMLElement {
           padding: 20px;
           box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
           max-width: 100%;
+          width: 100%;
+        }
+        
+        /* Assessment width constraints */
+        .assessment-container {
+          max-width: 100%;
+          width: 100%;
+        }
+        
+        .assessment-content {
+          max-width: 42rem; /* max-w-2xl equivalent */
+          margin: 0 auto;
         }
         
         .lead-modal {
@@ -357,6 +369,7 @@ class MagnetWidget extends HTMLElement {
         .bg-blue-50 { background-color: #eff6ff; }
         .bg-blue-100 { background-color: #dbeafe; }
         .border-blue-200 { border-color: #bfdbfe; }
+        .bg-blue-600 { background-color: #2563eb; }
         .text-blue-800 { color: #1e40af; }
         
         /* Additional Spacing */
@@ -451,6 +464,66 @@ class MagnetWidget extends HTMLElement {
           opacity: 0.9;
           transform: translateY(-1px);
           box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Assessment Option Styling */
+        .assessment-option {
+          position: relative;
+          overflow: hidden;
+        }
+        
+        /* Navigation Button Styling */
+        .assessment-nav-btn:disabled {
+          opacity: 0.5 !important;
+          cursor: not-allowed !important;
+          background-color: #9ca3af !important;
+          color: #6b7280 !important;
+        }
+        
+        .assessment-nav-btn:not(:disabled) {
+          cursor: pointer !important;
+        }
+        
+        .assessment-option::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(45deg, transparent, rgba(59, 130, 246, 0.1), transparent);
+          transform: translateX(-100%);
+          transition: transform 0.3s ease;
+        }
+        
+        .assessment-option:hover::before {
+          transform: translateX(100%);
+        }
+        
+        .assessment-option:active {
+          transform: scale(0.98);
+        }
+        
+        /* Selected state animation */
+        .assessment-option.selected {
+          animation: selectPulse 0.3s ease-out;
+        }
+        
+        @keyframes selectPulse {
+          0% { transform: scale(1); }
+          50% { transform: scale(1.02); }
+          100% { transform: scale(1); }
+        }
+        
+        /* Debug test buttons */
+        .debug-test-btn {
+          cursor: pointer;
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .debug-test-btn:hover {
+          opacity: 0.8;
+          transform: translateY(-1px);
         }
         
         /* CSS Variables for Dynamic Colors */
@@ -558,12 +631,31 @@ class MagnetWidget extends HTMLElement {
         @media (min-width: 1024px) {
           .lg-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
+        
+        /* Assessment width constraints */
+        .max-w-2xl { max-width: 42rem; }
+        .max-w-4xl { max-width: 56rem; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .w-full { width: 100%; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+        
+        /* Ensure consistent width for all assessment parts */
+        .assessment-questions-container,
+        .assessment-results-container,
+        .assessment-lead-form-container {
+          max-width: 56rem !important;
+          width: 100% !important;
+        }
       </style>
       <div class="magnet-container">
         <div class="text-center">
           <div class="text-6xl mb-4">⏳</div>
           <h3 class="text-xl font-semibold mb-2">Loading...</h3>
           <p class="text-sm opacity-90">Please wait while we load your magnet.</p>
+          <button onclick="this.closest('.magnet-widget').testAssessmentRender()" class="mt-4 px-4 py-2 bg-blue-500 text-white rounded">
+            Test Assessment Render
+          </button>
         </div>
       </div>
     \`;
@@ -616,6 +708,8 @@ class MagnetWidget extends HTMLElement {
       
       const magnet = data.magnet.content;
       console.log('MagnetWidget: Magnet data:', magnet);
+      console.log('MagnetWidget: Magnet type from content:', magnet.type);
+      console.log('MagnetWidget: Magnet keys from content:', Object.keys(magnet));
       
       // Initialize field values
       this.initializeFieldValues(magnet);
@@ -709,8 +803,64 @@ class MagnetWidget extends HTMLElement {
 
   renderMagnet(magnet, magnetId, userId, baseUrl) {
     console.log('MagnetWidget: Rendering magnet');
-    console.log('MagnetWidget: Magnet:', magnet);
+    console.log('MagnetWidget: Magnet type:', magnet.type);
+    console.log('MagnetWidget: Magnet keys:', Object.keys(magnet));
+    console.log('MagnetWidget: Magnet data:', JSON.stringify(magnet, null, 2));
     console.log('MagnetWidget: Is gated:', this.isGated);
+    console.log('MagnetWidget: Stored contact info:', !!this.storedContactInfo);
+    
+    // Special handling for assessment magnets
+    if (magnet.type === "assessment" || magnet.type === "Assessment" || magnet.type === "ASSESSMENT") {
+      console.log('MagnetWidget: Assessment magnet detected by type');
+      console.log('MagnetWidget: Magnet type:', magnet.type);
+      console.log('MagnetWidget: Has assessmentConfig:', !!magnet.assessmentConfig);
+      console.log('MagnetWidget: Has questions:', !!magnet.questions);
+      console.log('MagnetWidget: Has fields:', !!magnet.fields);
+      console.log('MagnetWidget: Magnet keys:', Object.keys(magnet));
+      
+      // Always render assessment for assessment type magnets
+      console.log('MagnetWidget: Rendering assessment magnet');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+      this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      return;
+    }
+    
+    // TEMPORARY: Force assessment rendering for testing
+    if (magnet.name && magnet.name.toLowerCase().includes('assessment')) {
+      console.log('MagnetWidget: Assessment magnet detected by name, forcing assessment render');
+      console.log('MagnetWidget: Magnet name:', magnet.name);
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+      this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      return;
+    }
+    
+    // Also check if it has assessment-like properties even if type is not set
+    if ((magnet.questions && magnet.questions.length > 0) || 
+        (magnet.assessmentConfig && magnet.assessmentConfig.questions && magnet.assessmentConfig.questions.length > 0)) {
+      console.log('MagnetWidget: Assessment-like magnet detected by properties');
+      console.log('MagnetWidget: Magnet type:', magnet.type);
+      console.log('MagnetWidget: Has questions:', !!magnet.questions);
+      console.log('MagnetWidget: Has assessmentConfig:', !!magnet.assessmentConfig);
+      
+      // Render as assessment
+      console.log('MagnetWidget: Rendering assessment-like magnet');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+      this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      return;
+    }
+    
+    // FINAL FALLBACK: Check if this is an assessment by looking at the stored magnet reference
+    if (this.magnet && (this.magnet.type === "assessment" || this.magnet.name?.toLowerCase().includes('assessment'))) {
+      console.log('MagnetWidget: Assessment magnet detected by stored reference');
+      console.log('MagnetWidget: Stored magnet type:', this.magnet.type);
+      console.log('MagnetWidget: Stored magnet name:', this.magnet.name);
+      
+      // Render as assessment
+      console.log('MagnetWidget: Rendering assessment from stored reference');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+      this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      return;
+    }
     
     if (this.isMagnetGated(magnet) && magnet.gatingStrategy?.type === "gate-before" && this.isGated) {
       console.log('MagnetWidget: Rendering Gate Before Access form');
@@ -724,6 +874,1151 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Rendering normal magnet');
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderNormalMagnet(magnet, magnetId, userId, baseUrl);
       this.addEventListeners(magnet, magnetId, userId, baseUrl);
+    }
+  }
+
+  renderAssessment(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Rendering assessment');
+    console.log('MagnetWidget: Assessment state:');
+    console.log('MagnetWidget: - isGated:', this.isGated);
+    console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: - showResults:', this.showResults);
+    console.log('MagnetWidget: - calculatedResult:', this.calculatedResult);
+    console.log('MagnetWidget: - gatingStrategy:', magnet.gatingStrategy);
+    
+    // Get questions from assessment config or direct questions
+    const questions = magnet.assessmentConfig?.questions || magnet.questions || [];
+    
+    // Validate questions
+    if (!questions || questions.length === 0) {
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+          <div class="text-6xl mb-4">⚠️</div>
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Assessment Not Configured
+          </h2>
+          <p class="text-gray-600 dark:text-gray-300">
+            This assessment needs to be configured with questions and options.
+          </p>
+        </div>
+      \`;
+    }
+
+    // Check if we need to show lead form for gate-before
+    if (magnet.gatingStrategy?.type === "gate-before" && this.isGated) {
+      console.log('MagnetWidget: Showing gate-before form');
+      return this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+    }
+
+    // Check if we need to show lead form for gate-output
+    if (magnet.gatingStrategy?.type === "gate-output" && this.showLeadForm) {
+      console.log('MagnetWidget: Showing gate-output lead form');
+      return this.renderAssessmentLeadForm(magnet, magnetId, userId, baseUrl);
+    }
+
+    // Check if we need to show results
+    if (this.showResults && this.calculatedResult) {
+      console.log('MagnetWidget: Showing assessment results');
+      return this.renderAssessmentResults(magnet, magnetId, userId, baseUrl);
+    }
+
+    // Default: Show assessment questions
+    console.log('MagnetWidget: Showing assessment questions');
+    return this.renderAssessmentQuestions(magnet, magnetId, userId, baseUrl);
+  }
+
+  renderAssessmentQuestions(magnet, magnetId, userId, baseUrl) {
+    // Get questions from assessment config or direct questions
+    const questions = magnet.assessmentConfig?.questions || magnet.questions || [];
+    const currentQuestion = questions[this.currentQuestionIndex || 0];
+    const totalQuestions = questions.length;
+    
+    console.log('MagnetWidget: Rendering question:', this.currentQuestionIndex || 0);
+    console.log('MagnetWidget: Current question:', currentQuestion);
+    console.log('MagnetWidget: Total questions:', totalQuestions);
+    
+    if (!currentQuestion || !currentQuestion.question) {
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+          <div class="text-6xl mb-4">⚠️</div>
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Question Not Found
+          </h2>
+          <p class="text-gray-600 dark:text-gray-300">
+            The current question could not be loaded.
+          </p>
+        </div>
+      \`;
+    }
+    
+    const progress = ((this.currentQuestionIndex || 0) + 1) / totalQuestions * 100;
+    const styling = magnet.styling || { primaryColor: "#3B82F6" };
+    
+    console.log('MagnetWidget: Progress calculation:');
+    console.log('MagnetWidget: - Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: - Total questions:', totalQuestions);
+    console.log('MagnetWidget: - Progress:', progress.toFixed(1) + '%');
+    console.log('MagnetWidget: - Styling:', styling);
+
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-4xl mx-auto">
+              <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+                <!-- Assessment Title -->
+                <div class="text-center mb-6">
+                  <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                    \${magnet.title || 'Assessment'}
+                  </h1>
+                  \${magnet.description ? \`
+                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                      \${magnet.description}
+                    </p>
+                  \` : ''}
+                </div>
+        
+        <!-- Progress Bar - Always visible like standalone -->
+        <div style="margin-bottom: 1.5rem; padding: 1rem; background-color: #f8fafc; border-radius: 0.5rem; border: 2px solid #e2e8f0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">
+              Question \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+            </span>
+            <span style="font-size: 0.875rem; color: #6b7280;">
+              \${Math.round(progress)}%
+            </span>
+          </div>
+          <div style="width: 100%; height: 8px; background-color: #e5e7eb; border-radius: 9999px; overflow: hidden;">
+            <div 
+              style="height: 100%; border-radius: 9999px; transition: width 0.3s ease; background-color: \${styling.primaryColor}; width: \${progress}%;"
+            ></div>
+          </div>
+          <!-- Debug Info -->
+          <div style="margin-top: 0.5rem; font-size: 0.75rem; color: #6b7280; text-align: center;">
+            Progress: \${progress.toFixed(1)}% | Current: \${(this.currentQuestionIndex || 0) + 1} | Total: \${totalQuestions}
+          </div>
+        </div>
+        
+        <!-- Simple Test Progress Bar -->
+        <div style="margin-bottom: 1rem; padding: 0.5rem; background-color: #fee2e2; border: 2px solid #ef4444; border-radius: 0.25rem;">
+          <div style="text-align: center; color: #dc2626; font-weight: bold; margin-bottom: 0.5rem;">
+            🧪 TEST PROGRESS BAR - Should be visible!
+          </div>
+          <div style="width: 100%; height: 20px; background-color: #fecaca; border-radius: 0.25rem; border: 1px solid #f87171;">
+            <div style="width: \${progress}%; height: 100%; background-color: #ef4444; border-radius: 0.25rem; transition: width 0.3s ease;"></div>
+          </div>
+          <div style="text-align: center; margin-top: 0.5rem; font-size: 0.75rem; color: #dc2626;">
+            \${progress.toFixed(1)}% Complete
+          </div>
+        </div>
+        
+        <!-- Question Counter -->
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full mb-2 border-4 border-blue-200">
+            <span class="text-2xl font-bold text-blue-600 dark:text-blue-400">
+              \${(this.currentQuestionIndex || 0) + 1}
+            </span>
+          </div>
+          <p class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            Question \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+          </p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Current Index: \${this.currentQuestionIndex || 0}
+          </p>
+        </div>
+
+                <!-- Question -->
+        <div class="mb-8">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">
+            \${currentQuestion.question}
+          </h2>
+          
+                  <!-- Question Status -->
+        <div class="flex items-center justify-center mb-4">
+          <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-1">
+              <div class="w-2 h-2 rounded-full \${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] ? 'bg-green-500' : 'bg-gray-300'}"></div>
+              <span class="text-xs text-gray-500">\${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] ? 'Answered' : 'Not answered'}</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Debug Test Buttons -->
+        <div class="text-center mb-4">
+          <button data-action="test-next" class="debug-test-btn px-3 py-1 bg-yellow-500 text-white text-xs rounded mr-2">
+            Test Next
+          </button>
+          <button data-action="test-state" class="debug-test-btn px-3 py-1 bg-green-500 text-white text-xs rounded mr-2">
+            Test State
+          </button>
+          <button data-action="test-nav" class="debug-test-btn px-3 py-1 bg-purple-500 text-white text-xs rounded mr-2">
+            Test Nav Buttons
+          </button>
+          <button data-action="test-previous" class="debug-test-btn px-3 py-1 bg-teal-500 text-white text-xs rounded mr-2">
+            Test Previous
+          </button>
+          <button data-action="test-see-results" class="debug-test-btn px-3 py-1 bg-pink-500 text-white text-xs rounded mr-2">
+            Test See Results
+          </button>
+          <button data-action="test-lead-form" class="debug-test-btn px-3 py-1 bg-cyan-500 text-white text-xs rounded mr-2">
+            Test Lead Form
+          </button>
+          <button data-action="test-progress" class="debug-test-btn px-3 py-1 bg-lime-500 text-white text-xs rounded mr-2">
+            Test Progress
+          </button>
+          <button data-action="force-show-progress" class="debug-test-btn px-3 py-1 bg-red-500 text-white text-xs rounded mr-2">
+            Force Show Progress
+          </button>
+          <button data-action="test-width" class="debug-test-btn px-3 py-1 bg-gray-500 text-white text-xs rounded mr-2">
+            Test Width
+          </button>
+          <button data-action="test-width-consistency" class="debug-test-btn px-3 py-1 bg-violet-500 text-white text-xs rounded mr-2">
+            Test Width Consistency
+          </button>
+          <button data-action="test-form-buttons" class="debug-test-btn px-3 py-1 bg-indigo-500 text-white text-xs rounded mr-2">
+            Test Form Buttons
+          </button>
+          <button data-action="update-button-state" class="debug-test-btn px-3 py-1 bg-orange-500 text-white text-xs rounded mr-2">
+            Update Button State
+          </button>
+          <button data-action="force-enable" class="debug-test-btn px-3 py-1 bg-red-500 text-white text-xs rounded">
+            Force Enable Next
+          </button>
+        </div>
+                
+                <div class="space-y-3">
+          \${currentQuestion.options && currentQuestion.options.length > 0 ? 
+            currentQuestion.options.map((option, index) => {
+              const isSelected = this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] === (option.id || 'option-' + index);
+              return \`
+                              <button
+                data-option-id="\${option.id || 'option-' + index}"
+                data-question-id="question-\${this.currentQuestionIndex || 0}"
+                class="assessment-option w-full p-4 text-left border-2 rounded-lg transition-all duration-200 \${isSelected ? 
+                  'border-blue-500 bg-blue-50 dark:bg-blue-900/20 shadow-md' : 
+                  'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm'
+                }"
+              >
+                  <div class="flex items-center justify-between">
+                    <span class="text-lg \${isSelected ? 'text-blue-900 dark:text-blue-100 font-medium' : 'text-gray-900 dark:text-white'}">
+                      \${option.text || 'Option ' + (index + 1)}
+                    </span>
+                    \${isSelected ? '<span class="text-blue-600 text-xl">✓</span>' : '<span class="text-gray-400 text-xl">○</span>'}
+                  </div>
+                </button>
+              \`;
+            }).join('') : \`
+              <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+                <div class="text-4xl mb-2">⚠️</div>
+                <p class="text-sm">No options configured for this question.</p>
+              </div>
+            \`
+          }
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="flex justify-between items-center">
+        <button
+          data-action="previous"
+          \${(this.currentQuestionIndex || 0) === 0 ? 'disabled' : ''}
+          class="assessment-nav-btn px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          data-debug-disabled="\${(this.currentQuestionIndex || 0) === 0}"
+          data-debug-current-index="\${this.currentQuestionIndex || 0}"
+        >
+          ← Previous
+        </button>
+        
+        <div class="text-sm text-gray-500 dark:text-gray-400">
+          \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+        </div>
+        
+        <button
+          data-action="next"
+          \${(!this.answers || !this.answers['question-' + (this.currentQuestionIndex || 0)]) ? 'disabled' : ''}
+          class="assessment-nav-btn px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          data-question-id="question-\${this.currentQuestionIndex || 0}"
+          data-debug-disabled="\${!this.answers || !this.answers['question-' + (this.currentQuestionIndex || 0)]}"
+          data-debug-answers="\${JSON.stringify(this.answers)}"
+          data-debug-current-question="question-\${this.currentQuestionIndex || 0}"
+          data-debug-has-answers="\${!!this.answers}"
+          data-debug-answer-for-current="\${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)]}"
+        >
+          \${(this.currentQuestionIndex || 0) === totalQuestions - 1 ? 'See Results' : 'Next →'}
+        </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderAssessmentResults(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      primaryColor: "#3B82F6",
+      backgroundColor: "#FFFFFF",
+      textColor: "#1F2937",
+      borderRadius: 8,
+      fontFamily: "Inter, sans-serif"
+    };
+
+    const config = magnet.assessmentConfig;
+    const { score, correctAnswers, incorrectAnswers, passed, performance } = this.calculatedResult;
+    
+    const getPerformanceColor = () => {
+      switch (performance) {
+        case 'excellent': return 'text-green-600 dark:text-green-400';
+        case 'good': return 'text-blue-600 dark:text-blue-400';
+        case 'average': return 'text-yellow-600 dark:text-yellow-400';
+        case 'below_average': return 'text-orange-600 dark:text-orange-400';
+        case 'poor': return 'text-red-600 dark:text-red-400';
+        default: return 'text-gray-600 dark:text-gray-400';
+      }
+    };
+
+    const getPerformanceIcon = () => {
+      switch (performance) {
+        case 'excellent': return '🏆';
+        case 'good': return '🎯';
+        case 'average': return '📊';
+        case 'below_average': return '⚠️';
+        case 'poor': return '📉';
+        default: return '📊';
+      }
+    };
+
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-4xl mx-auto assessment-results-container">
+              <!-- Assessment Title -->
+              <div class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                  \${magnet.title || 'Assessment'}
+                </h1>
+                \${magnet.description ? \`
+                  <p class="text-sm text-gray-600 dark:text-gray-400">
+                    \${magnet.description}
+                  </p>
+                \` : ''}
+              </div>
+              
+              <!-- Progress Bar - Complete -->
+              <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Assessment Complete
+                  </span>
+                  <span class="text-sm text-gray-500 dark:text-gray-400">
+                    100%
+                  </span>
+                </div>
+                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div 
+                    class="h-2 rounded-full transition-all duration-300"
+                    style="width: 100%; background-color: \${styling.primaryColor}"
+                  ></div>
+                </div>
+              </div>
+              
+              <div class="text-center mb-8">
+                <div class="text-6xl mb-4">\${getPerformanceIcon()}</div>
+                <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                  Assessment Complete!
+                </h2>
+                
+                <div class="text-4xl font-bold mb-2" style="color: \${styling.primaryColor}">
+                  \${score}%
+                </div>
+                
+                <div class="\${getPerformanceColor()} text-xl font-semibold mb-2">
+                  \${performance.charAt(0).toUpperCase() + performance.slice(1).replace('_', ' ')} Performance
+                </div>
+                
+                <div class="\${passed ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} text-lg font-medium">
+                  \${passed ? '✅ PASSED' : '❌ DID NOT PASS'}
+                </div>
+                
+                              <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                Passing Score: \${config.scoring?.passingScore || 70}%
+              </p>
+              </div>
+
+              <!-- Score Breakdown -->
+              <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+                  Your Results Breakdown
+                </h3>
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
+                    <div class="text-2xl font-bold text-green-600 dark:text-green-400">
+                      \${correctAnswers}
+                    </div>
+                    <div class="text-sm text-green-600 dark:text-green-400">
+                      Correct Answers
+                    </div>
+                  </div>
+                  <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 text-center">
+                    <div class="text-2xl font-bold text-red-600 dark:text-red-400">
+                      \${incorrectAnswers}
+                    </div>
+                    <div class="text-sm text-red-600 dark:text-red-400">
+                      Incorrect Answers
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+                      <!-- Detailed Results -->
+        \${(config.scoring?.showCorrectAnswers || false) ? \`
+                <div class="mb-8">
+                  <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+                    Question-by-Question Results
+                  </h3>
+                  <div class="space-y-3">
+                    \${config.questions.map((question, index) => {
+                      const userAnswer = this.answers ? this.answers[question.id] : null;
+                      const userOption = question.options.find(opt => opt.id === userAnswer);
+                      const correctOption = question.options.find(opt => opt.isCorrect);
+                      const isCorrect = userOption ? userOption.isCorrect : false;
+                      
+                      return \`
+                        <div class="p-4 rounded-lg border \${isCorrect ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'}">
+                          <div class="flex items-start gap-3">
+                            <div class="text-lg \${isCorrect ? 'text-green-600' : 'text-red-600'}">
+                              \${isCorrect ? '✅' : '❌'}
+                            </div>
+                            <div class="flex-1">
+                              <div class="font-medium text-gray-900 dark:text-white mb-2">
+                                Question \${index + 1}: \${question.question}
+                              </div>
+                              <div class="text-sm text-gray-600 dark:text-gray-400">
+                                <div class="mb-1">
+                                  <strong>Your Answer:</strong> \${userOption ? userOption.text : 'Not answered'}
+                                </div>
+                                \${!isCorrect ? \`
+                                  <div class="text-green-600 dark:text-green-400">
+                                    <strong>Correct Answer:</strong> \${correctOption ? correctOption.text : 'Unknown'}
+                                  </div>
+                                \` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      \`;
+                    }).join('')}
+                  </div>
+                </div>
+              \` : ''}
+
+              <div class="flex justify-center gap-3">
+                <button
+                  data-action="restart-assessment"
+                  class="restart-assessment-btn px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                >
+                  Take Assessment Again
+                </button>
+                
+                <!-- Show Continue & Save Lead button for gate-before assessments -->
+                \${magnet.gatingStrategy?.type === "gate-before" ? \`
+                  <button 
+                    data-action="continue-save-lead"
+                    class="continue-save-lead-btn px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                  >
+                    Continue & Save Lead
+                  </button>
+                \` : ''}
+              </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderAssessmentLeadForm(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      primaryColor: "#3B82F6",
+      backgroundColor: "#FFFFFF",
+      textColor: "#1F2937",
+      borderRadius: 8,
+      fontFamily: "Inter, sans-serif"
+    };
+
+    const selectedForm = magnet.leadForms?.find(form => form.id === magnet.gatingStrategy?.leadFormId);
+    
+    if (!selectedForm) {
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
+          <div class="text-center">
+            <div class="text-6xl mb-4">⚠️</div>
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+              Lead Capture Form Not Configured
+            </h2>
+            <p class="text-gray-600 dark:text-gray-300">
+              Please contact the administrator to set up the lead capture form.
+            </p>
+          </div>
+        </div>
+      \`;
+    }
+    
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-4xl mx-auto assessment-lead-form-container p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
+              <!-- Assessment Title -->
+              <div class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                  \${magnet.title || 'Assessment'}
+                </h1>
+                \${magnet.description ? \`
+                  <p class="text-sm text-gray-600 dark:text-gray-400">
+                    \${magnet.description}
+                  </p>
+                \` : ''}
+              </div>
+              
+              <!-- Progress Bar - Final Step -->
+              <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Final Step: Lead Capture
+                  </span>
+                  <span class="text-sm text-gray-500 dark:text-gray-400">
+                    100%
+                  </span>
+                </div>
+                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div 
+                    class="h-2 rounded-full transition-all duration-300"
+                    style="width: 100%; background-color: \${magnet.styling?.primaryColor || '#3B82F6'}"
+                  ></div>
+                </div>
+              </div>
+              
+              <div class="text-center mb-6">
+                <div class="text-6xl mb-4">🔒</div>
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                  Unlock Your Assessment Results
+                </h2>
+                <p class="text-gray-600 dark:text-gray-300 mb-6">
+                  Enter your information to see your performance results
+                </p>
+              </div>
+              
+              <form class="assessment-lead-form space-y-4">
+                \${selectedForm.fields.map((field) => \`
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      \${field.label}
+                      \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
+                    </label>
+                    <input
+                      type="\${field.type === 'email' ? 'email' : 'text'}"
+                      name="\${field.id}"
+                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white"
+                      placeholder="\${field.placeholder}"
+                      required="\${field.required}"
+                    />
+                  </div>
+                \`).join('')}
+                
+                <div class="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    data-action="back-to-assessment"
+                    class="back-to-assessment-btn flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    Back to Assessment
+                  </button>
+                  <button
+                    type="submit"
+                    class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                  >
+                    🔓 See Results
+                  </button>
+                </div>
+              </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  addAssessmentEventListeners(magnet, magnetId, userId, baseUrl) {
+    // Store magnet reference for assessment methods
+    this.magnet = magnet;
+    this.magnetId = magnetId;
+    this.userId = userId;
+    this.baseUrl = baseUrl;
+    
+    // Initialize assessment state if not already set
+    if (this.currentQuestionIndex === undefined) {
+      this.currentQuestionIndex = 0;
+    }
+    if (!this.answers) {
+      this.answers = {};
+    }
+    if (this.showResults === undefined) {
+      this.showResults = false;
+    }
+    if (this.showLeadForm === undefined) {
+      this.showLeadForm = false;
+    }
+    if (!this.calculatedResult) {
+      this.calculatedResult = null;
+    }
+    
+    console.log('MagnetWidget: Setting up assessment event listeners');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    
+    // Add event listeners for assessment options
+    setTimeout(() => {
+      this.addAssessmentOptionListeners();
+      this.addAssessmentNavigationListeners();
+      this.addDebugTestButtonListeners();
+      this.addAssessmentFormListeners();
+    }, 100);
+  }
+
+  addAssessmentOptionListeners() {
+    // Add event listeners for answer option buttons
+    const optionButtons = this.shadowRoot.querySelectorAll('.assessment-option');
+    optionButtons.forEach(button => {
+      button.addEventListener('click', (e) => {
+        const optionId = e.target.dataset.optionId;
+        const questionId = e.target.dataset.questionId;
+        console.log('MagnetWidget: Option clicked:', optionId, 'for question:', questionId);
+        this.selectAssessmentAnswer(optionId, questionId);
+      });
+    });
+  }
+
+  addAssessmentNavigationListeners() {
+    // Add event listeners for navigation buttons
+    const navButtons = this.shadowRoot.querySelectorAll('.assessment-nav-btn');
+    console.log('MagnetWidget: Found navigation buttons:', navButtons.length);
+    
+    if (navButtons.length === 0) {
+      console.error('MagnetWidget: No navigation buttons found!');
+      return;
+    }
+    
+    navButtons.forEach((button, index) => {
+      const action = button.dataset.action;
+      const questionId = button.dataset.questionId;
+      console.log('MagnetWidget: Setting up navigation button', index, 'action:', action, 'questionId:', questionId);
+      console.log('MagnetWidget: Button element:', button);
+      console.log('MagnetWidget: Button dataset:', button.dataset);
+      console.log('MagnetWidget: Button disabled state:', button.disabled);
+      
+      // Remove any existing event listeners to prevent duplicates
+      button.removeEventListener('click', button._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      button._clickHandler = (e) => {
+        console.log('MagnetWidget: Navigation button clicked!');
+        const action = e.target.dataset.action;
+        const questionId = e.target.dataset.questionId;
+        console.log('MagnetWidget: Navigation clicked:', action);
+        console.log('MagnetWidget: Question ID from button:', questionId);
+        console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+        console.log('MagnetWidget: Current answers:', this.answers);
+        
+        if (action === 'previous') {
+          this.goToPreviousAssessmentQuestion();
+        } else if (action === 'next') {
+          this.goToNextAssessmentQuestion();
+        }
+      };
+      
+      // Add the new event listener
+      button.addEventListener('click', button._clickHandler);
+    });
+  }
+
+  addDebugTestButtonListeners() {
+    // Add event listeners for debug test buttons
+    const debugButtons = this.shadowRoot.querySelectorAll('.debug-test-btn');
+    console.log('MagnetWidget: Found debug test buttons:', debugButtons.length);
+    
+    debugButtons.forEach((button, index) => {
+      const action = button.dataset.action;
+      console.log('MagnetWidget: Setting up debug button', index, 'action:', action);
+      
+      button.addEventListener('click', (e) => {
+        console.log('MagnetWidget: Debug button clicked:', action);
+        
+        switch (action) {
+          case 'test-next':
+            this.testNextButton();
+            break;
+          case 'test-state':
+            this.testCurrentState();
+            break;
+          case 'test-nav':
+            this.testNavigationButtons();
+            break;
+          case 'test-previous':
+            this.testPreviousButton();
+            break;
+          case 'test-see-results':
+            this.testSeeResults();
+            break;
+          case 'test-lead-form':
+            this.testLeadForm();
+            break;
+          case 'test-progress':
+            this.testProgress();
+            break;
+          case 'force-show-progress':
+            this.forceShowProgress();
+            break;
+          case 'test-width':
+            this.testWidth();
+            break;
+          case 'test-width-consistency':
+            this.testWidthConsistency();
+            break;
+          case 'test-form-buttons':
+            this.testFormButtons();
+            break;
+          case 'update-button-state':
+            this.updateNextButtonState();
+            break;
+          case 'force-enable':
+            this.forceEnableNextButton();
+            break;
+          default:
+            console.log('MagnetWidget: Unknown debug action:', action);
+        }
+      });
+    });
+  }
+
+  addAssessmentFormListeners() {
+    // Add event listeners for assessment form buttons
+    console.log('MagnetWidget: Setting up assessment form listeners');
+    
+    // Assessment Lead Form submission
+    const leadForm = this.shadowRoot.querySelector('.assessment-lead-form');
+    if (leadForm) {
+      console.log('MagnetWidget: Found assessment lead form');
+      
+      // Remove any existing event listeners to prevent duplicates
+      leadForm.removeEventListener('submit', leadForm._submitHandler);
+      
+      // Create a new submit handler and store it on the form
+      leadForm._submitHandler = (e) => {
+        console.log('MagnetWidget: Assessment lead form submitted');
+        e.preventDefault();
+        this.handleAssessmentLeadFormSubmit(e);
+      };
+      
+      // Add the new event listener
+      leadForm.addEventListener('submit', leadForm._submitHandler);
+    } else {
+      console.log('MagnetWidget: Assessment lead form not found');
+    }
+    
+    // Back to Assessment button
+    const backButton = this.shadowRoot.querySelector('.back-to-assessment-btn');
+    if (backButton) {
+      console.log('MagnetWidget: Found back to assessment button');
+      
+      // Remove any existing event listeners to prevent duplicates
+      backButton.removeEventListener('click', backButton._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      backButton._clickHandler = (e) => {
+        console.log('MagnetWidget: Back to Assessment button clicked');
+        this.hideAssessmentLeadForm();
+      };
+      
+      // Add the new event listener
+      backButton.addEventListener('click', backButton._clickHandler);
+    } else {
+      console.log('MagnetWidget: Back to assessment button not found');
+    }
+    
+    // Restart Assessment button
+    const restartButton = this.shadowRoot.querySelector('.restart-assessment-btn');
+    if (restartButton) {
+      console.log('MagnetWidget: Found restart assessment button');
+      
+      // Remove any existing event listeners to prevent duplicates
+      restartButton.removeEventListener('click', restartButton._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      restartButton._clickHandler = (e) => {
+        console.log('MagnetWidget: Restart Assessment button clicked');
+        this.restartAssessment();
+      };
+      
+      // Add the new event listener
+      restartButton.addEventListener('click', restartButton._clickHandler);
+    } else {
+      console.log('MagnetWidget: Restart assessment button not found');
+    }
+    
+    // Continue & Save Lead button
+    const continueButton = this.shadowRoot.querySelector('.continue-save-lead-btn');
+    if (continueButton) {
+      console.log('MagnetWidget: Found continue save lead button');
+      
+      // Remove any existing event listeners to prevent duplicates
+      continueButton.removeEventListener('click', continueButton._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      continueButton._clickHandler = (e) => {
+        console.log('MagnetWidget: Continue & Save Lead button clicked');
+        this.handleGateBeforeContinue();
+      };
+      
+      // Add the new event listener
+      continueButton.addEventListener('click', continueButton._clickHandler);
+    } else {
+      console.log('MagnetWidget: Continue save lead button not found');
+    }
+  }
+
+  selectAssessmentAnswer(optionId, questionId) {
+    // If questionId is not provided, try to get it from current question
+    if (!questionId) {
+      const questions = this.magnet?.assessmentConfig?.questions || this.magnet?.questions || [];
+      if (!questions) return;
+      
+      const currentQuestion = questions[this.currentQuestionIndex || 0];
+      if (!currentQuestion) return;
+      
+      questionId = currentQuestion.id || 'question-' + (this.currentQuestionIndex || 0);
+    }
+    
+    // Store answer using consistent question ID format
+    const consistentQuestionId = questionId || 'question-' + (this.currentQuestionIndex || 0);
+    
+    this.answers = {
+      ...this.answers,
+      [consistentQuestionId]: optionId
+    };
+    
+    console.log('MagnetWidget: Answer selected:', questionId, optionId);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Consistent question ID used:', consistentQuestionId);
+    console.log('MagnetWidget: Next button should be enabled for question:', 'question-' + (this.currentQuestionIndex || 0));
+    console.log('MagnetWidget: Has answer for this question:', !!this.answers['question-' + (this.currentQuestionIndex || 0)]);
+    console.log('MagnetWidget: Answer stored with key:', consistentQuestionId);
+    console.log('MagnetWidget: Answer value stored:', this.answers[consistentQuestionId]);
+    
+    // Re-render to show selected state
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    
+    // Re-add event listeners for the new content
+    this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    
+    // Force update the Next button state
+    this.updateNextButtonState();
+  }
+
+  goToNextAssessmentQuestion() {
+    const questions = this.magnet?.assessmentConfig?.questions || this.magnet?.questions || [];
+    if (!questions) return;
+    
+    console.log('MagnetWidget: Going to next question');
+    console.log('MagnetWidget: Current index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Total questions:', questions.length);
+    console.log('MagnetWidget: Current answers before navigation:', this.answers);
+    
+    if ((this.currentQuestionIndex || 0) < questions.length - 1) {
+      this.currentQuestionIndex = (this.currentQuestionIndex || 0) + 1;
+      console.log('MagnetWidget: Moving to question:', this.currentQuestionIndex);
+      
+      // Update the DOM with the new question
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      
+      // Re-add event listeners for the new content
+      this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    } else {
+      console.log('MagnetWidget: Last question reached, calculating results');
+      this.calculateAssessmentResults();
+    }
+  }
+
+  goToPreviousAssessmentQuestion() {
+    console.log('MagnetWidget: goToPreviousAssessmentQuestion called');
+    console.log('MagnetWidget: Current question index before:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Can go to previous?', (this.currentQuestionIndex || 0) > 0);
+    
+    if ((this.currentQuestionIndex || 0) > 0) {
+      this.currentQuestionIndex = (this.currentQuestionIndex || 0) - 1;
+      console.log('MagnetWidget: Moving to previous question:', this.currentQuestionIndex);
+      
+      // Update the DOM with the new question
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      
+      // Re-add event listeners for the new content
+      this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      
+      console.log('MagnetWidget: Previous question rendered successfully');
+    } else {
+      console.log('MagnetWidget: Cannot go to previous question - already at first question');
+    }
+  }
+
+  calculateAssessmentResults() {
+    console.log('MagnetWidget: calculateAssessmentResults called');
+    console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    
+    const questions = this.magnet?.assessmentConfig?.questions || this.magnet?.questions || [];
+    if (!questions) {
+      console.log('MagnetWidget: No questions found, returning');
+      return;
+    }
+    
+    console.log('MagnetWidget: Found questions:', questions.length);
+    
+    const totalQuestions = questions.length;
+    let correctAnswers = 0;
+    let incorrectAnswers = 0;
+    
+    const assessmentAnswers = questions.map((question, questionIndex) => {
+      const questionId = question.id || 'question-' + questionIndex;
+      const selectedOptionId = this.answers[questionId];
+      const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
+      const correctOption = question.options.find(opt => opt.isCorrect);
+      
+      const isCorrect = selectedOption?.isCorrect || false;
+      
+      if (isCorrect) {
+        correctAnswers++;
+      } else {
+        incorrectAnswers++;
+      }
+      
+      return {
+        questionId: questionId,
+        optionId: selectedOptionId || '',
+        isCorrect,
+        correctOptionId: correctOption?.id || ''
+      };
+    });
+    
+    const score = Math.round((correctAnswers / totalQuestions) * 100);
+    const passed = score >= (this.magnet.assessmentConfig?.scoring?.passingScore || 70);
+    
+    // Determine performance level
+    let performance = 'excellent';
+    if (score >= 90) performance = 'excellent';
+    else if (score >= 80) performance = 'good';
+    else if (score >= 70) performance = 'average';
+    else if (score >= 60) performance = 'below_average';
+    else performance = 'poor';
+    
+    this.calculatedResult = {
+      answers: assessmentAnswers,
+      totalQuestions,
+      correctAnswers,
+      incorrectAnswers,
+      score,
+      passed,
+      performance
+    };
+    
+    // Check if we need to show lead form for gate-output
+    if (this.magnet.gatingStrategy?.type === "gate-output") {
+      this.showLeadForm = true;
+      this.showResults = false;
+      console.log('MagnetWidget: Showing lead form for gate-output');
+    } else {
+      this.showResults = true;
+      this.showLeadForm = false;
+      console.log('MagnetWidget: Showing results directly');
+    }
+    
+    console.log('MagnetWidget: Assessment state after calculation:');
+    console.log('MagnetWidget: - showResults:', this.showResults);
+    console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: - calculatedResult:', this.calculatedResult);
+    
+    // Re-render to show results or lead form
+    console.log('MagnetWidget: Re-rendering assessment with results');
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    console.log('MagnetWidget: Assessment re-rendered with results');
+  }
+
+  restartAssessment() {
+    this.currentQuestionIndex = 0;
+    this.answers = {};
+    this.showResults = false;
+    this.calculatedResult = null;
+    this.showLeadForm = false;
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+  }
+
+  hideAssessmentLeadForm() {
+    this.showLeadForm = false;
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+  }
+
+  async handleAssessmentLeadFormSubmit(event) {
+    event.preventDefault();
+    
+    try {
+      const form = event.target;
+      const formData = new FormData(form);
+      const leadFormData = {};
+      
+      // Extract form data
+      for (const [key, value] of formData.entries()) {
+        leadFormData[key] = value;
+      }
+      
+      // Prepare assessment answers for lead capture
+      const config = this.magnet?.assessmentConfig;
+      const assessmentAnswers = config?.questions.map(question => {
+        const selectedOptionId = this.answers[question.id];
+        const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
+        const correctOption = question.options.find(opt => opt.isCorrect);
+        
+        return {
+          question: question.question,
+          answer: selectedOption?.text || 'Not answered',
+          correctAnswer: correctOption?.text || 'Unknown',
+          isCorrect: selectedOption?.isCorrect || false,
+          questionType: 'assessment',
+          options: question.options.map(opt => opt.text)
+        };
+      }) || [];
+      
+      // Save lead to database
+      const response = await fetch(this.baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: this.magnetId || 'standalone-magnet',
+          userId: this.userId || 'anonymous-user',
+          data: {
+            inputs: leadFormData,
+            contactInfo: leadFormData,
+            formId: 'assessment-lead-form',
+            formName: 'Assessment Lead Capture',
+            assessmentAnswers: assessmentAnswers,
+            calculatedResult: this.calculatedResult,
+            magnetType: this.magnet.type,
+            magnetTitle: this.magnet.title,
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+      
+      if (response.ok) {
+        console.log('MagnetWidget: Lead saved successfully, showing results');
+        // Hide lead form and show results - like standalone option
+        this.showLeadForm = false;
+        this.showResults = true;
+        
+        // Re-render assessment to show results
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
+        this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+        
+        console.log('MagnetWidget: Assessment re-rendered with results');
+        console.log('MagnetWidget: showResults:', this.showResults);
+        console.log('MagnetWidget: showLeadForm:', this.showLeadForm);
+        console.log('MagnetWidget: calculatedResult:', this.calculatedResult);
+      } else {
+        throw new Error('Failed to save lead');
+      }
+    } catch (error) {
+      console.error('Error submitting assessment lead form:', error);
+      alert('Failed to save your information. Please try again.');
+    }
+  }
+
+  async handleGateBeforeContinue() {
+    try {
+      // Prepare question-answer pairs
+      const config = this.magnet?.assessmentConfig;
+      const questionAnswers = config?.questions.map(question => {
+        const selectedOptionId = this.answers[question.id];
+        const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
+        const correctOption = question.options.find(opt => opt.isCorrect);
+        
+        return {
+          question: question.question,
+          answer: selectedOption?.text || 'Not answered',
+          correctAnswer: correctOption?.text || 'Unknown',
+          isCorrect: selectedOption?.isCorrect || false,
+          questionType: 'assessment',
+          options: question.options.map(opt => opt.text)
+        };
+      }) || [];
+      
+      // Save question-answers to the same lead record using stored contact info
+      const response = await fetch(this.baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: this.magnetId || 'standalone-magnet',
+          userId: this.userId || 'anonymous-user',
+          data: {
+            // Contact information from initial form
+            inputs: this.storedContactInfo,
+            contactInfo: this.storedContactInfo,
+            formId: 'lead-form',
+            formName: 'Lead Capture Form',
+            // User responses from assessment
+            questionAnswers: questionAnswers,
+            magnetType: this.magnet.type,
+            magnetTitle: this.magnet.title,
+            rawInputs: {
+              ...this.answers,
+              // Include contact info in rawInputs so it shows up in leads table
+              name: this.storedContactInfo.name,
+              email: this.storedContactInfo.email,
+              phone: this.storedContactInfo.phone,
+              company: this.storedContactInfo.company
+            },
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+
+      if (response.ok) {
+        // Show success message
+        alert("Thank you! We'll message you soon after analyzing your assessment in detail.");
+        
+        // Reset assessment state
+        this.currentQuestionIndex = 0;
+        this.answers = {};
+        this.calculatedResult = null;
+        this.storedContactInfo = null;
+        
+        // Re-render the assessment
+        this.renderMagnet(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      } else {
+        throw new Error('Failed to save lead');
+      }
+    } catch (error) {
+      console.error('Error handling gate before continue:', error);
+      alert('Failed to save your information. Please try again.');
     }
   }
 
@@ -753,6 +2048,408 @@ class MagnetWidget extends HTMLElement {
       // Still unlock the magnet even if lead submission fails
       this.isGated = false;
       this.renderMagnet(magnet, magnetId, userId, baseUrl);
+    }
+  }
+
+  testAssessmentRender() {
+    console.log('MagnetWidget: Testing assessment render');
+    console.log('MagnetWidget: Current magnet:', this.magnet);
+    
+    // Create a test assessment magnet
+    const testMagnet = {
+      type: "assessment",
+      title: "Test Assessment",
+      description: "This is a test assessment",
+      questions: [
+        {
+          id: "q1",
+          question: "What is 2 + 2?",
+          options: [
+            { id: "opt1", text: "3", isCorrect: false },
+            { id: "opt2", text: "4", isCorrect: true },
+            { id: "opt3", text: "5", isCorrect: false }
+          ]
+        }
+      ]
+    };
+    
+    console.log('MagnetWidget: Test magnet created:', testMagnet);
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(testMagnet, 'test', 'test', 'http://localhost:3003');
+    this.addAssessmentEventListeners(testMagnet, 'test', 'test', 'http://localhost:3003');
+  }
+
+  testNextButton() {
+    console.log('MagnetWidget: Testing Next button functionality');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Has answer for current question:', !!this.answers['question-' + (this.currentQuestionIndex || 0)]);
+    
+    // Try to go to next question
+    this.goToNextAssessmentQuestion();
+    
+    // Log the result
+    setTimeout(() => {
+      console.log('MagnetWidget: After navigation - Current question index:', this.currentQuestionIndex);
+      console.log('MagnetWidget: DOM updated:', !!this.shadowRoot.querySelector('.magnet-container'));
+    }, 100);
+  }
+
+  testCurrentState() {
+    console.log('MagnetWidget: Current Assessment State:');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Magnet:', this.magnet);
+    console.log('MagnetWidget: Navigation buttons found:', this.shadowRoot.querySelectorAll('.assessment-nav-btn').length);
+    
+    // Check if Next button is disabled
+    const nextButton = this.shadowRoot.querySelector('[data-action="next"]');
+    if (nextButton) {
+      console.log('MagnetWidget: Next button found:', nextButton);
+      console.log('MagnetWidget: Next button disabled:', nextButton.disabled);
+      console.log('MagnetWidget: Next button dataset:', nextButton.dataset);
+      console.log('MagnetWidget: Debug disabled:', nextButton.dataset.debugDisabled);
+      console.log('MagnetWidget: Debug answers:', nextButton.dataset.debugAnswers);
+      console.log('MagnetWidget: Debug current question:', nextButton.dataset.debugCurrentQuestion);
+      
+      // Test if the button is clickable
+      console.log('MagnetWidget: Next button classes:', nextButton.className);
+      console.log('MagnetWidget: Next button HTML:', nextButton.outerHTML);
+    } else {
+      console.log('MagnetWidget: Next button not found!');
+    }
+    
+    // Check Previous button too
+    const prevButton = this.shadowRoot.querySelector('[data-action="previous"]');
+    if (prevButton) {
+      console.log('MagnetWidget: Previous button found:', prevButton);
+      console.log('MagnetWidget: Previous button disabled:', prevButton.disabled);
+    } else {
+      console.log('MagnetWidget: Previous button not found!');
+    }
+    
+    // Check all buttons with the class
+    const allNavButtons = this.shadowRoot.querySelectorAll('.assessment-nav-btn');
+    console.log('MagnetWidget: All navigation buttons:', allNavButtons);
+    allNavButtons.forEach((btn, index) => {
+      console.log('MagnetWidget: Button', index, 'action:', btn.dataset.action, 'disabled:', btn.disabled);
+    });
+  }
+
+  forceEnableNextButton() {
+    console.log('MagnetWidget: Force enabling Next button');
+    const nextButton = this.shadowRoot.querySelector('[data-action="next"]');
+    if (nextButton) {
+      nextButton.disabled = false;
+      console.log('MagnetWidget: Next button disabled state set to:', nextButton.disabled);
+    } else {
+      console.log('MagnetWidget: Next button not found for force enable');
+    }
+  }
+
+  testNavigationButtons() {
+    console.log('MagnetWidget: Testing navigation buttons directly');
+    
+    // Test Next button
+    const nextButton = this.shadowRoot.querySelector('[data-action="next"]');
+    if (nextButton) {
+      console.log('MagnetWidget: Testing Next button click');
+      console.log('MagnetWidget: Next button disabled:', nextButton.disabled);
+      nextButton.click();
+    } else {
+      console.log('MagnetWidget: Next button not found for testing');
+    }
+    
+    // Test Previous button
+    const prevButton = this.shadowRoot.querySelector('[data-action="previous"]');
+    if (prevButton) {
+      console.log('MagnetWidget: Testing Previous button click');
+      console.log('MagnetWidget: Previous button disabled:', prevButton.disabled);
+      console.log('MagnetWidget: Previous button dataset:', prevButton.dataset);
+      prevButton.click();
+    } else {
+      console.log('MagnetWidget: Previous button not found for testing');
+    }
+  }
+
+  testFormButtons() {
+    console.log('MagnetWidget: Testing form buttons');
+    
+    // Test Back to Assessment button
+    const backButton = this.shadowRoot.querySelector('.back-to-assessment-btn');
+    if (backButton) {
+      console.log('MagnetWidget: Found back to assessment button, testing click');
+      backButton.click();
+    } else {
+      console.log('MagnetWidget: Back to assessment button not found');
+    }
+    
+    // Test Restart Assessment button
+    const restartButton = this.shadowRoot.querySelector('.restart-assessment-btn');
+    if (restartButton) {
+      console.log('MagnetWidget: Found restart assessment button, testing click');
+      restartButton.click();
+    } else {
+      console.log('MagnetWidget: Restart assessment button not found');
+    }
+    
+    // Test Continue & Save Lead button
+    const continueButton = this.shadowRoot.querySelector('.continue-save-lead-btn');
+    if (continueButton) {
+      console.log('MagnetWidget: Found continue save lead button, testing click');
+      continueButton.click();
+    } else {
+      console.log('MagnetWidget: Continue save lead button not found');
+    }
+  }
+
+  testPreviousButton() {
+    console.log('MagnetWidget: Testing Previous button specifically');
+    
+    const prevButton = this.shadowRoot.querySelector('[data-action="previous"]');
+    if (prevButton) {
+      console.log('MagnetWidget: Previous button found');
+      console.log('MagnetWidget: Previous button disabled:', prevButton.disabled);
+      console.log('MagnetWidget: Previous button dataset:', prevButton.dataset);
+      console.log('MagnetWidget: Previous button classes:', prevButton.className);
+      console.log('MagnetWidget: Previous button HTML:', prevButton.outerHTML);
+      
+      // Test if we can go to previous
+      console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+      console.log('MagnetWidget: Can go to previous?', (this.currentQuestionIndex || 0) > 0);
+      
+      if ((this.currentQuestionIndex || 0) > 0) {
+        console.log('MagnetWidget: Testing Previous button click');
+        prevButton.click();
+      } else {
+        console.log('MagnetWidget: Cannot test Previous button - already at first question');
+      }
+    } else {
+      console.log('MagnetWidget: Previous button not found');
+    }
+  }
+
+  testSeeResults() {
+    console.log('MagnetWidget: Testing See Results functionality');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    
+    const questions = this.magnet?.assessmentConfig?.questions || this.magnet?.questions || [];
+    if (!questions) {
+      console.log('MagnetWidget: No questions found');
+      return;
+    }
+    
+    console.log('MagnetWidget: Total questions:', questions.length);
+    console.log('MagnetWidget: Is last question?', (this.currentQuestionIndex || 0) === questions.length - 1);
+    
+    if ((this.currentQuestionIndex || 0) === questions.length - 1) {
+      console.log('MagnetWidget: On last question, testing See Results');
+      this.calculateAssessmentResults();
+    } else {
+      console.log('MagnetWidget: Not on last question, cannot test See Results');
+    }
+  }
+
+  testLeadForm() {
+    console.log('MagnetWidget: Testing Lead Form functionality');
+    console.log('MagnetWidget: Current showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: Current showResults:', this.showResults);
+    console.log('MagnetWidget: Current calculatedResult:', this.calculatedResult);
+    
+    const leadForm = this.shadowRoot.querySelector('.assessment-lead-form');
+    if (leadForm) {
+      console.log('MagnetWidget: Lead form found');
+      console.log('MagnetWidget: Lead form HTML:', leadForm.outerHTML);
+      
+      // Test form submission
+      console.log('MagnetWidget: Testing form submission');
+      const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+      leadForm.dispatchEvent(submitEvent);
+    } else {
+      console.log('MagnetWidget: Lead form not found');
+    }
+  }
+
+  testProgress() {
+    console.log('MagnetWidget: Testing Progress functionality');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    
+    const questions = this.magnet?.assessmentConfig?.questions || this.magnet?.questions || [];
+    if (!questions) {
+      console.log('MagnetWidget: No questions found');
+      return;
+    }
+    
+    const totalQuestions = questions.length;
+    const progress = ((this.currentQuestionIndex || 0) + 1) / totalQuestions * 100;
+    
+    console.log('MagnetWidget: Total questions:', totalQuestions);
+    console.log('MagnetWidget: Current progress:', progress.toFixed(1) + '%');
+    console.log('MagnetWidget: Progress calculation:', \`(\${(this.currentQuestionIndex || 0) + 1} / \${totalQuestions}) * 100 = \${progress.toFixed(1)}%\`);
+    
+    // Check if progress bar is visible
+    const progressBar = this.shadowRoot.querySelector('.w-full.bg-gray-200.dark\\:bg-gray-700.rounded-full.h-2');
+    if (progressBar) {
+      console.log('MagnetWidget: Progress bar found');
+      console.log('MagnetWidget: Progress bar width:', progressBar.querySelector('div')?.style.width);
+    } else {
+      console.log('MagnetWidget: Progress bar not found');
+    }
+  }
+
+  forceShowProgress() {
+    console.log('MagnetWidget: Force showing progress bar');
+    
+    // Create a simple progress bar and inject it at the top
+    const container = this.shadowRoot.querySelector('.magnet-container');
+    if (container) {
+      const progressDiv = document.createElement('div');
+      progressDiv.innerHTML = \`
+        <div style="margin-bottom: 1rem; padding: 1rem; background-color: #10b981; border: 3px solid #059669; border-radius: 0.5rem; color: white;">
+          <div style="text-align: center; font-weight: bold; margin-bottom: 0.5rem; font-size: 1.25rem;">
+            🚀 FORCED PROGRESS BAR - INJECTED!
+          </div>
+          <div style="width: 100%; height: 25px; background-color: #d1fae5; border-radius: 0.25rem; border: 2px solid #34d399;">
+            <div style="width: 75%; height: 100%; background-color: #059669; border-radius: 0.25rem;"></div>
+          </div>
+          <div style="text-align: center; margin-top: 0.5rem; font-size: 0.875rem;">
+            75% Complete - This was injected by JavaScript
+          </div>
+        </div>
+      \`;
+      
+      // Insert at the top of the container
+      container.insertBefore(progressDiv, container.firstChild);
+      console.log('MagnetWidget: Progress bar injected successfully');
+    } else {
+      console.log('MagnetWidget: Container not found for injection');
+    }
+  }
+
+  testWidth() {
+    console.log('MagnetWidget: Testing width constraints');
+    
+    // Check current container dimensions
+    const container = this.shadowRoot.querySelector('.magnet-container');
+    if (container) {
+      const rect = container.getBoundingClientRect();
+      console.log('MagnetWidget: Container dimensions:', {
+        width: rect.width,
+        height: rect.height,
+        maxWidth: container.style.maxWidth,
+        computedMaxWidth: getComputedStyle(container).maxWidth
+      });
+      
+      // Check if max-width constraints are applied
+      const maxWidthElements = container.querySelectorAll('.max-w-2xl, .max-w-4xl');
+      console.log('MagnetWidget: Found max-width elements:', maxWidthElements.length);
+      
+      maxWidthElements.forEach((el, index) => {
+        const rect = el.getBoundingClientRect();
+        const computedStyle = getComputedStyle(el);
+        console.log('MagnetWidget: Element', index, 'dimensions:', {
+          tagName: el.tagName,
+          className: el.className,
+          width: rect.width,
+          maxWidth: computedStyle.maxWidth,
+          margin: computedStyle.margin
+        });
+      });
+      
+      // Inject a width test indicator
+      const widthTestDiv = document.createElement('div');
+      widthTestDiv.innerHTML = \`
+        <div style="margin: 1rem 0; padding: 1rem; background-color: #6366f1; border: 2px solid #4f46e5; border-radius: 0.5rem; color: white; text-align: center;">
+          <div style="text-align: center; font-weight: bold; margin-bottom: 0.5rem;">
+            📏 WIDTH TEST - Container: \${Math.round(rect.width)}px
+          </div>
+          <div style="font-size: 0.875rem;">
+            Max-width elements: \${maxWidthElements.length} | 
+            Container max-width: \${getComputedStyle(container).maxWidth}
+          </div>
+        </div>
+      \`;
+      
+      container.insertBefore(widthTestDiv, container.firstChild);
+      console.log('MagnetWidget: Width test indicator injected');
+    } else {
+      console.log('MagnetWidget: Container not found for width test');
+    }
+  }
+
+  testWidthConsistency() {
+    console.log('MagnetWidget: Testing width consistency across all assessment parts');
+    
+    // Check all assessment containers
+    const containers = {
+      questions: this.shadowRoot.querySelector('.assessment-questions-container'),
+      results: this.shadowRoot.querySelector('.assessment-results-container'),
+      leadForm: this.shadowRoot.querySelector('.assessment-lead-form-container')
+    };
+    
+    console.log('MagnetWidget: Found containers:', containers);
+    
+    // Check dimensions of each container
+    Object.entries(containers).forEach(([name, container]) => {
+      if (container) {
+        const rect = container.getBoundingClientRect();
+        const computedStyle = getComputedStyle(container);
+        console.log('MagnetWidget:', name, 'container dimensions:', {
+          width: rect.width,
+          maxWidth: computedStyle.maxWidth,
+          margin: computedStyle.margin,
+          padding: computedStyle.padding
+        });
+      } else {
+        console.log('MagnetWidget:', name, 'container not found');
+      }
+    });
+    
+    // Inject width consistency test indicator
+    const container = this.shadowRoot.querySelector('.magnet-container');
+    if (container) {
+      const widthTestDiv = document.createElement('div');
+      widthTestDiv.innerHTML = \`
+        <div style="margin: 1rem 0; padding: 1rem; background-color: #8b5cf6; border: 2px solid #7c3aed; border-radius: 0.5rem; color: white; text-align: center;">
+          <div style="font-weight: bold; margin-bottom: 0.5rem;">
+            📐 WIDTH CONSISTENCY TEST
+          </div>
+          <div style="font-size: 0.875rem;">
+            Questions: \${containers.questions ? Math.round(containers.questions.getBoundingClientRect().width) + 'px' : 'Not found'} | 
+            Results: \${containers.questions ? Math.round(containers.results.getBoundingClientRect().width) + 'px' : 'Not found'} | 
+            Lead Form: \${containers.leadForm ? Math.round(containers.leadForm.getBoundingClientRect().width) + 'px' : 'Not found'}
+          </div>
+        </div>
+      \`;
+      
+      container.insertBefore(widthTestDiv, container.firstChild);
+      console.log('MagnetWidget: Width consistency test indicator injected');
+    }
+  }
+
+  updateNextButtonState() {
+    console.log('MagnetWidget: Updating Next button state');
+    const nextButton = this.shadowRoot.querySelector('[data-action="next"]');
+    
+    if (nextButton) {
+      const hasAnswer = this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)];
+      console.log('MagnetWidget: Has answer for current question:', hasAnswer);
+      console.log('MagnetWidget: Current answers:', this.answers);
+      console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+      console.log('MagnetWidget: Looking for answer key:', 'question-' + (this.currentQuestionIndex || 0));
+      
+      if (hasAnswer) {
+        nextButton.disabled = false;
+        nextButton.classList.remove('disabled:opacity-50', 'disabled:cursor-not-allowed');
+        console.log('MagnetWidget: Next button enabled');
+      } else {
+        nextButton.disabled = true;
+        nextButton.classList.add('disabled:opacity-50', 'disabled:cursor-not-allowed');
+        console.log('MagnetWidget: Next button disabled');
+      }
+    } else {
+      console.log('MagnetWidget: Next button not found for state update');
     }
   }
 
@@ -1220,6 +2917,36 @@ class MagnetWidget extends HTMLElement {
                 border-radius: \${styling.borderRadius}px;
                 font-family: \${styling.fontFamily};
               ">
+                <!-- Assessment Title -->
+                <div class="text-center mb-6">
+                  <h1 class="text-3xl font-bold mb-2" style="color: \${styling.textColor}">
+                    \${magnet.title || 'Assessment'}
+                  </h1>
+                  \${magnet.description ? \`
+                    <p class="text-sm mb-2" style="color: \${styling.textColor}">
+                      \${magnet.description}
+                    </p>
+                  \` : ''}
+                </div>
+                
+                <!-- Progress Bar - Initial Step -->
+                <div class="mb-6">
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium" style="color: \${styling.textColor}">
+                      Step 1: Access Required
+                    </span>
+                    <span class="text-sm opacity-70" style="color: \${styling.textColor}">
+                      0%
+                    </span>
+                  </div>
+                  <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div 
+                      class="h-2 rounded-full transition-all duration-300"
+                      style="width: 0%; background-color: \${styling.primaryColor}"
+                    ></div>
+                  </div>
+                </div>
+                
                 <div class="text-center">
                   <div class="text-4xl mb-4">🔒</div>
                   <h2 class="text-xl font-semibold mb-2" style="color: \${styling.textColor}">
@@ -1843,7 +3570,24 @@ class MagnetWidget extends HTMLElement {
         
         // Unlock the magnet without saving lead
         this.isGated = false;
-        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+        
+        console.log('MagnetWidget: Magnet unlocked, isGated set to:', this.isGated);
+        console.log('MagnetWidget: Stored contact info:', this.storedContactInfo);
+        
+        // For assessment magnets, we need to re-render to show questions
+        console.log('MagnetWidget: Re-rendering after gate-before unlock');
+        console.log('MagnetWidget: Original magnet type:', magnet.type);
+        console.log('MagnetWidget: Original magnet name:', magnet.name);
+        
+        // Always preserve the assessment type if this was originally an assessment
+        let magnetToRender = magnet;
+        if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+            magnet.questions || magnet.assessmentConfig) {
+          console.log('MagnetWidget: Ensuring assessment type is preserved');
+          magnetToRender = { ...magnet, type: "assessment" };
+        }
+        
+        this.renderMagnet(magnetToRender, magnetId, userId, baseUrl);
         return;
       }
       
