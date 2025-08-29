@@ -2978,7 +2978,7 @@ class MagnetWidget extends HTMLElement {
     }
     
     // Restart Quiz button
-    const restartButton = this.shadowRoot.querySelector('.restart-quiz-btn');
+    const restartButton = this.shadowRoot.querySelector('.quiz-restart-btn');
     if (restartButton) {
       console.log('MagnetWidget: Found restart quiz button');
       
