@@ -708,9 +708,6 @@ class MagnetWidget extends HTMLElement {
           <div class="text-6xl mb-4">⏳</div>
           <h3 class="text-xl font-semibold mb-2">Loading...</h3>
           <p class="text-sm opacity-90">Please wait while we load your magnet.</p>
-          <button onclick="this.closest('.magnet-widget').testAssessmentRender()" class="mt-4 px-4 py-2 bg-blue-500 text-white rounded">
-            Test Assessment Render
-          </button>
         </div>
       </div>
     \`;
@@ -2929,22 +2926,7 @@ class MagnetWidget extends HTMLElement {
                 </div>
                 
                 <!-- Progress Bar - Initial Step -->
-                <div class="mb-6">
-                  <div class="flex justify-between items-center mb-2">
-                    <span class="text-sm font-medium" style="color: \${styling.textColor}">
-                      Step 1: Access Required
-                    </span>
-                    <span class="text-sm opacity-70" style="color: \${styling.textColor}">
-                      0%
-                    </span>
-                  </div>
-                  <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                    <div 
-                      class="h-2 rounded-full transition-all duration-300"
-                      style="width: 0%; background-color: \${styling.primaryColor}"
-                    ></div>
-                  </div>
-                </div>
+                
                 
                 <div class="text-center">
                   <div class="text-4xl mb-4">🔒</div>
