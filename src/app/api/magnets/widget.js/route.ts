@@ -288,6 +288,14 @@ class MagnetWidget extends HTMLElement {
         .space-y-6 > * + * { margin-top: 1.5rem; }
         
         /* Spacing */
+        .p-0 { padding: 0; }
+        .p-4 { padding: 1rem; }
+        .p-6 { padding: 1.5rem; }
+        .p-1 { padding: 0.25rem; }
+        .p-2 { padding: 0.5rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-5 { padding: 1.25rem; }
+        .p-7 { padding: 1.75rem; }
         .p-8 { padding: 2rem; }
         .mb-8 { margin-bottom: 2rem; }
         .mb-6 { margin-bottom: 1.5rem; }
@@ -349,7 +357,7 @@ class MagnetWidget extends HTMLElement {
         /* Borders and Shadows */
         .rounded-2xl { border-radius: 1rem; }
         .rounded-lg { border-radius: 0.5rem; }
-        .border { border-width: 1px; }
+        .border { border-width: 1px; border-style: solid; }
         .shadow-theme-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
         
         /* Layout */
@@ -368,7 +376,19 @@ class MagnetWidget extends HTMLElement {
         .bg-gray-200 { background-color: #e5e7eb; }
         .bg-blue-50 { background-color: #eff6ff; }
         .bg-blue-100 { background-color: #dbeafe; }
+        .border-white { border-color: #ffffff; }
         .border-blue-200 { border-color: #bfdbfe; }
+        .border-blue-500 { border-color: #2563eb; }
+        .border-gray-200 { border-color: #e5e7eb; }
+        .border-gray-300 { border-color: #d1d5db; }
+        .border-gray-400 { border-color: #9ca3af; }
+        .border-gray-500 { border-color: #6b7280; }
+        .border-gray-600 { border-color: #4b5563; }
+        .border-gray-700 { border-color: #374151; }
+        .border-gray-800 { border-color: #1f2937; }
+        .border-gray-900 { border-color: #111827; }
+        .border-gray-950 { border-color: #030712; }
+        .border-gray-975 { border-color: #070a13; }
         .bg-blue-600 { background-color: #2563eb; }
         .text-blue-800 { color: #1e40af; }
         
@@ -647,6 +667,40 @@ class MagnetWidget extends HTMLElement {
           max-width: 56rem !important;
           width: 100% !important;
         }
+        
+        /* Missing CSS classes for assessment results */
+        .bg-green-50 { background-color: #f0fdf4; }
+        .bg-red-50 { background-color: #fef2f2; }
+        .border-green-200 { border-color: #bbf7d0; }
+        .border-red-200 { border-color: #fecaca; }
+        .text-green-600 { color: #16a34a; }
+        .text-red-600 { color: #dc2626; }
+        .text-orange-600 { color: #ea580c; }
+        .text-yellow-600 { color: #ca8a04; }
+        .text-blue-600 { color: #2563eb; }
+        .text-blue-900 { color: #1e3a8a; }
+        .text-gray-900 { color: #111827; }
+        .text-gray-600 { color: #4b5563; }
+        .text-gray-700 { color: #374151; }
+        .text-gray-300 { color: #d1d5db; }
+        .dark\\:bg-gray-700 { background-color: #374151; }
+        .dark\\:text-gray-300 { color: #d1d5db; }
+        .dark\\:text-gray-400 { color: #9ca3af; }
+        .dark\\:text-white { color: #ffffff; }
+        .dark\\:bg-gray-900 { background-color: #111827; }
+        .dark\\:text-blue-100 { color: #dbeafe; }
+        .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        .hover\\:shadow-md:hover { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .hover\\:bg-gray-50:hover { background-color: #f9fafb; }
+        .hover\\:border-gray-400:hover { border-color: #9ca3af; }
+        .hover\\:bg-blue-700:hover { background-color: #1d4ed8; }
+        .ml-3 { margin-left: 0.75rem; }
+        .gap-4 { gap: 1rem; }
+        .space-y-3 > * + * { margin-top: 0.75rem; }
+        .items-start { align-items: flex-start; }
+        .justify-center { justify-content: center; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       </style>
       <div class="magnet-container">
         <div class="text-center">
@@ -979,7 +1033,7 @@ class MagnetWidget extends HTMLElement {
                 </div>
         
         <!-- Progress Bar - Always visible like standalone -->
-        <div style="margin-bottom: 1.5rem; padding: 1rem; background-color: #f8fafc; border-radius: 0.5rem; border: 2px solid #e2e8f0;">
+        <div style="margin-bottom: 1.5rem; padding: 1rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
             <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">
               Question \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
@@ -993,41 +1047,10 @@ class MagnetWidget extends HTMLElement {
               style="height: 100%; border-radius: 9999px; transition: width 0.3s ease; background-color: \${styling.primaryColor}; width: \${progress}%;"
             ></div>
           </div>
-          <!-- Debug Info -->
-          <div style="margin-top: 0.5rem; font-size: 0.75rem; color: #6b7280; text-align: center;">
-            Progress: \${progress.toFixed(1)}% | Current: \${(this.currentQuestionIndex || 0) + 1} | Total: \${totalQuestions}
-          </div>
-        </div>
-        
-        <!-- Simple Test Progress Bar -->
-        <div style="margin-bottom: 1rem; padding: 0.5rem; background-color: #fee2e2; border: 2px solid #ef4444; border-radius: 0.25rem;">
-          <div style="text-align: center; color: #dc2626; font-weight: bold; margin-bottom: 0.5rem;">
-            🧪 TEST PROGRESS BAR - Should be visible!
-          </div>
-          <div style="width: 100%; height: 20px; background-color: #fecaca; border-radius: 0.25rem; border: 1px solid #f87171;">
-            <div style="width: \${progress}%; height: 100%; background-color: #ef4444; border-radius: 0.25rem; transition: width 0.3s ease;"></div>
-          </div>
-          <div style="text-align: center; margin-top: 0.5rem; font-size: 0.75rem; color: #dc2626;">
-            \${progress.toFixed(1)}% Complete
-          </div>
-        </div>
-        
-        <!-- Question Counter -->
-        <div class="text-center mb-6">
-          <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full mb-2 border-4 border-blue-200">
-            <span class="text-2xl font-bold text-blue-600 dark:text-blue-400">
-              \${(this.currentQuestionIndex || 0) + 1}
-            </span>
-          </div>
-          <p class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-1">
-            Question \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
-          </p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
-            Current Index: \${this.currentQuestionIndex || 0}
-          </p>
+          
         </div>
 
-                <!-- Question -->
+        <!-- Question -->
         <div class="mb-8">
           <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">
             \${currentQuestion.question}
@@ -1042,51 +1065,8 @@ class MagnetWidget extends HTMLElement {
             </div>
           </div>
         </div>
-        
-        <!-- Debug Test Buttons -->
-        <div class="text-center mb-4">
-          <button data-action="test-next" class="debug-test-btn px-3 py-1 bg-yellow-500 text-white text-xs rounded mr-2">
-            Test Next
-          </button>
-          <button data-action="test-state" class="debug-test-btn px-3 py-1 bg-green-500 text-white text-xs rounded mr-2">
-            Test State
-          </button>
-          <button data-action="test-nav" class="debug-test-btn px-3 py-1 bg-purple-500 text-white text-xs rounded mr-2">
-            Test Nav Buttons
-          </button>
-          <button data-action="test-previous" class="debug-test-btn px-3 py-1 bg-teal-500 text-white text-xs rounded mr-2">
-            Test Previous
-          </button>
-          <button data-action="test-see-results" class="debug-test-btn px-3 py-1 bg-pink-500 text-white text-xs rounded mr-2">
-            Test See Results
-          </button>
-          <button data-action="test-lead-form" class="debug-test-btn px-3 py-1 bg-cyan-500 text-white text-xs rounded mr-2">
-            Test Lead Form
-          </button>
-          <button data-action="test-progress" class="debug-test-btn px-3 py-1 bg-lime-500 text-white text-xs rounded mr-2">
-            Test Progress
-          </button>
-          <button data-action="force-show-progress" class="debug-test-btn px-3 py-1 bg-red-500 text-white text-xs rounded mr-2">
-            Force Show Progress
-          </button>
-          <button data-action="test-width" class="debug-test-btn px-3 py-1 bg-gray-500 text-white text-xs rounded mr-2">
-            Test Width
-          </button>
-          <button data-action="test-width-consistency" class="debug-test-btn px-3 py-1 bg-violet-500 text-white text-xs rounded mr-2">
-            Test Width Consistency
-          </button>
-          <button data-action="test-form-buttons" class="debug-test-btn px-3 py-1 bg-indigo-500 text-white text-xs rounded mr-2">
-            Test Form Buttons
-          </button>
-          <button data-action="update-button-state" class="debug-test-btn px-3 py-1 bg-orange-500 text-white text-xs rounded mr-2">
-            Update Button State
-          </button>
-          <button data-action="force-enable" class="debug-test-btn px-3 py-1 bg-red-500 text-white text-xs rounded">
-            Force Enable Next
-          </button>
-        </div>
-                
-                <div class="space-y-3">
+
+        <div class="space-y-3">
           \${currentQuestion.options && currentQuestion.options.length > 0 ? 
             currentQuestion.options.map((option, index) => {
               const isSelected = this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] === (option.id || 'option-' + index);
@@ -1094,16 +1074,16 @@ class MagnetWidget extends HTMLElement {
                               <button
                 data-option-id="\${option.id || 'option-' + index}"
                 data-question-id="question-\${this.currentQuestionIndex || 0}"
-                class="assessment-option w-full p-4 text-left border-2 rounded-lg transition-all duration-200 \${isSelected ? 
-                  'border-blue-500 bg-blue-50 dark:bg-blue-900/20 shadow-md' : 
-                  'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm'
+                class="assessment-option mb-2 w-full px-4 py-3 text-left border rounded-lg transition-all duration-200 \${isSelected ? 
+                  'border-blue-500 bg-blue-50' : 
+                  'border-gray-200 bg-white'
                 }"
               >
                   <div class="flex items-center justify-between">
-                    <span class="text-lg \${isSelected ? 'text-blue-900 dark:text-blue-100 font-medium' : 'text-gray-900 dark:text-white'}">
+                    <span class="text-lg \${isSelected ? 'text-blue-900 dark:text-blue-100 font-medium border-blue-500' : 'text-gray-900 dark:text-white'}">
                       \${option.text || 'Option ' + (index + 1)}
                     </span>
-                    \${isSelected ? '<span class="text-blue-600 text-xl">✓</span>' : '<span class="text-gray-400 text-xl">○</span>'}
+                    
                   </div>
                 </button>
               \`;
@@ -1122,21 +1102,26 @@ class MagnetWidget extends HTMLElement {
         <button
           data-action="previous"
           \${(this.currentQuestionIndex || 0) === 0 ? 'disabled' : ''}
-          class="assessment-nav-btn px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="assessment-nav-btn px-6 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-300"
           data-debug-disabled="\${(this.currentQuestionIndex || 0) === 0}"
           data-debug-current-index="\${this.currentQuestionIndex || 0}"
         >
           ← Previous
         </button>
         
-        <div class="text-sm text-gray-500 dark:text-gray-400">
-          \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+        <div class="text-center">
+          <div class="text-sm font-medium text-gray-700">
+            \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+          </div>
+          <div class="text-xs text-gray-500">
+            Progress
+          </div>
         </div>
         
         <button
           data-action="next"
           \${(!this.answers || !this.answers['question-' + (this.currentQuestionIndex || 0)]) ? 'disabled' : ''}
-          class="assessment-nav-btn px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="assessment-nav-btn px-6 py-3 bg-blue-600 border border-white hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600 disabled:border-blue-300 shadow-sm hover:shadow-md"
           data-question-id="question-\${this.currentQuestionIndex || 0}"
           data-debug-disabled="\${!this.answers || !this.answers['question-' + (this.currentQuestionIndex || 0)]}"
           data-debug-answers="\${JSON.stringify(this.answers)}"
@@ -1147,6 +1132,12 @@ class MagnetWidget extends HTMLElement {
           \${(this.currentQuestionIndex || 0) === totalQuestions - 1 ? 'See Results' : 'Next →'}
         </button>
               </div>
+        
+        </div>
+
+                
+                
+                
             </div>
           </div>
         </div>
@@ -1168,12 +1159,12 @@ class MagnetWidget extends HTMLElement {
     
     const getPerformanceColor = () => {
       switch (performance) {
-        case 'excellent': return 'text-green-600 dark:text-green-400';
-        case 'good': return 'text-blue-600 dark:text-blue-400';
-        case 'average': return 'text-yellow-600 dark:text-yellow-400';
-        case 'below_average': return 'text-orange-600 dark:text-orange-400';
-        case 'poor': return 'text-red-600 dark:text-red-400';
-        default: return 'text-gray-600 dark:text-gray-400';
+        case 'excellent': return 'text-green-600';
+        case 'good': return 'text-blue-600';
+        case 'average': return 'text-yellow-600';
+        case 'below_average': return 'text-orange-600';
+        case 'poor': return 'text-red-600';
+        default: return 'text-red-600';
       }
     };
 
@@ -1184,7 +1175,7 @@ class MagnetWidget extends HTMLElement {
         case 'average': return '📊';
         case 'below_average': return '⚠️';
         case 'poor': return '📉';
-        default: return '📊';
+        default: return '📉';
       }
     };
 
@@ -1192,145 +1183,132 @@ class MagnetWidget extends HTMLElement {
       <div class="flex justify-center items-center bg-gray-50 min-h-screen">
         <div class="flex items-center justify-center py-8">
           <div class="max-w-4xl w-full px-4">
-            <div class="max-w-4xl mx-auto assessment-results-container">
-              <!-- Assessment Title -->
-              <div class="text-center mb-6">
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                  \${magnet.title || 'Assessment'}
-                </h1>
-                \${magnet.description ? \`
-                  <p class="text-sm text-gray-600 dark:text-gray-400">
-                    \${magnet.description}
+            <div class="max-w-4xl mx-auto">
+              <div class="bg-white rounded-2xl shadow-lg p-8">
+                <!-- Assessment Title -->
+                <div class="text-center mb-6">
+                  <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                    \${magnet.title || 'Assessment'}
+                  </h1>
+                </div>
+                
+                <!-- Progress Bar - Complete -->
+                <div class="mb-6">
+                  <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div 
+                      class="h-2 rounded-full transition-all duration-300"
+                      style="width: 100%; background-color: \${styling.primaryColor}"
+                    ></div>
+                  </div>
+                </div>
+                
+                <div class="text-center mb-8">
+                  <div class="text-6xl mb-4">\${getPerformanceIcon()}</div>
+                  <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                    Assessment Complete!
+                  </h2>
+                  
+                  <div class="text-4xl font-bold mb-2 text-green-600">
+                    \${score}%
+                  </div>
+                  
+                  <div class="\${getPerformanceColor()} text-xl font-semibold mb-2">
+                    \${performance.charAt(0).toUpperCase() + performance.slice(1).replace('_', ' ')} Performance
+                  </div>
+                  
+                  <div class="\${passed ? 'text-green-600' : 'text-red-600'} text-lg font-medium">
+                    \${passed ? '✅ PASSED' : '❌ DID NOT PASS'}
+                  </div>
+                  
+                  <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                    Passing Score: \${config.scoring?.passingScore || 70}%
                   </p>
-                \` : ''}
-              </div>
-              
-              <!-- Progress Bar - Complete -->
-              <div class="mb-6">
-                <div class="flex justify-between items-center mb-2">
-                  <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Assessment Complete
-                  </span>
-                  <span class="text-sm text-gray-500 dark:text-gray-400">
-                    100%
-                  </span>
                 </div>
-                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                  <div 
-                    class="h-2 rounded-full transition-all duration-300"
-                    style="width: 100%; background-color: \${styling.primaryColor}"
-                  ></div>
-                </div>
-              </div>
-              
-              <div class="text-center mb-8">
-                <div class="text-6xl mb-4">\${getPerformanceIcon()}</div>
-                <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-                  Assessment Complete!
-                </h2>
-                
-                <div class="text-4xl font-bold mb-2" style="color: \${styling.primaryColor}">
-                  \${score}%
-                </div>
-                
-                <div class="\${getPerformanceColor()} text-xl font-semibold mb-2">
-                  \${performance.charAt(0).toUpperCase() + performance.slice(1).replace('_', ' ')} Performance
-                </div>
-                
-                <div class="\${passed ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} text-lg font-medium">
-                  \${passed ? '✅ PASSED' : '❌ DID NOT PASS'}
-                </div>
-                
-                              <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                Passing Score: \${config.scoring?.passingScore || 70}%
-              </p>
-              </div>
 
-              <!-- Score Breakdown -->
-              <div class="mb-8">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
-                  Your Results Breakdown
-                </h3>
-                <div class="grid grid-cols-2 gap-4">
-                  <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
-                    <div class="text-2xl font-bold text-green-600 dark:text-green-400">
-                      \${correctAnswers}
-                    </div>
-                    <div class="text-sm text-green-600 dark:text-green-400">
-                      Correct Answers
-                    </div>
-                  </div>
-                  <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 text-center">
-                    <div class="text-2xl font-bold text-red-600 dark:text-red-400">
-                      \${incorrectAnswers}
-                    </div>
-                    <div class="text-sm text-red-600 dark:text-red-400">
-                      Incorrect Answers
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-                      <!-- Detailed Results -->
-        \${(config.scoring?.showCorrectAnswers || false) ? \`
+                <!-- Score Breakdown -->
                 <div class="mb-8">
                   <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
-                    Question-by-Question Results
+                    Your Results Breakdown
                   </h3>
-                  <div class="space-y-3">
-                    \${config.questions.map((question, index) => {
-                      const userAnswer = this.answers ? this.answers[question.id] : null;
-                      const userOption = question.options.find(opt => opt.id === userAnswer);
-                      const correctOption = question.options.find(opt => opt.isCorrect);
-                      const isCorrect = userOption ? userOption.isCorrect : false;
-                      
-                      return \`
-                        <div class="p-4 rounded-lg border \${isCorrect ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'}">
-                          <div class="flex items-start gap-3">
-                            <div class="text-lg \${isCorrect ? 'text-green-600' : 'text-red-600'}">
-                              \${isCorrect ? '✅' : '❌'}
-                            </div>
-                            <div class="flex-1">
-                              <div class="font-medium text-gray-900 dark:text-white mb-2">
-                                Question \${index + 1}: \${question.question}
+                  <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
+                      <div class="text-2xl font-bold text-green-600">
+                        \${correctAnswers}
+                      </div>
+                      <div class="text-sm text-green-600">
+                        Correct Answers
+                      </div>
+                    </div>
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
+                      <div class="text-2xl font-bold text-red-600">
+                        \${incorrectAnswers}
+                      </div>
+                      <div class="text-sm text-red-600">
+                        Incorrect Answers
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Detailed Results -->
+                \${(config.scoring?.showCorrectAnswers || false) ? \`
+                  <div class="mb-8">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+                      Question-by-Question Results
+                    </h3>
+                    <div class="space-y-3">
+                      \${config.questions.map((question, index) => {
+                        const userAnswer = this.answers ? this.answers[question.id] : null;
+                        const userOption = question.options.find(opt => opt.id === userAnswer);
+                        const correctOption = question.options.find(opt => opt.isCorrect);
+                        const isCorrect = userOption ? userOption.isCorrect : false;
+                        
+                        return \`
+                          <div class="p-4 rounded-lg border \${isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}">
+                            <div class="flex items-start gap-3">
+                              <div class="text-lg \${isCorrect ? 'text-green-600' : 'text-red-600'}">
+                                \${isCorrect ? '✅' : '❌'}
                               </div>
-                              <div class="text-sm text-gray-600 dark:text-gray-400">
-                                <div class="mb-1">
-                                  <strong>Your Answer:</strong> \${userOption ? userOption.text : 'Not answered'}
+                              <div class="flex-1">
+                                <div class="font-medium text-gray-900 dark:text-white mb-2">
+                                  Question \${index + 1}: \${question.question}
                                 </div>
-                                \${!isCorrect ? \`
-                                  <div class="text-green-600 dark:text-green-400">
-                                    <strong>Correct Answer:</strong> \${correctOption ? correctOption.text : 'Unknown'}
+                                <div class="text-sm text-gray-600 dark:text-gray-400">
+                                  <div class="mb-1">
+                                    <strong>Your Answer:</strong> \${userOption ? userOption.text : 'Not answered'}
                                   </div>
-                                \` : ''}
+                                  \${!isCorrect ? \`
+                                    <div class="text-green-600">
+                                      <strong>Correct Answer:</strong> \${correctOption ? correctOption.text : 'Unknown'}
+                                    </div>
+                                  \` : ''}
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      \`;
-                    }).join('')}
+                        \`;
+                      }).join('')}
+                    </div>
                   </div>
-                </div>
-              \` : ''}
-
-              <div class="flex justify-center gap-3">
-                <button
-                  data-action="restart-assessment"
-                  class="restart-assessment-btn px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                >
-                  Take Assessment Again
-                </button>
-                
-                <!-- Show Continue & Save Lead button for gate-before assessments -->
-                \${magnet.gatingStrategy?.type === "gate-before" ? \`
-                  <button 
-                    data-action="continue-save-lead"
-                    class="continue-save-lead-btn px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                  >
-                    Continue & Save Lead
-                  </button>
                 \` : ''}
-              </div>
+
+                <div class="flex justify-center">
+                  <button
+                    data-action="restart-assessment"
+                    class="restart-assessment-btn px-6 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
+                  >
+                    Take Assessment Again
+                  </button>
+                  
+                  <!-- Show Continue & Save Lead button for gate-before assessments -->
+                  \${magnet.gatingStrategy?.type === "gate-before" ? \`
+                    <button 
+                      data-action="continue-save-lead"
+                      class="continue-save-lead-btn ml-3 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                    >
+                      Continue & Save Lead
+                    </button>
+                  \` : ''}
                 </div>
               </div>
             </div>
@@ -1371,7 +1349,8 @@ class MagnetWidget extends HTMLElement {
       <div class="flex justify-center items-center bg-gray-50 min-h-screen">
         <div class="flex items-center justify-center py-8">
           <div class="max-w-4xl w-full px-4">
-            <div class="max-w-4xl mx-auto assessment-lead-form-container p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
+            <div class="max-w-4xl mx-auto">
+              <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
               <!-- Assessment Title -->
               <div class="text-center mb-6">
                 <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
@@ -1386,10 +1365,7 @@ class MagnetWidget extends HTMLElement {
               
               <!-- Progress Bar - Final Step -->
               <div class="mb-6">
-                <div class="flex justify-between items-center mb-2">
-                  <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Final Step: Lead Capture
-                  </span>
+                <div class="flex justify-between items-center mb-2">             
                   <span class="text-sm text-gray-500 dark:text-gray-400">
                     100%
                   </span>
@@ -1419,33 +1395,32 @@ class MagnetWidget extends HTMLElement {
                       \${field.label}
                       \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
                     </label>
-                    <input
-                      type="\${field.type === 'email' ? 'email' : 'text'}"
-                      name="\${field.id}"
-                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:text-white"
-                      placeholder="\${field.placeholder}"
-                      required="\${field.required}"
-                    />
+                                          <input
+                        type="\${field.type === 'email' ? 'email' : 'text'}"
+                        name="\${field.id}"
+                        class="w-full px-4 py-3 border border-gray-200 bg-white hover:border-gray-300 rounded-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="\${field.placeholder}"
+                        required="\${field.required}"
+                      />
                   </div>
                 \`).join('')}
                 
-                <div class="flex gap-3 pt-4">
-                  <button
-                    type="button"
-                    data-action="back-to-assessment"
-                    class="back-to-assessment-btn flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                  >
-                    Back to Assessment
-                  </button>
-                  <button
-                    type="submit"
-                    class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                  >
-                    🔓 See Results
-                  </button>
-                </div>
-              </form>
-                </div>
+                                  <div class="flex gap-3 pt-6 border-t border-gray-200 justify-between">
+                    <button
+                      type="button"
+                      data-action="back-to-assessment"
+                      class="back-to-assessment-btn flex-1 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
+                    >
+                      Back to Assessment
+                    </button>
+                    <button
+                      type="submit"
+                      class="flex-1 px-6 py-3 border border-white bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                    >
+                      🔓 See Results
+                    </button>
+                  </div>
+                              </form>
               </div>
             </div>
           </div>
@@ -2912,11 +2887,7 @@ class MagnetWidget extends HTMLElement {
         <div class="flex items-center justify-center py-8">
           <div class="max-w-4xl w-full px-4">
             <div class="max-w-4xl mx-auto">
-              <div class="rounded-2xl p-8 shadow-theme-xs" style="
-                background-color: \${styling.backgroundColor};
-                border-radius: \${styling.borderRadius}px;
-                font-family: \${styling.fontFamily};
-              ">
+              <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
                 <!-- Assessment Title -->
                 <div class="text-center mb-6">
                   <h1 class="text-3xl font-bold mb-2" style="color: \${styling.textColor}">
@@ -3009,7 +2980,7 @@ class MagnetWidget extends HTMLElement {
       <form class="space-y-4 max-w-md mx-auto" id="lead-form">
         \${selectedForm.fields.map(field => \`
           <div>
-            <label class="block text-sm font-medium mb-1" style="color: \${styling.textColor}">
+            <label class="block text-sm font-medium mb-2" style="color: \${styling.textColor}">
               \${field.label}
               \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
             </label>
@@ -3018,12 +2989,10 @@ class MagnetWidget extends HTMLElement {
               id="\${field.id}"
               placeholder="\${field.placeholder}"
               \${field.required ? 'required' : ''}
-                             \${field.type === 'email' ? 'onchange="this.closest(\\'.magnet-widget\\').validateEmail(this)"' : ''}
-              class="w-full rounded-lg border px-3 py-2 text-sm focus-ring-2 focus-ring-opacity-50 outline-none transition-all"
+              \${field.type === 'email' ? 'onchange="this.closest(\\'.magnet-widget\\').validateEmail(this)"' : ''}
+              class="w-full px-4 py-3 border border-gray-200 bg-white hover:border-gray-300 rounded-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               style="
-                border: 1px solid \${styling.primaryColor};
-                background-color: \${styling.backgroundColor};
-                color: #808080;
+                color: #374151;
               "
             />
             \${field.type === 'email' ? \`
@@ -3034,11 +3003,10 @@ class MagnetWidget extends HTMLElement {
         
         <button
           type="submit"
-          class="w-full px-4 py-3 text-white rounded-lg font-medium cursor-pointer mt-6 hover-scale"
+          class="w-full px-6 py-3 text-white rounded-lg font-medium cursor-pointer mt-6 transition-all duration-200 shadow-sm hover:shadow-md"
           style="
             background-color: \${buttonColor}; 
             border: 1px solid \${buttonColor};
-            transition: all 0.2s ease-in-out;
           "
         >
           \${buttonText}
