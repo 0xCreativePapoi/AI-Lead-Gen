@@ -1807,16 +1807,7 @@ class MagnetWidget extends HTMLElement {
                   </button>
                 </div>
 
-                <!-- Debug Info -->
-                <div class="mt-4 p-3 bg-gray-100 rounded text-xs text-gray-600">
-                  <p><strong>Debug Info:</strong></p>
-                  <p>Current Question: \${(this.currentQuestionIndex || 0) + 1}</p>
-                  <p>Answers: \${JSON.stringify(this.answers || {})}</p>
-                  <p>Current Answer: \${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] || 'None'}</p>
-                  <button onclick="this.closest('.magnet-container').__widget.debugQuizState()" class="px-2 py-1 bg-blue-500 text-white rounded text-xs">
-                    Debug State
-                  </button>
-                </div>
+
               </div>
             </div>
           </div>
