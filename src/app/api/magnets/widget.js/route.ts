@@ -536,6 +536,166 @@ class MagnetWidget extends HTMLElement {
           50% { transform: scale(1.02); }
           100% { transform: scale(1); }
         }
+
+        /* Quiz Option Styling */
+        .quiz-option {
+          position: relative;
+          overflow: hidden;
+          cursor: pointer;
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .quiz-option:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .quiz-option:active {
+          transform: scale(0.98);
+        }
+        
+        .quiz-option::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(45deg, transparent, rgba(59, 130, 246, 0.1), transparent);
+          transform: translateX(-100%);
+          transition: transform 0.3s ease;
+        }
+        
+        .quiz-option:hover::before {
+          transform: translateX(100%);
+        }
+        
+        /* Quiz Navigation Button Styling */
+        .quiz-nav-btn:disabled {
+          opacity: 0.5 !important;
+          cursor: not-allowed !important;
+          background-color: #9ca3af !important;
+          color: #6b7280 !important;
+        }
+        
+        .quiz-nav-btn:not(:disabled) {
+          cursor: pointer !important;
+        }
+        
+        /* Quiz Form Styling */
+        .quiz-lead-form input {
+          width: 100%;
+          padding: 0.75rem 1rem;
+          border: 1px solid #d1d5db;
+          border-radius: 0.5rem;
+          font-size: 1rem;
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .quiz-lead-form input:focus {
+          outline: none;
+          border-color: #3b82f6;
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .quiz-lead-form button {
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .quiz-lead-form button:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Quiz Results Styling */
+        .quiz-results-container {
+          max-width: 56rem !important;
+          width: 100% !important;
+        }
+        
+        .quiz-results-container .bg-white {
+          border-radius: 1rem !important;
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+        }
+        
+        .quiz-results-container .personality-result {
+          text-align: center;
+          margin-bottom: 2rem;
+        }
+        
+        .quiz-results-container .personality-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 5rem;
+          height: 5rem;
+          border-radius: 50%;
+          margin-bottom: 1rem;
+        }
+        
+        .quiz-results-container .personality-title {
+          font-size: 1.875rem;
+          font-weight: 700;
+          color: #111827;
+          margin-bottom: 0.5rem;
+        }
+        
+        .quiz-results-container .personality-description {
+          font-size: 1.125rem;
+          color: #6b7280;
+        }
+        
+        .quiz-results-container .category-breakdown {
+          margin-bottom: 2rem;
+        }
+        
+        .quiz-results-container .category-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0.75rem;
+          background-color: #f9fafb;
+          border-radius: 0.5rem;
+          margin-bottom: 0.75rem;
+        }
+        
+        .quiz-results-container .category-color {
+          width: 0.75rem;
+          height: 0.75rem;
+          border-radius: 50%;
+          margin-right: 0.75rem;
+        }
+        
+        .quiz-results-container .category-name {
+          font-weight: 500;
+          color: #111827;
+        }
+        
+        .quiz-results-container .category-score {
+          font-weight: 700;
+          color: #111827;
+        }
+        
+        .quiz-results-container .next-steps {
+          padding: 1.5rem;
+          border-radius: 0.5rem;
+          margin-bottom: 2rem;
+          background-color: #eff6ff;
+          border: 1px solid #dbeafe;
+        }
+        
+        .quiz-results-container .next-steps h4 {
+          font-size: 1.125rem;
+          font-weight: 700;
+          color: #1e40af;
+          margin-bottom: 0.5rem;
+          text-align: center;
+        }
+        
+        .quiz-results-container .next-steps p {
+          color: #1e3a8a;
+          text-align: center;
+        }
         
         /* Debug test buttons */
         .debug-test-btn {
@@ -871,40 +1031,56 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Has fields:', !!magnet.fields);
       console.log('MagnetWidget: Magnet keys:', Object.keys(magnet));
       
-      // For assessment magnets, check gating first
-      // Only gate-before requires initial access restriction
-      if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
-        console.log('MagnetWidget: Assessment is gate-before, showing gating form first');
-        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
-        this.addEventListeners(magnet, magnetId, userId, baseUrl);
-        return;
-      }
+          // For assessment and quiz magnets, check gating first
+    // Only gate-before requires initial access restriction
+    if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
+      console.log('MagnetWidget: Assessment/Quiz is gate-before, showing gating form first');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+      this.addEventListeners(magnet, magnetId, userId, baseUrl);
+      return;
+    }
+    
+    // For gate-output, allow assessment/quiz access but results will be gated
+    if (this.isGated && this.isMagnetGatedForResults(magnet)) {
+      console.log('MagnetWidget: Assessment/Quiz is gate-output, allowing access to assessment/quiz');
+      console.log('MagnetWidget: Results will be gated after completion');
+      console.log('MagnetWidget: ✅ PROCEEDING TO RENDER ASSESSMENT/QUIZ FOR GATE-OUTPUT');
       
-      // For gate-output, allow assessment access but results will be gated
-      if (this.isGated && this.isMagnetGatedForResults(magnet)) {
-        console.log('MagnetWidget: Assessment is gate-output, allowing access to assessment');
-        console.log('MagnetWidget: Results will be gated after completion');
-        console.log('MagnetWidget: ✅ PROCEEDING TO RENDER ASSESSMENT FOR GATE-OUTPUT');
-        
-        // For gate-output, we don't need initial gating - users can take assessment first
-        // The gating will happen when they try to see results
-      }
-      
-      // Assessment is not gated or gating is unlocked, render assessment directly
-      console.log('MagnetWidget: Rendering assessment magnet (gating bypassed)');
-      console.log('MagnetWidget: Gating state - isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
-      console.log('MagnetWidget: Gating strategy:', magnet.gatingStrategy?.type);
-      console.log('MagnetWidget: isMagnetGated:', this.isMagnetGated(magnet));
-      console.log('MagnetWidget: isMagnetGatedForResults:', this.isMagnetGatedForResults(magnet));
-      console.log('MagnetWidget: ✅ RENDERING ASSESSMENT NORMALLY');
-      
-      // Set a flag to indicate we're rendering an assessment (not a gating form)
-      this.isRenderingAssessment = true;
+      // For gate-output, we don't need initial gating - users can take assessment/quiz first
+      // The gating will happen when they try to see results
+    }
+    
+    // Assessment/Quiz is not gated or gating is unlocked, render directly
+    console.log('MagnetWidget: Rendering assessment/quiz magnet (gating bypassed)');
+    console.log('MagnetWidget: Gating state - isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+    console.log('MagnetWidget: Gating strategy:', magnet.gatingStrategy?.type);
+    console.log('MagnetWidget: isMagnetGated:', this.isMagnetGated(magnet));
+    console.log('MagnetWidget: isMagnetGatedForResults:', this.isMagnetGatedForResults(magnet));
+    console.log('MagnetWidget: ✅ RENDERING ASSESSMENT/QUIZ NORMALLY');
+    
+    // Set a flag to indicate we're rendering an assessment/quiz (not a gating form)
+    this.isRenderingAssessment = true;
+    
+    // Check if this is a quiz or assessment
+    if (magnet.type === "quiz" || magnet.quizConfig) {
+      console.log('MagnetWidget: Rendering quiz magnet');
+      console.log('MagnetWidget: Quiz magnet details:', {
+        type: magnet.type,
+        quizConfig: !!magnet.quizConfig,
+        questions: !!magnet.questions,
+        name: magnet.name
+      });
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(magnet, magnetId, userId, baseUrl);
+      this.addQuizEventListeners(magnet, magnetId, userId, baseUrl);
+    } else {
+      console.log('MagnetWidget: Rendering assessment magnet');
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
       this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
-      this.isRenderingAssessment = false;
-      console.log('MagnetWidget: ✅ ASSESSMENT RENDERED SUCCESSFULLY');
-      return;
+    }
+    
+    this.isRenderingAssessment = false;
+    console.log('MagnetWidget: ✅ ASSESSMENT/QUIZ RENDERED SUCCESSFULLY');
+    return;
     }
     
     // TEMPORARY: Force assessment rendering for testing
@@ -916,9 +1092,9 @@ class MagnetWidget extends HTMLElement {
       return;
     }
     
-    // Also check if it has assessment-like properties even if type is not set
-    if ((magnet.questions && magnet.questions.length > 0) || 
-        (magnet.assessmentConfig && magnet.assessmentConfig.questions && magnet.assessmentConfig.questions.length > 0)) {
+    // Also check if it has assessment-like properties even if type is not set (but exclude quiz magnets)
+    if (magnet.type !== "quiz" && ((magnet.questions && magnet.questions.length > 0) || 
+        (magnet.assessmentConfig && magnet.assessmentConfig.questions && magnet.assessmentConfig.questions.length > 0))) {
       console.log('MagnetWidget: Assessment-like magnet detected by properties');
       console.log('MagnetWidget: Magnet type:', magnet.type);
       console.log('MagnetWidget: Has questions:', !!magnet.questions);
@@ -966,10 +1142,15 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
     }
     
-    // If not gated or no gating strategy, render the normal magnet/assessment
-    console.log('MagnetWidget: Rendering normal magnet/assessment (not gated)');
-    if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
-        magnet.questions || magnet.assessmentConfig) {
+    // If not gated or no gating strategy, render the normal magnet/assessment/quiz
+    console.log('MagnetWidget: Rendering normal magnet/assessment/quiz (not gated)');
+    if (magnet.type === "quiz" || magnet.quizConfig) {
+      // Render as quiz
+      console.log('MagnetWidget: Rendering quiz after gate-before unlock');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(magnet, magnetId, userId, baseUrl);
+      this.addQuizEventListeners(magnet, magnetId, userId, baseUrl);
+    } else if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+               magnet.questions || magnet.assessmentConfig) {
       // Render as assessment
       console.log('MagnetWidget: Rendering assessment after gate-before unlock');
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
@@ -1399,6 +1580,888 @@ class MagnetWidget extends HTMLElement {
     \`;
   }
 
+  renderQuiz(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: renderQuiz called');
+    console.log('MagnetWidget: Quiz state:');
+    console.log('MagnetWidget: - currentQuestionIndex:', this.currentQuestionIndex);
+    console.log('MagnetWidget: - showResults:', this.showResults);
+    console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: - calculatedResult:', this.calculatedResult);
+    console.log('MagnetWidget: - magnet type:', magnet.type);
+    console.log('MagnetWidget: - magnet name:', magnet.name);
+    console.log('MagnetWidget: - has quizConfig:', !!magnet.quizConfig);
+    console.log('MagnetWidget: - has questions:', !!magnet.questions);
+    
+    // Get questions from quiz config or direct questions
+    const questions = magnet.quizConfig?.questions || magnet.questions || [];
+    
+    console.log('MagnetWidget: Quiz questions check:');
+    console.log('MagnetWidget: - magnet.quizConfig:', magnet.quizConfig);
+    console.log('MagnetWidget: - magnet.questions:', magnet.questions);
+    console.log('MagnetWidget: - questions array:', questions);
+    console.log('MagnetWidget: - questions length:', questions?.length);
+    
+    // Validate questions
+    if (!questions || questions.length === 0) {
+      console.log('MagnetWidget: ⚠️ No quiz questions found, showing error message');
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+          <div class="text-6xl mb-4">⚠️</div>
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Quiz Not Configured
+          </h2>
+          <p class="text-gray-600 dark:text-gray-300">
+            This quiz needs to be configured with questions and options.
+          </p>
+          <div class="mt-4 p-4 bg-gray-100 rounded text-left text-sm">
+            <p><strong>Debug Info:</strong></p>
+            <p>Magnet Type: \${magnet.type}</p>
+            <p>Has quizConfig: \${!!magnet.quizConfig}</p>
+            <p>Has questions: \${!!magnet.questions}</p>
+            <p>Questions Length: \${questions?.length || 0}</p>
+          </div>
+        </div>
+      \`;
+    }
+
+    // Check if we need to show lead form for gate-before
+    if (magnet.gatingStrategy?.type === "gate-before" && this.isGated && !this.hasUnlockedGating) {
+      // If we're specifically rendering a quiz, don't redirect to gating
+      if (this.isRenderingAssessment) {
+        console.log('MagnetWidget: ✅ Quiz rendering in progress - bypassing gating redirect');
+        console.log('MagnetWidget: isRenderingAssessment:', this.isRenderingAssessment);
+      } else {
+        console.log('MagnetWidget: 🚨 REDIRECTING TO GATE-BEFORE FORM!');
+        console.log('MagnetWidget: isGated:', this.isGated, 'gatingStrategy:', magnet.gatingStrategy?.type);
+        console.log('MagnetWidget: hasUnlockedGating:', this.hasUnlockedGating);
+        console.log('MagnetWidget: This should NOT happen after gating unlock!');
+        return this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+      }
+    }
+    
+    // If we've already unlocked gating, don't redirect back
+    if (magnet.gatingStrategy?.type === "gate-before" && this.hasUnlockedGating) {
+      console.log('MagnetWidget: ✅ Gating already unlocked, proceeding to quiz');
+      console.log('MagnetWidget: isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+    }
+    
+    // Additional check to prevent redirecting back to gating
+    if (magnet.gatingStrategy?.type === "gate-before" && !this.isGated) {
+      console.log('MagnetWidget: ✅ Gate-before magnet but not gated - proceeding to quiz');
+      console.log('MagnetWidget: isGated:', this.isGated, 'storedContactInfo:', !!this.storedContactInfo);
+    }
+
+    // Check if we need to show lead form for gate-output
+    if (magnet.gatingStrategy?.type === "gate-output" && this.showLeadForm) {
+      console.log('MagnetWidget: Showing gate-output lead form for quiz');
+      return this.renderQuizLeadForm(magnet, magnetId, userId, baseUrl);
+    }
+
+    // Check if we need to show results
+    if (this.showResults && this.calculatedResult) {
+      console.log('MagnetWidget: Showing quiz results');
+      return this.renderQuizResults(magnet, magnetId, userId, baseUrl);
+    }
+
+    // Default: Show quiz questions
+    console.log('MagnetWidget: Showing quiz questions');
+    return this.renderQuizQuestions(magnet, magnetId, userId, baseUrl);
+  }
+
+  renderQuizQuestions(magnet, magnetId, userId, baseUrl) {
+    // Get questions from quiz config or direct questions
+    const questions = magnet.quizConfig?.questions || magnet.questions || [];
+    const currentQuestion = questions[this.currentQuestionIndex || 0];
+    const totalQuestions = questions.length;
+    
+    console.log('MagnetWidget: Rendering quiz question:', this.currentQuestionIndex || 0);
+    console.log('MagnetWidget: Current question:', currentQuestion);
+    console.log('MagnetWidget: Total questions:', totalQuestions);
+    
+    if (!currentQuestion || !currentQuestion.question) {
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+          <div class="text-6xl mb-4">⚠️</div>
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Question Not Found
+          </h2>
+          <p class="text-gray-600 dark:text-gray-300">
+            The current question could not be loaded.
+          </p>
+        </div>
+      \`;
+    }
+    
+    const progress = ((this.currentQuestionIndex || 0) + 1) / totalQuestions * 100;
+    const styling = magnet.styling || { primaryColor: "#3B82F6" };
+    
+    console.log('MagnetWidget: Quiz progress calculation:');
+    console.log('MagnetWidget: - Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: - Total questions:', totalQuestions);
+    console.log('MagnetWidget: - Progress:', progress.toFixed(1) + '%');
+    console.log('MagnetWidget: - Styling:', styling);
+
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-4xl mx-auto">
+              <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+                <!-- Quiz Title -->
+                <div class="text-center mb-6">
+                  <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                    \${magnet.title || 'Quiz'}
+                  </h1>
+                  \${magnet.description ? \`
+                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                      \${magnet.description}
+                    </p>
+                  \` : ''}
+                </div>
+        
+                <!-- Progress Bar - Always visible like standalone -->
+                <div style="margin-bottom: 1.5rem; padding: 1rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">
+                      Question \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+                    </span>
+                    <span style="font-size: 0.875rem; color: #6b7280;">
+                      \${Math.round(progress)}%
+                    </span>
+                  </div>
+                  <div style="width: 100%; height: 8px; background-color: #e5e7eb; border-radius: 9999px; overflow: hidden;">
+                    <div 
+                      style="height: 100%; border-radius: 9999px; transition: width 0.3s ease; background-color: \${styling.primaryColor}; width: \${progress}%;"
+                    ></div>
+                  </div>
+                </div>
+
+                <!-- Question -->
+                <div class="mb-8">
+                  <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">
+                    \${currentQuestion.question}
+                  </h2>
+                  
+                  <!-- Question Status -->
+                  <div class="flex items-center justify-center mb-4">
+                    <div class="flex items-center space-x-2">
+                      <div class="flex items-center space-x-1">
+                        <div class="w-2 h-2 rounded-full \${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] ? 'bg-green-500' : 'bg-gray-300'}"></div>
+                        <span class="text-xs text-gray-500">\${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] ? 'Answered' : 'Not answered'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-3">
+                    \${currentQuestion.options && currentQuestion.options.length > 0 ? 
+                      currentQuestion.options.map((option, index) => {
+                        const isSelected = this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] === (option.id || 'option-' + index);
+                        return \`
+                          <button
+                            data-option-id="\${option.id || 'option-' + index}"
+                            data-question-id="question-\${this.currentQuestionIndex || 0}"
+                            class="quiz-option mb-2 w-full px-4 py-3 text-left border rounded-lg transition-all duration-200 \${isSelected ? 
+                              'border-blue-500 bg-blue-50' : 
+                              'border-gray-200 bg-white hover:border-gray-300'
+                            }"
+                          >
+                            <div class="flex items-center justify-between">
+                              <span class="text-lg \${isSelected ? 'text-blue-900 dark:text-blue-100 font-medium' : 'text-gray-900 dark:text-white'}">
+                                \${option.text || 'Option ' + (index + 1)}
+                              </span>
+                            </div>
+                          </button>
+                        \`;
+                      }).join('') : \`
+                        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+                          <div class="text-4xl mb-2">⚠️</div>
+                          <p class="text-sm">No options configured for this question.</p>
+                        </div>
+                      \`
+                    }
+                  </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex justify-between items-center pt-6 border-t border-gray-200">
+                  <button
+                    data-action="previous-question"
+                    class="quiz-nav-btn px-6 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 \${(this.currentQuestionIndex || 0) === 0 ? 'opacity-50 cursor-not-allowed' : ''}"
+                    \${(this.currentQuestionIndex || 0) === 0 ? 'disabled' : ''}
+                  >
+                    ← Previous
+                  </button>
+                  
+                  <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-500">
+                      \${(this.currentQuestionIndex || 0) + 1} of \${totalQuestions}
+                    </span>
+                  </div>
+                  
+                  <button
+                    data-action="next-question"
+                    class="quiz-nav-btn px-6 py-3 bg-blue-600 border border-blue-500 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600 disabled:border-blue-300 shadow-sm hover:shadow-md \${!this.answers || !this.answers['question-' + (this.currentQuestionIndex || 0)] ? 'opacity-50 cursor-not-allowed' : ''}"
+                    \${!this.answers || !this.answers['question-' + (this.currentQuestionIndex || 0)] ? 'disabled' : ''}
+                  >
+                    \${(this.currentQuestionIndex || 0) === totalQuestions - 1 ? 'See Results' : 'Next →'}
+                  </button>
+                </div>
+
+                <!-- Debug Info -->
+                <div class="mt-4 p-3 bg-gray-100 rounded text-xs text-gray-600">
+                  <p><strong>Debug Info:</strong></p>
+                  <p>Current Question: \${(this.currentQuestionIndex || 0) + 1}</p>
+                  <p>Answers: \${JSON.stringify(this.answers || {})}</p>
+                  <p>Current Answer: \${this.answers && this.answers['question-' + (this.currentQuestionIndex || 0)] || 'None'}</p>
+                  <button onclick="this.closest('.magnet-container').__widget.debugQuizState()" class="px-2 py-1 bg-blue-500 text-white rounded text-xs">
+                    Debug State
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderQuizResults(magnet, magnetId, userId, baseUrl) {
+    if (!this.calculatedResult) {
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">
+          <div class="text-6xl mb-4">⚠️</div>
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            Results Not Available
+          </h2>
+          <p class="text-gray-600 dark:text-gray-300">
+            Quiz results could not be calculated.
+          </p>
+        </div>
+      \`;
+    }
+
+    const config = magnet.quizConfig || magnet;
+    const styling = magnet.styling || { primaryColor: "#3B82F6" };
+    
+    // Always try to get results - either from winning result or fallback
+    const winningResult = this.calculatedResult.winningResult;
+    const resultScores = this.calculatedResult.resultScores || {};
+    const configResults = config.results || [];
+
+    console.log('MagnetWidget: Rendering quiz results');
+    console.log('MagnetWidget: Winning result:', winningResult);
+    console.log('MagnetWidget: All result scores:', resultScores);
+    console.log('MagnetWidget: Config results:', configResults);
+    
+    // If no winning result but we have config results, create a fallback
+    let displayResult = winningResult;
+    if (!displayResult && configResults.length > 0) {
+      // Find the result with highest score
+      const highestScore = Math.max(...Object.values(resultScores));
+      displayResult = configResults.find(result => resultScores[result.id] === highestScore) || configResults[0];
+      console.log('MagnetWidget: Using fallback result:', displayResult);
+    }
+    
+    // If still no result, create a basic one
+    if (!displayResult) {
+      displayResult = {
+        name: 'Quiz Master',
+        description: 'Congratulations! You have completed the quiz successfully.',
+        nextSteps: 'Explore our tools and resources to continue your journey.',
+        color: styling.primaryColor
+      };
+      console.log('MagnetWidget: Using basic result:', displayResult);
+    }
+    
+    return \`
+      <div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
+        <!-- Quiz Title -->
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            \${magnet.title || 'Quiz'}
+          </h1>
+          \${magnet.description ? \`
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+              \${magnet.description}
+            </p>
+          \` : ''}
+        </div>
+        
+        <!-- Progress Bar - Final Step -->
+        <div class="mb-6">
+          <div class="flex justify-between items-center mb-2">             
+            <span class="text-sm text-gray-500 dark:text-gray-400">
+              100%
+            </span>
+          </div>
+          <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+            <div 
+              class="h-2 rounded-full transition-all duration-300"
+              style="width: 100%; background-color: \${styling.primaryColor}"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Results Container -->
+        <div class="quiz-results-container">
+          <!-- Personality Result (like standalone quiz) -->
+          <div class="personality-result text-center mb-8">
+            <div class="personality-icon w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl font-bold text-white"
+                 style="background-color: \${displayResult.color || styling.primaryColor}">
+              \${displayResult.name.charAt(0)}
+            </div>
+            <h2 class="personality-title text-2xl font-bold text-gray-900 dark:text-white mb-4">
+              You are a \${displayResult.name}!
+            </h2>
+            <p class="personality-description text-lg text-gray-600 dark:text-gray-300 mb-6">
+              \${displayResult.description}
+            </p>
+          </div>
+
+          <!-- Results Breakdown (ALWAYS show results) -->
+          <div class="category-breakdown mb-8">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+              Your Results Breakdown
+            </h3>
+            <div class="space-y-3">
+              \${configResults.length > 0 ? 
+                // Show config results if available
+                configResults.map((result) => \`
+                  <div class="category-item flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div class="flex items-center gap-3">
+                      <div class="category-color w-4 h-4 rounded-full" style="background-color: \${result.color || '#6B7280'}"></div>
+                      <span class="category-name font-medium text-gray-900 dark:text-white">
+                        \${result.name}
+                      </span>
+                    </div>
+                    <span class="category-score text-lg font-bold text-gray-900 dark:text-white">
+                      \${resultScores[result.id] || 0} pts
+                    </span>
+                  </div>
+                \`).join('') :
+                // Show default categories if no config results
+                Object.entries(resultScores).map(([category, score]) => \`
+                  <div class="category-item flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div class="flex items-center gap-3">
+                      <div class="category-color w-4 h-4 rounded-full" style="background-color: \${styling.primaryColor}"></div>
+                      <span class="category-name font-medium text-gray-900 dark:text-white">
+                        \${category}
+                      </span>
+                    </div>
+                    <span class="category-score text-lg font-bold text-gray-900 dark:text-white">
+                      \${score} pts
+                    </span>
+                  </div>
+                \`).join('')
+              }
+            </div>
+          </div>
+
+          <!-- Next Steps (like standalone quiz) -->
+          <div class="next-steps bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6 mb-6">
+            <h3 class="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">
+              Next Steps
+            </h3>
+            <p class="text-blue-800 dark:text-blue-200">
+              \${displayResult.nextSteps}
+            </p>
+          </div>
+
+          <!-- Take Quiz Again Button (like standalone quiz) -->
+          <div class="flex justify-center">
+            <button class="quiz-restart-btn px-6 py-3 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+              Take Quiz Again
+            </button>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  calculateQuizResults(config) {
+    if (!config.questions || !this.answers) {
+      console.log('MagnetWidget: No questions or answers found for quiz results');
+      return;
+    }
+
+    console.log('MagnetWidget: Quiz config structure:');
+    console.log('MagnetWidget: - Config:', config);
+    console.log('MagnetWidget: - Questions:', config.questions);
+    console.log('MagnetWidget: - Results:', config.results);
+    console.log('MagnetWidget: - First question options:', config.questions[0]?.options);
+    console.log('MagnetWidget: - First option scores:', config.questions[0]?.options[0]?.scores);
+    
+    console.log('MagnetWidget: Current answers state:');
+    console.log('MagnetWidget: - this.answers:', this.answers);
+    console.log('MagnetWidget: - Object.keys(this.answers):', Object.keys(this.answers));
+    console.log('MagnetWidget: - Object.values(this.answers):', Object.values(this.answers));
+
+    const totalQuestions = config.questions.length;
+    let correctAnswers = 0;
+    let incorrectAnswers = 0;
+    
+    // Initialize scores for all results (like standalone quiz)
+    const resultScores = {};
+    if (config.results && config.results.length > 0) {
+      config.results.forEach(result => {
+        resultScores[result.id] = 0;
+      });
+      console.log('MagnetWidget: Initialized result scores for config results:', resultScores);
+    } else {
+      // If no config results, create default categories for scoring
+      resultScores['General Knowledge'] = 0;
+      resultScores['Problem Solving'] = 0;
+      resultScores['Critical Thinking'] = 0;
+      console.log('MagnetWidget: No config results found, using default categories:', resultScores);
+    }
+    
+    console.log('MagnetWidget: Final result scores structure:', resultScores);
+    
+    // Calculate scores based on answers (like standalone quiz logic)
+    const quizAnswers = Object.entries(this.answers).map(([questionKey, optionId]) => {
+      console.log('MagnetWidget: Processing answer key:', questionKey, 'optionId:', optionId);
+      
+      // Extract question index from the key (e.g., 'question-0' -> 0)
+      const questionIndex = parseInt(questionKey.replace('question-', ''));
+      const question = config.questions[questionIndex];
+      
+      if (!question) {
+        console.log('MagnetWidget: Question not found for index:', questionIndex);
+        return null;
+      }
+      
+      console.log('MagnetWidget: Found question:', question.question);
+      
+      const selectedOption = question.options.find(opt => opt.id === optionId);
+      if (!selectedOption) {
+        console.log('MagnetWidget: Selected option not found for ID:', optionId);
+        return null;
+      }
+      
+      console.log('MagnetWidget: Processing answer for question:', question.question);
+      console.log('MagnetWidget: Selected option:', selectedOption.text);
+      console.log('MagnetWidget: Option scores:', selectedOption.scores);
+      
+      // Add scores to results (like standalone quiz)
+      if (selectedOption.scores && config.results && config.results.length > 0) {
+        // Use predefined scores from quiz config
+        Object.entries(selectedOption.scores).forEach(([resultId, score]) => {
+          if (resultScores.hasOwnProperty(resultId)) {
+            resultScores[resultId] = (resultScores[resultId] || 0) + score;
+            console.log('MagnetWidget: Added', score, 'points to result', resultId, 'Total:', resultScores[resultId]);
+          }
+        });
+      } else {
+        // No predefined scores - distribute points based on question index
+        const categories = Object.keys(resultScores);
+        const categoryIndex = questionIndex % categories.length;
+        const category = categories[categoryIndex];
+        const pointsToAdd = 1;
+        
+        resultScores[category] = (resultScores[category] || 0) + pointsToAdd;
+        console.log('MagnetWidget: No predefined scores, added', pointsToAdd, 'point to category', category, 'for question', questionIndex, 'Total:', resultScores[category]);
+      }
+      
+      // Check if answer is correct (for basic scoring)
+      const isCorrect = selectedOption.isCorrect || false;
+      if (isCorrect) {
+        correctAnswers++;
+      } else {
+        incorrectAnswers++;
+      }
+      
+      return {
+        questionId: questionKey,
+        questionIndex: questionIndex,
+        optionId: optionId,
+        isCorrect,
+        selectedOption: selectedOption
+      };
+    }).filter(answer => answer !== null);
+    
+    const score = Math.round((correctAnswers / totalQuestions) * 100);
+    const passed = score >= (config.scoring?.passingScore || 70);
+    
+    // Determine performance level
+    let performance = 'excellent';
+    if (score >= 90) performance = 'excellent';
+    else if (score >= 80) performance = 'good';
+    else if (score >= 70) performance = 'average';
+    else if (score >= 60) performance = 'below_average';
+    else performance = 'poor';
+    
+    // Find the highest scoring result (like standalone quiz)
+    let winningResult = null;
+    if (config.results && Object.keys(resultScores).length > 0) {
+      const highestScore = Math.max(...Object.values(resultScores));
+      winningResult = config.results.find(result => resultScores[result.id] === highestScore);
+      console.log('MagnetWidget: Highest score:', highestScore, 'Winning result:', winningResult);
+    }
+    
+    this.calculatedResult = {
+      answers: quizAnswers,
+      totalQuestions,
+      correctAnswers,
+      incorrectAnswers,
+      score,
+      passed,
+      performance,
+      resultScores,        // All result scores (like standalone)
+      winningResult        // The winning result (like standalone)
+    };
+    
+    // Check if we need to show lead form for gate-output
+    if (this.magnet.gatingStrategy?.type === "gate-output") {
+      this.showLeadForm = true;
+      this.showResults = false;
+      console.log('MagnetWidget: Showing lead form for gate-output quiz');
+    } else {
+      this.showResults = true;
+      this.showLeadForm = false;
+      console.log('MagnetWidget: Showing quiz results directly');
+    }
+    
+    console.log('MagnetWidget: Quiz state after calculation:');
+    console.log('MagnetWidget: - showResults:', this.showResults);
+    console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: - calculatedResult:', this.calculatedResult);
+    console.log('MagnetWidget: - Result scores:', resultScores);
+    console.log('MagnetWidget: - Winning result:', winningResult);
+    
+    // Re-render to show results or lead form
+    console.log('MagnetWidget: Re-rendering quiz with results');
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    console.log('MagnetWidget: Quiz re-rendered with results');
+  }
+
+  getDefaultCategory(questionIndex, totalQuestions) {
+    // Distribute questions across default categories evenly
+    const categories = ['Productivity Tools', 'Creative Tools', 'Communication Tools'];
+    
+    // Calculate how many questions should go to each category
+    const questionsPerCategory = Math.ceil(totalQuestions / categories.length);
+    
+    // Determine which category this question belongs to
+    const categoryIndex = Math.floor(questionIndex / questionsPerCategory);
+    
+    // Ensure we don't go beyond available categories
+    const finalCategoryIndex = Math.min(categoryIndex, categories.length - 1);
+    
+    console.log('MagnetWidget: Question', questionIndex, 'of', totalQuestions, '-> Category:', categories[finalCategoryIndex], '(index:', finalCategoryIndex, ')');
+    
+    return categories[finalCategoryIndex];
+  }
+
+
+
+
+  getCategoryColor(category) {
+    // Define colors for different categories
+    const categoryColors = {
+      'Productivity Tools': '#3b82f6', // Blue
+      'Creative Tools': '#ec4899',     // Pink
+      'Communication Tools': '#f97316', // Orange
+      'General': '#6b7280'             // Gray
+    };
+    
+    return categoryColors[category] || '#6b7280';
+  }
+
+  // Helper method to create sample quiz data with category weights (for testing)
+  createSampleQuizData() {
+    return {
+      questions: [
+        {
+          id: 'q1',
+          question: 'What type of work do you do most often?',
+          options: [
+            {
+              id: 'q1_a1',
+              text: 'Data analysis and reporting',
+              categoryWeights: {
+                'Productivity Tools': 2,
+                'Creative Tools': 0,
+                'Communication Tools': 1
+              }
+            },
+            {
+              id: 'q1_a2',
+              text: 'Design and creative work',
+              categoryWeights: {
+                'Productivity Tools': 0,
+                'Creative Tools': 3,
+                'Communication Tools': 1
+              }
+            },
+            {
+              id: 'q1_a3',
+              text: 'Team collaboration and meetings',
+              categoryWeights: {
+                'Productivity Tools': 1,
+                'Creative Tools': 0,
+                'Communication Tools': 3
+              }
+            }     
+          ]
+        },
+        {
+          id: 'q2',
+          question: 'What frustrates you most about your current tools?',
+          options: [
+            {
+              id: 'q2_a1',
+              text: 'They slow down my workflow',
+              categoryWeights: {
+                'Productivity Tools': 3,
+                'Creative Tools': 1,
+                'Communication Tools': 0
+              }
+            },
+            {
+              id: 'q2_a2',
+              text: 'They limit my creative expression',
+              categoryWeights: {
+                'Productivity Tools': 0,
+                'Creative Tools': 3,
+                'Communication Tools': 1
+              }
+            },
+            {
+              id: 'q2_a3',
+              text: 'They make team communication difficult',
+              categoryWeights: {
+                'Productivity Tools': 1,
+                'Creative Tools': 0,
+                'Communication Tools': 3
+              }
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  // Fallback method for basic quiz results when no winning result is found
+  renderBasicQuizResults(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || { primaryColor: "#3B82F6" };
+    const config = magnet.quizConfig || magnet;
+    
+    // Calculate basic scores using the new method
+    this.calculateQuizResults(config);
+    const categoryScores = this.calculatedResult?.resultScores || {};
+    
+    // Create a simple fallback personality result
+    const personalityResult = {
+      letter: 'Q',
+      title: 'Quiz Complete!',
+      description: 'You have completed the quiz successfully.',
+      nextSteps: 'Explore our tools and resources to continue your journey.'
+    };
+    
+    return \`
+      <div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
+        <!-- Quiz Title -->
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            \${magnet.title || 'Quiz'}
+          </h1>
+          \${magnet.description ? \`
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+              \${magnet.description}
+            </p>
+          \` : ''}
+        </div>
+        
+        <!-- Progress Bar - Final Step -->
+        <div class="mb-6">
+          <div class="flex justify-between items-center mb-2">             
+            <span class="text-sm text-gray-500 dark:text-gray-400">
+              100%
+            </span>
+          </div>
+          <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+            <div 
+              class="h-2 rounded-full transition-all duration-300"
+              style="width: 100%; background-color: \${styling.primaryColor}"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Results Container -->
+        <div class="quiz-results-container">
+          <!-- Personality Result -->
+          <div class="personality-result text-center mb-8">
+            <div class="personality-icon w-24 h-24 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl font-bold text-white"
+                 style="background-color: \${styling.primaryColor}">
+              \${personalityResult.letter}
+            </div>
+            <h2 class="personality-title text-2xl font-bold text-gray-900 dark:text-white mb-4">
+              \${personalityResult.title}
+            </h2>
+            <p class="personality-description text-lg text-gray-600 dark:text-gray-300 mb-6">
+              \${personalityResult.description}
+            </p>
+          </div>
+
+          <!-- Category Results Breakdown -->
+          <div class="category-breakdown mb-8">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+              Your Results Breakdown
+            </h3>
+            <div class="space-y-3">
+              \${Object.entries(categoryScores).map(([category, score]) => {
+                const categoryColor = this.getCategoryColor(category);
+                return \`
+                  <div class="category-item flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <div class="flex items-center gap-3">
+                      <div class="category-color w-4 h-4 rounded-full" style="background-color: \${categoryColor}"></div>
+                      <span class="category-name font-medium text-gray-900 dark:text-white">
+                        \${category}
+                      </span>
+                    </div>
+                    <span class="category-score text-lg font-bold text-gray-900 dark:text-white">
+                      \${score} pts
+                    </span>
+                  </div>
+                \`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Next Steps -->
+          <div class="next-steps bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6 mb-6">
+            <h3 class="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">
+              Next Steps
+            </h3>
+            <p class="text-blue-800 dark:text-blue-200">
+              \${personalityResult.nextSteps}
+            </p>
+          </div>
+
+          <!-- Take Quiz Again Button -->
+          <div class="flex justify-center">
+            <button class="quiz-restart-btn px-6 py-3 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+              Take Quiz Again
+            </button>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
+  renderQuizLeadForm(magnet, magnetId, userId, baseUrl) {
+    const styling = magnet.styling || {
+      primaryColor: "#3B82F6",
+      backgroundColor: "#FFFFFF",
+      textColor: "#1F2937",
+      borderRadius: 8,
+      fontFamily: "Inter, sans-serif"
+    };
+
+    const selectedForm = magnet.leadForms?.find(form => form.id === magnet.gatingStrategy?.leadFormId);
+    
+    if (!selectedForm) {
+      return \`
+        <div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">
+          <div class="text-center">
+            <div class="text-6xl mb-4">⚠️</div>
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+              Lead Capture Form Not Configured
+            </h2>
+            <p class="text-gray-600 dark:text-gray-300">
+              Please contact the administrator to set up the lead capture form.
+            </p>
+          </div>
+        </div>
+      \`;
+    }
+    
+    return \`
+      <div class="flex justify-center items-center bg-gray-50 min-h-screen">
+        <div class="flex items-center justify-center py-8">
+          <div class="max-w-4xl w-full px-4">
+            <div class="max-w-4xl mx-auto">
+              <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-8">
+                <!-- Quiz Title -->
+                <div class="text-center mb-6">
+                  <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                    \${magnet.title || 'Quiz'}
+                  </h1>
+                  \${magnet.description ? \`
+                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                      \${magnet.description}
+                    </p>
+                  \` : ''}
+                </div>
+                
+                <!-- Progress Bar - Final Step -->
+                <div class="mb-6">
+                  <div class="flex justify-between items-center mb-2">             
+                    <span class="text-sm text-gray-500 dark:text-gray-400">
+                      100%
+                    </span>
+                  </div>
+                  <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div 
+                      class="h-2 rounded-full transition-all duration-300"
+                      style="width: 100%; background-color: \${styling.primaryColor}"
+                    ></div>
+                  </div>
+                </div>
+                
+                <div class="text-center mb-6">
+                  <div class="text-6xl mb-4">🔒</div>
+                  <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                    Unlock Your Quiz Results
+                  </h2>
+                  <p class="text-gray-600 dark:text-gray-300 mb-6">
+                    Enter your information to see your performance results
+                  </p>
+                </div>
+                
+                <form class="quiz-lead-form space-y-4">
+                  \${selectedForm.fields.map((field) => \`
+                    <div>
+                      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        \${field.label}
+                        \${field.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
+                      </label>
+                      <input
+                        type="\${field.type === 'email' ? 'email' : 'text'}"
+                        name="\${field.id}"
+                        class="w-full px-4 py-3 border border-gray-200 bg-white hover:border-gray-300 rounded-lg transition-all duration-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="\${field.placeholder}"
+                        required="\${field.required}"
+                      />
+                    </div>
+                  \`).join('')}
+                  
+                  <div class="flex gap-3 pt-6 border-t border-gray-200 justify-between">
+                    <button
+                      type="button"
+                      data-action="back-to-quiz"
+                      class="back-to-quiz-btn px-6 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
+                    >
+                      ← Back to Quiz
+                    </button>
+                    
+                    <button
+                      type="submit"
+                      class="submit-quiz-lead-btn px-6 py-3 bg-blue-600 border border-blue-500 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                    >
+                      🔓 Unlock Results
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+  }
+
   renderAssessmentLeadForm(magnet, magnetId, userId, baseUrl) {
     const styling = magnet.styling || {
       primaryColor: "#3B82F6",
@@ -1598,6 +2661,116 @@ class MagnetWidget extends HTMLElement {
     });
   }
 
+  addQuizEventListeners(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: addQuizEventListeners called');
+    
+    // Store magnet reference for quiz methods
+    this.magnet = magnet;
+    this.magnetId = magnetId;
+    this.userId = userId;
+    this.baseUrl = baseUrl;
+    
+    // Initialize quiz state if not already set
+    if (this.currentQuestionIndex === undefined) {
+      this.currentQuestionIndex = 0;
+    }
+    if (!this.answers) {
+      this.answers = {};
+    }
+    if (this.showResults === undefined) {
+      this.showResults = false;
+    }
+    if (this.showLeadForm === undefined) {
+      this.showLeadForm = false;
+    }
+    if (!this.calculatedResult) {
+      this.calculatedResult = null;
+    }
+    
+    console.log('MagnetWidget: Setting up quiz event listeners');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Quiz state after initialization:');
+    console.log('MagnetWidget: - isGated:', this.isGated);
+    console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: - showResults:', this.showResults);
+    console.log('MagnetWidget: - currentQuestionIndex:', this.currentQuestionIndex);
+    
+    // Clear any existing event listeners to prevent conflicts
+    this.clearExistingEventListeners();
+    
+    // Add event listeners for quiz options
+    setTimeout(() => {
+      this.addQuizOptionListeners();
+      this.addQuizNavigationListeners();
+      this.addQuizFormListeners();
+      
+      // Add restart button listener if showing results
+      if (this.showResults) {
+        this.addQuizRestartListener();
+      }
+      
+      // Make debug method accessible from DOM
+      const container = this.shadowRoot.querySelector('.magnet-container');
+      if (container) {
+        container.__widget = this;
+      }
+    }, 100);
+  }
+
+  addQuizOptionListeners() {
+    // Add event listeners for quiz answer option buttons
+    const optionButtons = this.shadowRoot.querySelectorAll('.quiz-option');
+    optionButtons.forEach(button => {
+      button.addEventListener('click', (e) => {
+        const optionId = e.target.dataset.optionId;
+        const questionId = e.target.dataset.questionId;
+        console.log('MagnetWidget: Quiz option clicked:', optionId, 'for question:', questionId);
+        this.selectQuizAnswer(optionId, questionId);
+      });
+    });
+  }
+
+  addQuizNavigationListeners() {
+    // Add event listeners for quiz navigation buttons
+    const navButtons = this.shadowRoot.querySelectorAll('.quiz-nav-btn');
+    console.log('MagnetWidget: Found quiz navigation buttons:', navButtons.length);
+    
+    if (navButtons.length === 0) {
+      console.error('MagnetWidget: No quiz navigation buttons found!');
+      return;
+    }
+    
+    navButtons.forEach((button, index) => {
+      const action = button.dataset.action;
+      console.log('MagnetWidget: Setting up quiz navigation button', index, 'action:', action);
+      console.log('MagnetWidget: Button element:', button);
+      console.log('MagnetWidget: Button dataset:', button.dataset);
+      console.log('MagnetWidget: Button disabled state:', button.disabled);
+      
+      // Remove any existing event listeners to prevent duplicates
+      button.removeEventListener('click', button._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      button._clickHandler = (e) => {
+        console.log('MagnetWidget: Quiz navigation button clicked!');
+        const action = e.target.dataset.action;
+        console.log('MagnetWidget: Quiz navigation clicked:', action);
+        console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+        console.log('MagnetWidget: Current answers:', this.answers);
+        
+        if (action === 'previous-question') {
+          this.goToPreviousQuizQuestion();
+        } else if (action === 'next-question') {
+          this.goToNextQuizQuestion();
+        }
+      };
+      
+      // Add the new event listener
+      button.addEventListener('click', button._clickHandler);
+    });
+  }
+
   addAssessmentNavigationListeners() {
     // Add event listeners for navigation buttons
     const navButtons = this.shadowRoot.querySelectorAll('.assessment-nav-btn');
@@ -1768,6 +2941,86 @@ class MagnetWidget extends HTMLElement {
 
   }
 
+  addQuizFormListeners() {
+    // Add event listeners for quiz form buttons
+    console.log('MagnetWidget: Setting up quiz form listeners');
+    
+    // Quiz Lead Form submission
+    const leadForm = this.shadowRoot.querySelector('.quiz-lead-form');
+    if (leadForm) {
+      console.log('MagnetWidget: Found quiz lead form');
+      
+      // Remove any existing event listeners to prevent duplicates
+      leadForm.removeEventListener('submit', leadForm._submitHandler);
+      
+      // Create a new submit handler and store it on the form
+      leadForm._submitHandler = (e) => {
+        console.log('MagnetWidget: Quiz lead form submitted');
+        e.preventDefault();
+        this.handleQuizLeadFormSubmit(e);
+      };
+      
+      // Add the new event listener
+      leadForm.addEventListener('submit', leadForm._submitHandler);
+    } else {
+      console.log('MagnetWidget: Quiz lead form not found');
+    }
+    
+    // Back to Quiz button
+    const backButton = this.shadowRoot.querySelector('.back-to-quiz-btn');
+    if (backButton) {
+      console.log('MagnetWidget: Found back to quiz button');
+      
+      // Remove any existing event listeners to prevent duplicates
+      backButton.removeEventListener('click', backButton._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      backButton._clickHandler = (e) => {
+        console.log('MagnetWidget: Back to Quiz button clicked');
+        this.hideQuizLeadForm();
+      };
+      
+      // Add the new event listener
+      backButton.addEventListener('click', backButton._clickHandler);
+    } else {
+      console.log('MagnetWidget: Quiz back button not found');
+    }
+    
+    // Restart Quiz button
+    const restartButton = this.shadowRoot.querySelector('.restart-quiz-btn');
+    if (restartButton) {
+      console.log('MagnetWidget: Found restart quiz button');
+      
+      // Remove any existing event listeners to prevent duplicates
+      restartButton.removeEventListener('click', restartButton._clickHandler);
+      
+      // Create a new click handler and store it on the button
+      restartButton._clickHandler = (e) => {
+        console.log('MagnetWidget: Restart Quiz button clicked');
+        this.restartQuiz();
+      };
+      
+      // Add the new event listener
+      restartButton.addEventListener('click', restartButton._clickHandler);
+    } else {
+      console.log('MagnetWidget: Quiz restart button not found');
+    }
+  }
+
+  // Debug method to check quiz state
+  debugQuizState() {
+    console.log('MagnetWidget: === QUIZ STATE DEBUG ===');
+    console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Answers keys:', Object.keys(this.answers || {}));
+    console.log('MagnetWidget: Answers values:', Object.values(this.answers || {}));
+    console.log('MagnetWidget: Magnet:', this.magnet);
+    console.log('MagnetWidget: Quiz config:', this.magnet?.quizConfig);
+    console.log('MagnetWidget: Questions:', this.magnet?.quizConfig?.questions);
+    console.log('MagnetWidget: Results:', this.magnet?.quizConfig?.results);
+    console.log('MagnetWidget: ================================');
+  }
+
   selectAssessmentAnswer(optionId, questionId) {
     // If questionId is not provided, try to get it from current question
     if (!questionId) {
@@ -1807,6 +3060,44 @@ class MagnetWidget extends HTMLElement {
     
     // Re-add event listeners for the new content
     this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    
+    // Force update the Next button state
+    this.updateNextButtonState();
+  }
+
+  selectQuizAnswer(optionId, questionId) {
+    // If questionId is not provided, try to get it from current question
+    if (!questionId) {
+      const questions = this.magnet?.quizConfig?.questions || this.magnet?.questions || [];
+      if (!questions) return;
+      
+      const currentQuestion = questions[this.currentQuestionIndex || 0];
+      if (!currentQuestion) return;
+      
+      questionId = currentQuestion.id || 'question-' + (this.currentQuestionIndex || 0);
+    }
+    
+    // Store answer using the exact format that the quiz questions expect
+    const questionIndexKey = 'question-' + (this.currentQuestionIndex || 0);
+    
+    this.answers = {
+      ...this.answers,
+      [questionIndexKey]: optionId
+    };
+    
+    console.log('MagnetWidget: Quiz answer selected:', questionId, optionId);
+    console.log('MagnetWidget: Current quiz answers:', this.answers);
+    console.log('MagnetWidget: Question index key used:', questionIndexKey);
+    console.log('MagnetWidget: Next button should be enabled for question:', questionIndexKey);
+    console.log('MagnetWidget: Has answer for this question:', !!this.answers[questionIndexKey]);
+    console.log('MagnetWidget: Answer stored with key:', questionIndexKey);
+    console.log('MagnetWidget: Answer value stored:', this.answers[questionIndexKey]);
+    
+    // Re-render to show selected state
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    
+    // Re-add event listeners for the new content
+    this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
     
     // Force update the Next button state
     this.updateNextButtonState();
@@ -1854,6 +3145,56 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Previous question rendered successfully');
     } else {
       console.log('MagnetWidget: Cannot go to previous question - already at first question');
+    }
+  }
+
+  goToNextQuizQuestion() {
+    const questions = this.magnet?.quizConfig?.questions || this.magnet?.questions || [];
+    if (!questions) return;
+    
+    console.log('MagnetWidget: Going to next quiz question');
+    console.log('MagnetWidget: Current index:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Total questions:', questions.length);
+    console.log('MagnetWidget: Current answers before navigation:', this.answers);
+    
+    if ((this.currentQuestionIndex || 0) < questions.length - 1) {
+      this.currentQuestionIndex = (this.currentQuestionIndex || 0) + 1;
+      console.log('MagnetWidget: Moving to quiz question:', this.currentQuestionIndex);
+      console.log('MagnetWidget: Preserved answers during navigation:', this.answers);
+      
+      // Update the DOM with the new question
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      
+      // Re-add event listeners for the new content
+      this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    } else {
+      console.log('MagnetWidget: Last quiz question reached, calculating results');
+      console.log('MagnetWidget: Final answers before calculation:', this.answers);
+      
+      // Get the quiz config and call the proper calculation method
+      const config = this.magnet?.quizConfig || this.magnet;
+      this.calculateQuizResults(config);
+    }
+  }
+
+  goToPreviousQuizQuestion() {
+    console.log('MagnetWidget: goToPreviousQuizQuestion called');
+    console.log('MagnetWidget: Current quiz question index before:', this.currentQuestionIndex);
+    console.log('MagnetWidget: Can go to previous?', (this.currentQuestionIndex || 0) > 0);
+    
+    if ((this.currentQuestionIndex || 0) > 0) {
+      this.currentQuestionIndex = (this.currentQuestionIndex || 0) - 1;
+      console.log('MagnetWidget: Moving to previous quiz question:', this.currentQuestionIndex);
+      
+      // Update the DOM with the new question
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      
+      // Re-add event listeners for the new content
+      this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+      
+      console.log('MagnetWidget: Previous quiz question rendered successfully');
+    } else {
+      console.log('MagnetWidget: Cannot go to previous quiz question - already at first question');
     }
   }
 
@@ -1964,6 +3305,15 @@ class MagnetWidget extends HTMLElement {
     console.log('MagnetWidget: Assessment re-rendered with results');
   }
 
+
+
+    
+
+    
+
+    
+
+
   restartAssessment() {
     this.currentQuestionIndex = 0;
     this.answers = {};
@@ -1974,10 +3324,26 @@ class MagnetWidget extends HTMLElement {
     this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
   }
 
+  restartQuiz() {
+    this.currentQuestionIndex = 0;
+    this.answers = {};
+    this.showResults = false;
+    this.calculatedResult = null;
+    this.showLeadForm = false;
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+  }
+
   hideAssessmentLeadForm() {
     this.showLeadForm = false;
     this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
     this.addAssessmentEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+  }
+
+  hideQuizLeadForm() {
+    this.showLeadForm = false;
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+    this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
   }
 
   async handleAssessmentLeadFormSubmit(event) {
@@ -2056,7 +3422,81 @@ class MagnetWidget extends HTMLElement {
     }
   }
 
-
+  async handleQuizLeadFormSubmit(event) {
+    event.preventDefault();
+    
+    try {
+      const form = event.target;
+      const formData = new FormData(form);
+      const leadFormData = {};
+      
+      // Extract form data
+      for (const [key, value] of formData.entries()) {
+        leadFormData[key] = value;
+      }
+      
+      // Prepare quiz answers for lead capture
+      const config = this.magnet?.quizConfig;
+      const quizAnswers = config?.questions.map(question => {
+        const selectedOptionId = this.answers[question.id];
+        const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
+        const correctOption = question.options.find(opt => opt.isCorrect);
+        
+        return {
+          question: question.question,
+          answer: selectedOption?.text || 'Not answered',
+          correctAnswer: correctOption?.text || 'Unknown',
+          isCorrect: selectedOption?.isCorrect || false,
+          questionType: 'quiz',
+          options: question.options.map(opt => opt.text)
+        };
+      }) || [];
+      
+      // Save lead to database
+      const response = await fetch(this.baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: this.magnetId || 'standalone-magnet',
+          userId: this.userId || 'anonymous-user',
+          data: {
+            inputs: leadFormData,
+            contactInfo: leadFormData,
+            formId: 'quiz-lead-form',
+            formName: 'Quiz Lead Capture',
+            quizAnswers: quizAnswers,
+            calculatedResult: this.calculatedResult,
+            magnetType: this.magnet.type,
+            magnetTitle: this.magnet.title,
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+      
+      if (response.ok) {
+        console.log('MagnetWidget: Quiz lead saved successfully, showing results');
+        // Hide lead form and show results - like standalone option
+        this.showLeadForm = false;
+        this.showResults = true;
+        
+        // Re-render quiz to show results
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(this.magnet, this.magnetId, this.userId, this.baseUrl);
+        this.addQuizEventListeners(this.magnet, this.magnetId, this.userId, this.baseUrl);
+        
+        console.log('MagnetWidget: Quiz re-rendered with results');
+        console.log('MagnetWidget: showResults:', this.showResults);
+        console.log('MagnetWidget: showLeadForm:', this.showLeadForm);
+        console.log('MagnetWidget: calculatedResult:', this.calculatedResult);
+      } else {
+        throw new Error('Failed to save lead');
+      }
+    } catch (error) {
+      console.error('Error submitting quiz lead form:', error);
+      alert('Failed to save your information. Please try again.');
+    }
+  }
 
   async handleLeadSubmission(magnet, magnetId, userId, baseUrl, form) {
     const formData = new FormData(form);
@@ -3653,18 +5093,28 @@ class MagnetWidget extends HTMLElement {
         console.log('MagnetWidget: Original magnet type:', magnet.type);
         console.log('MagnetWidget: Original magnet name:', magnet.name);
         
-        // Always preserve the assessment type if this was originally an assessment
+        // Preserve the original magnet type and render accordingly
         let magnetToRender = magnet;
-        if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
-            magnet.questions || magnet.assessmentConfig) {
-          console.log('MagnetWidget: Ensuring assessment type is preserved');
-          magnetToRender = { ...magnet, type: "assessment" };
-        }
+        console.log('MagnetWidget: Rendering magnet after gate-before unlock');
+        console.log('MagnetWidget: Magnet type:', magnet.type);
+        console.log('MagnetWidget: Has quizConfig:', !!magnet.quizConfig);
+        console.log('MagnetWidget: Has assessmentConfig:', !!magnet.assessmentConfig);
         
-        // Clear any existing content and render the assessment directly
-        console.log('MagnetWidget: Rendering assessment directly after gate-before unlock');
-        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnetToRender, magnetId, userId, baseUrl);
-        this.addAssessmentEventListeners(magnetToRender, magnetId, userId, baseUrl);
+        // Render based on the actual magnet type
+        if (magnet.type === "quiz") {
+          console.log('MagnetWidget: Rendering quiz after gate-before unlock');
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(magnetToRender, magnetId, userId, baseUrl);
+          this.addQuizEventListeners(magnetToRender, magnetId, userId, baseUrl);
+        } else if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+                   magnet.questions || magnet.assessmentConfig) {
+          console.log('MagnetWidget: Rendering assessment after gate-before unlock');
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnetToRender, magnetId, userId, baseUrl);
+          this.addAssessmentEventListeners(magnetToRender, magnetId, userId, baseUrl);
+        } else {
+          console.log('MagnetWidget: Rendering normal magnet after gate-before unlock');
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderNormalMagnet(magnetToRender, magnetId, userId, baseUrl);
+          this.addEventListeners(magnetToRender, magnetId, userId, baseUrl);
+        }
         return;
       }
       
