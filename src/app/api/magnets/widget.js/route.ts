@@ -20,12 +20,13 @@ class MagnetWidget extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     
     // Initialize properties
-    this.isGated = true; // Start gated by default
+    this.isGated = true; // Start gated by default (will be adjusted based on gating strategy)
     this.isCalculating = false;
     this.values = {};
     this.result = null;
     this.storedContactInfo = null; // Store contact info for gate-before access
     this.hasUnlockedGating = false; // Flag to prevent gating redirect after unlock
+    this.isRenderingAssessment = false; // Flag to prevent gating redirect during assessment rendering
   }
 
   connectedCallback() {
@@ -871,22 +872,38 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Magnet keys:', Object.keys(magnet));
       
       // For assessment magnets, check gating first
+      // Only gate-before requires initial access restriction
       if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
-        console.log('MagnetWidget: Assessment is gated, showing gating form first');
+        console.log('MagnetWidget: Assessment is gate-before, showing gating form first');
         this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
         this.addEventListeners(magnet, magnetId, userId, baseUrl);
         return;
       }
       
+      // For gate-output, allow assessment access but results will be gated
+      if (this.isGated && this.isMagnetGatedForResults(magnet)) {
+        console.log('MagnetWidget: Assessment is gate-output, allowing access to assessment');
+        console.log('MagnetWidget: Results will be gated after completion');
+        console.log('MagnetWidget: ✅ PROCEEDING TO RENDER ASSESSMENT FOR GATE-OUTPUT');
+        
+        // For gate-output, we don't need initial gating - users can take assessment first
+        // The gating will happen when they try to see results
+      }
+      
       // Assessment is not gated or gating is unlocked, render assessment directly
       console.log('MagnetWidget: Rendering assessment magnet (gating bypassed)');
       console.log('MagnetWidget: Gating state - isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+      console.log('MagnetWidget: Gating strategy:', magnet.gatingStrategy?.type);
+      console.log('MagnetWidget: isMagnetGated:', this.isMagnetGated(magnet));
+      console.log('MagnetWidget: isMagnetGatedForResults:', this.isMagnetGatedForResults(magnet));
+      console.log('MagnetWidget: ✅ RENDERING ASSESSMENT NORMALLY');
       
       // Set a flag to indicate we're rendering an assessment (not a gating form)
       this.isRenderingAssessment = true;
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
       this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
       this.isRenderingAssessment = false;
+      console.log('MagnetWidget: ✅ ASSESSMENT RENDERED SUCCESSFULLY');
       return;
     }
     
@@ -934,12 +951,13 @@ class MagnetWidget extends HTMLElement {
         this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
         this.addEventListeners(magnet, magnetId, userId, baseUrl);
         return;
-      } else if (magnet.gatingStrategy?.type === "gate-output") {
-        console.log('MagnetWidget: Rendering magnet with gated results');
-        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMagnetWithGatedResults(magnet, magnetId, userId, baseUrl);
-        this.addEventListeners(magnet, magnetId, userId, baseUrl);
-        return;
       }
+    }
+    
+    // For gate-output, render the assessment normally (results will be gated later)
+    if (this.isGated && this.isMagnetGatedForResults(magnet)) {
+      console.log('MagnetWidget: Gate-output strategy detected, rendering assessment normally');
+      console.log('MagnetWidget: Results will be gated after completion');
     }
     
     // If we've unlocked gating, log it
@@ -1008,6 +1026,23 @@ class MagnetWidget extends HTMLElement {
         console.log('MagnetWidget: This should NOT happen after gating unlock!');
         return this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
       }
+    }
+    
+    // For gate-output, we should NOT redirect to gating initially
+    // Users should be able to take the assessment first
+    if (magnet.gatingStrategy?.type === "gate-output") {
+      console.log('MagnetWidget: ✅ Gate-output strategy - allowing assessment access');
+      console.log('MagnetWidget: - No initial gating required');
+      console.log('MagnetWidget: - Results will be gated after completion');
+    }
+    
+    // Debug gate-output strategy
+    if (magnet.gatingStrategy?.type === "gate-output") {
+      console.log('MagnetWidget: 🔍 Gate-output strategy detected in renderAssessment');
+      console.log('MagnetWidget: - isGated:', this.isGated);
+      console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+      console.log('MagnetWidget: - showResults:', this.showResults);
+      console.log('MagnetWidget: - hasUnlockedGating:', this.hasUnlockedGating);
     }
     
     // If we've already unlocked gating, don't redirect back
@@ -1315,11 +1350,9 @@ class MagnetWidget extends HTMLElement {
                       Question-by-Question Results
                     </h3>
                     <div class="space-y-3">
-                      \${config.questions.map((question, index) => {
-                        const userAnswer = this.answers ? this.answers[question.id] : null;
-                        const userOption = question.options.find(opt => opt.id === userAnswer);
-                        const correctOption = question.options.find(opt => opt.isCorrect);
-                        const isCorrect = userOption ? userOption.isCorrect : false;
+                      \${this.calculatedResult.answers.map((answer, index) => {
+                        const question = config.questions.find(q => q.id === answer.questionId) || config.questions[index];
+                        const isCorrect = answer.isCorrect;
                         
                         return \`
                           <div class="p-4 rounded-lg border \${isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}">
@@ -1329,15 +1362,15 @@ class MagnetWidget extends HTMLElement {
                               </div>
                               <div class="flex-1">
                                 <div class="font-medium text-gray-900 dark:text-white mb-2">
-                                  Question \${index + 1}: \${question.question}
+                                  Question \${index + 1}: \${question ? question.question : 'Unknown Question'}
                                 </div>
                                 <div class="text-sm text-gray-600 dark:text-gray-400">
                                   <div class="mb-1">
-                                    <strong>Your Answer:</strong> \${userOption ? userOption.text : 'Not answered'}
+                                    <strong>Your Answer:</strong> \${answer.selectedOptionText || 'Not answered'}
                                   </div>
                                   \${!isCorrect ? \`
                                     <div class="text-green-600">
-                                      <strong>Correct Answer:</strong> \${correctOption ? correctOption.text : 'Unknown'}
+                                      <strong>Correct Answer:</strong> \${answer.correctOptionText || 'Unknown'}
                                     </div>
                                   \` : ''}
                                 </div>
@@ -1750,18 +1783,24 @@ class MagnetWidget extends HTMLElement {
     // Store answer using consistent question ID format
     const consistentQuestionId = questionId || 'question-' + (this.currentQuestionIndex || 0);
     
+    // Also store by question index for backup
+    const questionIndexKey = 'question-' + (this.currentQuestionIndex || 0);
+    
     this.answers = {
       ...this.answers,
-      [consistentQuestionId]: optionId
+      [consistentQuestionId]: optionId,
+      [questionIndexKey]: optionId  // Store by index as backup
     };
     
     console.log('MagnetWidget: Answer selected:', questionId, optionId);
     console.log('MagnetWidget: Current answers:', this.answers);
     console.log('MagnetWidget: Consistent question ID used:', consistentQuestionId);
-    console.log('MagnetWidget: Next button should be enabled for question:', 'question-' + (this.currentQuestionIndex || 0));
-    console.log('MagnetWidget: Has answer for this question:', !!this.answers['question-' + (this.currentQuestionIndex || 0)]);
+    console.log('MagnetWidget: Question index key used:', questionIndexKey);
+    console.log('MagnetWidget: Next button should be enabled for question:', questionIndexKey);
+    console.log('MagnetWidget: Has answer for this question:', !!this.answers[questionIndexKey]);
     console.log('MagnetWidget: Answer stored with key:', consistentQuestionId);
     console.log('MagnetWidget: Answer value stored:', this.answers[consistentQuestionId]);
+    console.log('MagnetWidget: Answer also stored with index key:', this.answers[questionIndexKey]);
     
     // Re-render to show selected state
     this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(this.magnet, this.magnetId, this.userId, this.baseUrl);
@@ -1839,7 +1878,25 @@ class MagnetWidget extends HTMLElement {
     
     const assessmentAnswers = questions.map((question, questionIndex) => {
       const questionId = question.id || 'question-' + questionIndex;
-      const selectedOptionId = this.answers[questionId];
+      
+      // Try multiple possible answer keys to find the stored answer
+      let selectedOptionId = this.answers[questionId];
+      
+      // If not found by question.id, try by index-based key
+      if (!selectedOptionId) {
+        selectedOptionId = this.answers['question-' + questionIndex];
+      }
+      
+      // If still not found, try by question order
+      if (!selectedOptionId) {
+        selectedOptionId = this.answers[question.order];
+      }
+      
+      console.log('MagnetWidget: Looking for answer for question:', questionId);
+      console.log('MagnetWidget: Tried keys:', [questionId, 'question-' + questionIndex, question.order]);
+      console.log('MagnetWidget: Found answer:', selectedOptionId);
+      console.log('MagnetWidget: All stored answers:', this.answers);
+      
       const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
       const correctOption = question.options.find(opt => opt.isCorrect);
       
@@ -1855,7 +1912,9 @@ class MagnetWidget extends HTMLElement {
         questionId: questionId,
         optionId: selectedOptionId || '',
         isCorrect,
-        correctOptionId: correctOption?.id || ''
+        correctOptionId: correctOption?.id || '',
+        selectedOptionText: selectedOption?.text || 'Not answered',
+        correctOptionText: correctOption?.text || 'Unknown'
       };
     });
     
@@ -2895,7 +2954,14 @@ class MagnetWidget extends HTMLElement {
   }
 
   isMagnetGated(magnet) {
-    return magnet.gatingStrategy && (magnet.gatingStrategy.type === "gate-before" || magnet.gatingStrategy.type === "gate-output");
+    // For gate-output, we don't consider it "gated" initially since users can take the assessment
+    // Only gate-before requires initial access restriction
+    return magnet.gatingStrategy && magnet.gatingStrategy.type === "gate-before";
+  }
+
+  isMagnetGatedForResults(magnet) {
+    // Check if results are gated (for gate-output strategy)
+    return magnet.gatingStrategy && magnet.gatingStrategy.type === "gate-output";
   }
 
   renderGateBeforeForm(magnet, magnetId, userId, baseUrl) {
