@@ -25,6 +25,7 @@ class MagnetWidget extends HTMLElement {
     this.values = {};
     this.result = null;
     this.storedContactInfo = null; // Store contact info for gate-before access
+    this.hasUnlockedGating = false; // Flag to prevent gating redirect after unlock
   }
 
   connectedCallback() {
@@ -872,10 +873,23 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Has fields:', !!magnet.fields);
       console.log('MagnetWidget: Magnet keys:', Object.keys(magnet));
       
-      // Always render assessment for assessment type magnets
-      console.log('MagnetWidget: Rendering assessment magnet');
+      // For assessment magnets, check gating first
+      if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
+        console.log('MagnetWidget: Assessment is gated, showing gating form first');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+        this.addEventListeners(magnet, magnetId, userId, baseUrl);
+        return;
+      }
+      
+      // Assessment is not gated or gating is unlocked, render assessment directly
+      console.log('MagnetWidget: Rendering assessment magnet (gating bypassed)');
+      console.log('MagnetWidget: Gating state - isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+      
+      // Set a flag to indicate we're rendering an assessment (not a gating form)
+      this.isRenderingAssessment = true;
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
       this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      this.isRenderingAssessment = false;
       return;
     }
     
@@ -916,29 +930,55 @@ class MagnetWidget extends HTMLElement {
       return;
     }
     
-    if (this.isMagnetGated(magnet) && magnet.gatingStrategy?.type === "gate-before" && this.isGated) {
-      console.log('MagnetWidget: Rendering Gate Before Access form');
-      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
-      this.addEventListeners(magnet, magnetId, userId, baseUrl);
-    } else if (this.isMagnetGated(magnet) && magnet.gatingStrategy?.type === "gate-output" && this.isGated) {
-      console.log('MagnetWidget: Rendering magnet with gated results');
-      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMagnetWithGatedResults(magnet, magnetId, userId, baseUrl);
-      this.addEventListeners(magnet, magnetId, userId, baseUrl);
+    // Check if we should show gating forms (only when isGated is true AND we haven't unlocked yet)
+    if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
+      if (magnet.gatingStrategy?.type === "gate-before") {
+        console.log('MagnetWidget: Rendering Gate Before Access form');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+        this.addEventListeners(magnet, magnetId, userId, baseUrl);
+        return;
+      } else if (magnet.gatingStrategy?.type === "gate-output") {
+        console.log('MagnetWidget: Rendering magnet with gated results');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMagnetWithGatedResults(magnet, magnetId, userId, baseUrl);
+        this.addEventListeners(magnet, magnetId, userId, baseUrl);
+        return;
+      }
+    }
+    
+    // If we've unlocked gating, log it
+    if (this.hasUnlockedGating && this.isMagnetGated(magnet)) {
+      console.log('MagnetWidget: Gating unlocked, bypassing gating forms');
+      console.log('MagnetWidget: isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+    }
+    
+    // If not gated or no gating strategy, render the normal magnet/assessment
+    console.log('MagnetWidget: Rendering normal magnet/assessment (not gated)');
+    if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+        magnet.questions || magnet.assessmentConfig) {
+      // Render as assessment
+      console.log('MagnetWidget: Rendering assessment after gate-before unlock');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+      this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
     } else {
-      console.log('MagnetWidget: Rendering normal magnet');
+      // Render as normal magnet
+      console.log('MagnetWidget: Rendering normal magnet after gate-before unlock');
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderNormalMagnet(magnet, magnetId, userId, baseUrl);
       this.addEventListeners(magnet, magnetId, userId, baseUrl);
     }
   }
 
   renderAssessment(magnet, magnetId, userId, baseUrl) {
-    console.log('MagnetWidget: Rendering assessment');
+    console.log('MagnetWidget: renderAssessment called');
     console.log('MagnetWidget: Assessment state:');
     console.log('MagnetWidget: - isGated:', this.isGated);
     console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
     console.log('MagnetWidget: - showResults:', this.showResults);
     console.log('MagnetWidget: - calculatedResult:', this.calculatedResult);
     console.log('MagnetWidget: - gatingStrategy:', magnet.gatingStrategy);
+    console.log('MagnetWidget: - magnet type:', magnet.type);
+    console.log('MagnetWidget: - magnet name:', magnet.name);
+    console.log('MagnetWidget: - has questions:', !!magnet.questions);
+    console.log('MagnetWidget: - has assessmentConfig:', !!magnet.assessmentConfig);
     
     // Get questions from assessment config or direct questions
     const questions = magnet.assessmentConfig?.questions || magnet.questions || [];
@@ -959,9 +999,30 @@ class MagnetWidget extends HTMLElement {
     }
 
     // Check if we need to show lead form for gate-before
-    if (magnet.gatingStrategy?.type === "gate-before" && this.isGated) {
-      console.log('MagnetWidget: Showing gate-before form');
-      return this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+    if (magnet.gatingStrategy?.type === "gate-before" && this.isGated && !this.hasUnlockedGating) {
+      // If we're specifically rendering an assessment, don't redirect to gating
+      if (this.isRenderingAssessment) {
+        console.log('MagnetWidget: ✅ Assessment rendering in progress - bypassing gating redirect');
+        console.log('MagnetWidget: isRenderingAssessment:', this.isRenderingAssessment);
+      } else {
+        console.log('MagnetWidget: 🚨 REDIRECTING TO GATE-BEFORE FORM!');
+        console.log('MagnetWidget: isGated:', this.isGated, 'gatingStrategy:', magnet.gatingStrategy?.type);
+        console.log('MagnetWidget: hasUnlockedGating:', this.hasUnlockedGating);
+        console.log('MagnetWidget: This should NOT happen after gating unlock!');
+        return this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+      }
+    }
+    
+    // If we've already unlocked gating, don't redirect back
+    if (magnet.gatingStrategy?.type === "gate-before" && this.hasUnlockedGating) {
+      console.log('MagnetWidget: ✅ Gating already unlocked, proceeding to assessment');
+      console.log('MagnetWidget: isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+    }
+    
+    // Additional check to prevent redirecting back to gating
+    if (magnet.gatingStrategy?.type === "gate-before" && !this.isGated) {
+      console.log('MagnetWidget: ✅ Gate-before magnet but not gated - proceeding to assessment');
+      console.log('MagnetWidget: isGated:', this.isGated, 'storedContactInfo:', !!this.storedContactInfo);
     }
 
     // Check if we need to show lead form for gate-output
@@ -1299,16 +1360,6 @@ class MagnetWidget extends HTMLElement {
                   >
                     Take Assessment Again
                   </button>
-                  
-                  <!-- Show Continue & Save Lead button for gate-before assessments -->
-                  \${magnet.gatingStrategy?.type === "gate-before" ? \`
-                    <button 
-                      data-action="continue-save-lead"
-                      class="continue-save-lead-btn ml-3 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
-                    >
-                      Continue & Save Lead
-                    </button>
-                  \` : ''}
                 </div>
               </div>
             </div>
@@ -1429,6 +1480,36 @@ class MagnetWidget extends HTMLElement {
     \`;
   }
 
+  clearExistingEventListeners() {
+    console.log('MagnetWidget: Clearing existing event listeners to prevent conflicts');
+    
+    // Remove any existing lead form event listeners
+    const leadForm = this.shadowRoot.querySelector('#lead-form');
+    if (leadForm) {
+      console.log('MagnetWidget: Removing existing lead form event listeners');
+      // Clone and replace the form to remove all event listeners
+      const newLeadForm = leadForm.cloneNode(true);
+      leadForm.parentNode.replaceChild(newLeadForm, leadForm);
+    }
+    
+    // Remove any existing assessment form event listeners
+    const assessmentLeadForm = this.shadowRoot.querySelector('.assessment-lead-form');
+    if (assessmentLeadForm) {
+      console.log('MagnetWidget: Removing existing assessment lead form event listeners');
+      // Clone and replace the form to remove all event listeners
+      const newAssessmentLeadForm = assessmentLeadForm.cloneNode(true);
+      assessmentLeadForm.parentNode.replaceChild(newAssessmentLeadForm, assessmentLeadForm);
+    }
+    
+    // Clear any stored event handler references
+    if (this.handleMagnetContinue) {
+      this.shadowRoot.removeEventListener('magnet-continue', this.handleMagnetContinue);
+      this.handleMagnetContinue = null;
+    }
+    
+    console.log('MagnetWidget: Event listeners cleared');
+  }
+
   addAssessmentEventListeners(magnet, magnetId, userId, baseUrl) {
     // Store magnet reference for assessment methods
     this.magnet = magnet;
@@ -1456,6 +1537,14 @@ class MagnetWidget extends HTMLElement {
     console.log('MagnetWidget: Setting up assessment event listeners');
     console.log('MagnetWidget: Current question index:', this.currentQuestionIndex);
     console.log('MagnetWidget: Current answers:', this.answers);
+    console.log('MagnetWidget: Assessment state after initialization:');
+    console.log('MagnetWidget: - isGated:', this.isGated);
+    console.log('MagnetWidget: - showLeadForm:', this.showLeadForm);
+    console.log('MagnetWidget: - showResults:', this.showResults);
+    console.log('MagnetWidget: - currentQuestionIndex:', this.currentQuestionIndex);
+    
+    // Clear any existing event listeners to prevent conflicts
+    this.clearExistingEventListeners();
     
     // Add event listeners for assessment options
     setTimeout(() => {
@@ -1646,25 +1735,7 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Restart assessment button not found');
     }
     
-    // Continue & Save Lead button
-    const continueButton = this.shadowRoot.querySelector('.continue-save-lead-btn');
-    if (continueButton) {
-      console.log('MagnetWidget: Found continue save lead button');
-      
-      // Remove any existing event listeners to prevent duplicates
-      continueButton.removeEventListener('click', continueButton._clickHandler);
-      
-      // Create a new click handler and store it on the button
-      continueButton._clickHandler = (e) => {
-        console.log('MagnetWidget: Continue & Save Lead button clicked');
-        this.handleGateBeforeContinue();
-      };
-      
-      // Add the new event listener
-      continueButton.addEventListener('click', continueButton._clickHandler);
-    } else {
-      console.log('MagnetWidget: Continue save lead button not found');
-    }
+
   }
 
   selectAssessmentAnswer(optionId, questionId) {
@@ -1750,6 +1821,8 @@ class MagnetWidget extends HTMLElement {
     }
   }
 
+
+
   calculateAssessmentResults() {
     console.log('MagnetWidget: calculateAssessmentResults called');
     console.log('MagnetWidget: Current answers:', this.answers);
@@ -1820,6 +1893,8 @@ class MagnetWidget extends HTMLElement {
       this.showLeadForm = false;
       console.log('MagnetWidget: Showing results directly');
     }
+    
+
     
     console.log('MagnetWidget: Assessment state after calculation:');
     console.log('MagnetWidget: - showResults:', this.showResults);
@@ -1925,77 +2000,7 @@ class MagnetWidget extends HTMLElement {
     }
   }
 
-  async handleGateBeforeContinue() {
-    try {
-      // Prepare question-answer pairs
-      const config = this.magnet?.assessmentConfig;
-      const questionAnswers = config?.questions.map(question => {
-        const selectedOptionId = this.answers[question.id];
-        const selectedOption = question.options.find(opt => opt.id === selectedOptionId);
-        const correctOption = question.options.find(opt => opt.isCorrect);
-        
-        return {
-          question: question.question,
-          answer: selectedOption?.text || 'Not answered',
-          correctAnswer: correctOption?.text || 'Unknown',
-          isCorrect: selectedOption?.isCorrect || false,
-          questionType: 'assessment',
-          options: question.options.map(opt => opt.text)
-        };
-      }) || [];
-      
-      // Save question-answers to the same lead record using stored contact info
-      const response = await fetch(this.baseUrl + '/api/leads', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          magnetId: this.magnetId || 'standalone-magnet',
-          userId: this.userId || 'anonymous-user',
-          data: {
-            // Contact information from initial form
-            inputs: this.storedContactInfo,
-            contactInfo: this.storedContactInfo,
-            formId: 'lead-form',
-            formName: 'Lead Capture Form',
-            // User responses from assessment
-            questionAnswers: questionAnswers,
-            magnetType: this.magnet.type,
-            magnetTitle: this.magnet.title,
-            rawInputs: {
-              ...this.answers,
-              // Include contact info in rawInputs so it shows up in leads table
-              name: this.storedContactInfo.name,
-              email: this.storedContactInfo.email,
-              phone: this.storedContactInfo.phone,
-              company: this.storedContactInfo.company
-            },
-            timestamp: new Date().toISOString()
-          }
-        })
-      });
 
-      if (response.ok) {
-        // Show success message
-        alert("Thank you! We'll message you soon after analyzing your assessment in detail.");
-        
-        // Reset assessment state
-        this.currentQuestionIndex = 0;
-        this.answers = {};
-        this.calculatedResult = null;
-        this.storedContactInfo = null;
-        
-        // Re-render the assessment
-        this.renderMagnet(this.magnet, this.magnetId, this.userId, this.baseUrl);
-      } else {
-        throw new Error('Failed to save lead');
-      }
-    } catch (error) {
-      console.error('Error handling gate before continue:', error);
-      alert('Failed to save your information. Please try again.');
-    }
-  }
 
   async handleLeadSubmission(magnet, magnetId, userId, baseUrl, form) {
     const formData = new FormData(form);
@@ -2017,12 +2022,28 @@ class MagnetWidget extends HTMLElement {
       
       // Unlock the magnet and re-render
       this.isGated = false;
-      this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      // For assessment magnets, render directly to avoid gating redirect
+      if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+          magnet.questions || magnet.assessmentConfig) {
+        console.log('MagnetWidget: Rendering assessment after lead submission');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+        this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      } else {
+        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      }
     } catch (error) {
       console.error('Error submitting lead:', error);
       // Still unlock the magnet even if lead submission fails
       this.isGated = false;
-      this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      // For assessment magnets, render directly to avoid gating redirect
+      if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+          magnet.questions || magnet.assessmentConfig) {
+        console.log('MagnetWidget: Rendering assessment after lead submission (error case)');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+        this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      } else {
+        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+      }
     }
   }
 
@@ -2661,8 +2682,15 @@ class MagnetWidget extends HTMLElement {
         this.values = {};
         this.result = null;
         
-        // Re-render the magnet
-        this.renderMagnet(magnet, magnetId, userId, baseUrl);
+        // Re-render the magnet (for assessment magnets, render directly to avoid gating redirect)
+        if (magnet.type === "assessment" || magnet.name?.toLowerCase().includes('assessment') || 
+            magnet.questions || magnet.assessmentConfig) {
+          console.log('MagnetWidget: Rendering assessment after lead save');
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+          this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+        } else {
+          this.renderMagnet(magnet, magnetId, userId, baseUrl);
+        }
       } else {
         throw new Error('Failed to save lead');
       }
@@ -3500,10 +3528,10 @@ class MagnetWidget extends HTMLElement {
     this.handleMagnetContinue = () => {
       console.log('MagnetWidget: Continue button clicked');
       
-      // For gate-before access, we already have contact info, so just save question-answers
+      // For gate-before access, we already have contact info, so just show assessment
       if (this.storedContactInfo) {
-        console.log('MagnetWidget: Gate-before access detected, updating existing lead');
-        this.handleGateBeforeContinue(magnet, magnetId, userId, baseUrl);
+        console.log('MagnetWidget: Gate-before access detected, lead already saved');
+        console.log('MagnetWidget: No additional action needed');
       } else {
         console.log('MagnetWidget: Showing lead capture modal');
         this.showLeadCaptureModal();
@@ -3530,16 +3558,46 @@ class MagnetWidget extends HTMLElement {
     });
 
     try {
-      // For gate-before access, DON'T save lead yet - just store contact info
+      // For gate-before access, save lead immediately and then unlock the magnet
       if (magnet.gatingStrategy?.type === "gate-before") {
-        this.storedContactInfo = leadData;
-        console.log('MagnetWidget: Stored contact info for gate-before access:', leadData);
-        console.log('⚠️ NO LEAD SAVED YET - waiting for user to complete magnet and click continue');
+        console.log('MagnetWidget: Gate-before access detected, saving lead immediately');
+        console.log('MagnetWidget: Lead data:', leadData);
         
-        // Unlock the magnet without saving lead
+        // Save lead immediately for gate-before assessments
+        const response = await fetch(baseUrl + '/api/leads', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            magnetId: magnetId,
+            userId: userId,
+            data: { 
+              inputs: leadData,
+              contactInfo: leadData,
+              magnetType: magnet.type,
+              magnetTitle: magnet.title,
+              formId: 'gate-before-lead-form',
+              formName: 'Gate Before Access Lead Capture',
+              timestamp: new Date().toISOString()
+            }
+          })
+        });
+        
+        if (response.ok) {
+          console.log('MagnetWidget: Lead saved successfully for gate-before access');
+          this.storedContactInfo = leadData;
+        } else {
+          console.error('MagnetWidget: Failed to save lead for gate-before access');
+          // Still proceed even if lead save fails
+        }
+        
+        // Unlock the magnet after saving lead
         this.isGated = false;
+        this.hasUnlockedGating = true; // Set flag to prevent gating redirect
         
         console.log('MagnetWidget: Magnet unlocked, isGated set to:', this.isGated);
+        console.log('MagnetWidget: hasUnlockedGating set to:', this.hasUnlockedGating);
         console.log('MagnetWidget: Stored contact info:', this.storedContactInfo);
         
         // For assessment magnets, we need to re-render to show questions
@@ -3555,7 +3613,10 @@ class MagnetWidget extends HTMLElement {
           magnetToRender = { ...magnet, type: "assessment" };
         }
         
-        this.renderMagnet(magnetToRender, magnetId, userId, baseUrl);
+        // Clear any existing content and render the assessment directly
+        console.log('MagnetWidget: Rendering assessment directly after gate-before unlock');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnetToRender, magnetId, userId, baseUrl);
+        this.addAssessmentEventListeners(magnetToRender, magnetId, userId, baseUrl);
         return;
       }
       
