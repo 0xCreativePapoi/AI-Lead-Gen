@@ -5,7 +5,7 @@ export async function OPTIONS() {
     status: 200,
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
       'Access-Control-Max-Age': '86400'
     }
@@ -381,6 +381,7 @@ class MagnetWidget extends HTMLElement {
         .border-white { border-color: #ffffff; }
         .border-blue-200 { border-color: #bfdbfe; }
         .border-blue-500 { border-color: #2563eb; }
+        .border-blue-600 { border-color: #1d4ed8; }
         .border-gray-200 { border-color: #e5e7eb; }
         .border-gray-300 { border-color: #d1d5db; }
         .border-gray-400 { border-color: #9ca3af; }
@@ -1022,6 +1023,31 @@ class MagnetWidget extends HTMLElement {
     console.log('MagnetWidget: Is gated:', this.isGated);
     console.log('MagnetWidget: Stored contact info:', !!this.storedContactInfo);
     
+    // Debug multi-step form detection specifically
+    console.log('🔍 MULTI-STEP FORM DETECTION DEBUG:');
+    console.log('🔍 - magnet.type === "multistep-form":', magnet.type === "multistep-form");
+    console.log('🔍 - magnet.multiStepFormConfig exists:', !!magnet.multiStepFormConfig);
+    console.log('🔍 - magnet.multiStepFormConfig?.steps exists:', !!magnet.multiStepFormConfig?.steps);
+    console.log('🔍 - magnet.multiStepFormConfig?.steps length:', magnet.multiStepFormConfig?.steps?.length);
+    if (magnet.multiStepFormConfig) {
+      console.log('🔍 - multiStepFormConfig keys:', Object.keys(magnet.multiStepFormConfig));
+      console.log('🔍 - steps data:', magnet.multiStepFormConfig.steps);
+    }
+    
+    // Check for multi-step form FIRST (before assessment detection)
+    if (magnet.type === "multistep-form" || magnet.multiStepFormConfig) {
+      console.log('MagnetWidget: 🎯 MULTI-STEP FORM DETECTED - Rendering multi-step form magnet');
+      console.log('MagnetWidget: Multi-step form details:', {
+        type: magnet.type,
+        multiStepFormConfig: !!magnet.multiStepFormConfig,
+        steps: !!magnet.multiStepFormConfig?.steps,
+        name: magnet.name
+      });
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMultiStepForm(magnet, magnetId, userId, baseUrl);
+      this.addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl);
+      return; // Exit early - don't process as assessment
+    }
+    
     // Special handling for assessment magnets
     if (magnet.type === "assessment" || magnet.type === "Assessment" || magnet.type === "ASSESSMENT") {
       console.log('MagnetWidget: Assessment magnet detected by type');
@@ -1031,56 +1057,57 @@ class MagnetWidget extends HTMLElement {
       console.log('MagnetWidget: Has fields:', !!magnet.fields);
       console.log('MagnetWidget: Magnet keys:', Object.keys(magnet));
       
-          // For assessment and quiz magnets, check gating first
-    // Only gate-before requires initial access restriction
-    if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
-      console.log('MagnetWidget: Assessment/Quiz is gate-before, showing gating form first');
-      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
-      this.addEventListeners(magnet, magnetId, userId, baseUrl);
-      return;
-    }
-    
-    // For gate-output, allow assessment/quiz access but results will be gated
-    if (this.isGated && this.isMagnetGatedForResults(magnet)) {
-      console.log('MagnetWidget: Assessment/Quiz is gate-output, allowing access to assessment/quiz');
-      console.log('MagnetWidget: Results will be gated after completion');
-      console.log('MagnetWidget: ✅ PROCEEDING TO RENDER ASSESSMENT/QUIZ FOR GATE-OUTPUT');
+      // For assessment and quiz magnets, check gating first
+      // Only gate-before requires initial access restriction
+      if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
+        console.log('MagnetWidget: Assessment/Quiz is gate-before, showing gating form first');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+        this.addEventListeners(magnet, magnetId, userId, baseUrl);
+        return;
+      }
       
-      // For gate-output, we don't need initial gating - users can take assessment/quiz first
-      // The gating will happen when they try to see results
-    }
-    
-    // Assessment/Quiz is not gated or gating is unlocked, render directly
-    console.log('MagnetWidget: Rendering assessment/quiz magnet (gating bypassed)');
-    console.log('MagnetWidget: Gating state - isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
-    console.log('MagnetWidget: Gating strategy:', magnet.gatingStrategy?.type);
-    console.log('MagnetWidget: isMagnetGated:', this.isMagnetGated(magnet));
-    console.log('MagnetWidget: isMagnetGatedForResults:', this.isMagnetGatedForResults(magnet));
-    console.log('MagnetWidget: ✅ RENDERING ASSESSMENT/QUIZ NORMALLY');
-    
-    // Set a flag to indicate we're rendering an assessment/quiz (not a gating form)
-    this.isRenderingAssessment = true;
-    
-    // Check if this is a quiz or assessment
-    if (magnet.type === "quiz" || magnet.quizConfig) {
-      console.log('MagnetWidget: Rendering quiz magnet');
-      console.log('MagnetWidget: Quiz magnet details:', {
-        type: magnet.type,
-        quizConfig: !!magnet.quizConfig,
-        questions: !!magnet.questions,
-        name: magnet.name
-      });
-      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(magnet, magnetId, userId, baseUrl);
-      this.addQuizEventListeners(magnet, magnetId, userId, baseUrl);
-    } else {
-      console.log('MagnetWidget: Rendering assessment magnet');
-      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
-      this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
-    }
-    
-    this.isRenderingAssessment = false;
-    console.log('MagnetWidget: ✅ ASSESSMENT/QUIZ RENDERED SUCCESSFULLY');
-    return;
+      // For gate-output, allow assessment/quiz access but results will be gated
+      if (this.isGated && this.isMagnetGatedForResults(magnet)) {
+        console.log('MagnetWidget: Assessment/Quiz is gate-output, allowing access to assessment/quiz');
+        console.log('MagnetWidget: Results will be gated after completion');
+        console.log('MagnetWidget: ✅ PROCEEDING TO RENDER ASSESSMENT/QUIZ FOR GATE-OUTPUT');
+        
+        // For gate-output, we don't need initial gating - users can take assessment/quiz first
+        // The gating will happen when they try to see results
+      }
+      
+      // Assessment/Quiz is not gated or gating is unlocked, render directly
+      console.log('MagnetWidget: Rendering assessment/quiz magnet (gating bypassed)');
+      console.log('MagnetWidget: Gating state - isGated:', this.isGated, 'hasUnlockedGating:', this.hasUnlockedGating);
+      console.log('MagnetWidget: Gating strategy:', magnet.gatingStrategy?.type);
+      console.log('MagnetWidget: isMagnetGated:', this.isMagnetGated(magnet));
+      console.log('MagnetWidget: isMagnetGatedForResults:', this.isMagnetGatedForResults(magnet));
+      console.log('MagnetWidget: ✅ RENDERING ASSESSMENT/QUIZ NORMALLY');
+      
+      // Set a flag to indicate we're rendering an assessment/quiz (not a gating form)
+      this.isRenderingAssessment = true;
+      
+      // Check if this is a quiz or assessment
+      if (magnet.type === "quiz" || magnet.quizConfig) {
+        console.log('MagnetWidget: Rendering quiz magnet');
+        console.log('MagnetWidget: Quiz magnet details:', {
+          type: magnet.type,
+          quizConfig: !!magnet.quizConfig,
+          questions: !!magnet.questions,
+          name: magnet.name
+        });
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderQuiz(magnet, magnetId, userId, baseUrl);
+        this.addQuizEventListeners(magnet, magnetId, userId, baseUrl);
+        return; // Add return to prevent fallthrough
+      } else {
+        console.log('MagnetWidget: Rendering assessment magnet');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnet, magnetId, userId, baseUrl);
+        this.addAssessmentEventListeners(magnet, magnetId, userId, baseUrl);
+      }
+      
+      this.isRenderingAssessment = false;
+      console.log('MagnetWidget: ✅ ASSESSMENT/QUIZ RENDERED SUCCESSFULLY');
+      return;
     }
     
     // TEMPORARY: Force assessment rendering for testing
@@ -3010,6 +3037,670 @@ class MagnetWidget extends HTMLElement {
     console.log('MagnetWidget: Questions:', this.magnet?.quizConfig?.questions);
     console.log('MagnetWidget: Results:', this.magnet?.quizConfig?.results);
     console.log('MagnetWidget: ================================');
+  }
+
+  // Multi-step form methods
+  renderMultiStepForm(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Rendering multi-step form');
+    console.log('MagnetWidget: Multi-step form config:', magnet.multiStepFormConfig);
+    
+    if (!magnet.multiStepFormConfig || !magnet.multiStepFormConfig.steps) {
+      return '<div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">' +
+        '<div class="text-6xl mb-4">⚠️</div>' +
+        '<h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">' +
+        'Form Not Configured' +
+        '</h2>' +
+        '<p class="text-gray-600 dark:text-gray-300">' +
+        'This multi-step form needs to be configured with steps and fields.' +
+        '</p>' +
+        '</div>';
+    }
+
+    const config = magnet.multiStepFormConfig;
+    const styling = magnet.styling || { primaryColor: "#465fff" };
+    
+    // Check if we should show results or continue with form
+    if (this.showResults) {
+      return this.renderMultiStepFormResults(magnet, magnetId, userId, baseUrl);
+    }
+
+    // Get current step
+    const currentStep = config.steps[this.currentQuestionIndex || 0];
+    const totalSteps = config.steps.length;
+    const progress = ((this.currentQuestionIndex || 0) + 1) / totalSteps * 100;
+    
+    console.log('MagnetWidget: Progress calculation:', {
+      currentQuestionIndex: this.currentQuestionIndex,
+      totalSteps: totalSteps,
+      progress: progress,
+      progressPercent: Math.round(progress) + '%'
+    });
+
+    let html = '<div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg">';
+    
+    // Progress Bar - Always show by default
+    const showProgressBar = config.showProgressBar !== false; // Default to true unless explicitly false
+    console.log('MagnetWidget: Progress bar settings:', {
+      showProgressBar: showProgressBar,
+      configShowProgressBar: config.showProgressBar
+    });
+    
+    if (showProgressBar) {
+      const progressBarHtml = '<div class="mb-6" style="background-color: #ffffff;">' +
+        '<div class="flex justify-between items-center mb-2">' +
+        '<span class="text-sm font-medium text-gray-700 dark:text-gray-300" style="color: #374151;">' +
+        'Step ' + ((this.currentQuestionIndex || 0) + 1) + ' of ' + totalSteps +
+        '</span>' +
+        '<span class="text-sm text-gray-500 dark:text-gray-400" style="color: #6b7280;">' +
+        Math.round(progress) + '%' +
+        '</span>' +
+        '</div>' +
+        '<div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2" style="width: 100%; height: 8px; background-color: #e5e7eb; border-radius: 4px; overflow: hidden;">' +
+        '<div class="h-2 rounded-full transition-all duration-300" style="width: ' + progress + '%; height: 100%; background-color: ' + styling.primaryColor + '; border-radius: 4px; transition: width 0.3s ease;"></div>' +
+        '</div>' +
+        '</div>';
+      
+      html += progressBarHtml;
+      console.log('MagnetWidget: Progress bar HTML added:', progressBarHtml);
+    } else {
+      console.log('MagnetWidget: Progress bar disabled by config');
+    }
+
+    // Step Content
+    html += '<div class="mb-8">';
+    
+    // Step Numbers - Always show by default
+    const showStepNumbers = config.showStepNumbers !== false; // Default to true unless explicitly false
+    if (showStepNumbers) {
+      html += '<div class="text-sm text-gray-500 dark:text-gray-400 mb-2" style="color: #374151;">Step ' + (currentStep.order || ((this.currentQuestionIndex || 0) + 1)) + '</div>';
+    }
+    
+    html += '<h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">' +
+      currentStep.title +
+      '</h2>';
+    
+    if (currentStep.description) {
+      html += '<p class="text-gray-600 dark:text-gray-400 mb-6">' + currentStep.description + '</p>';
+    }
+
+    html += '<div class="space-y-6">';
+    currentStep.fields.forEach(field => {
+      html += this.renderMultiStepFormField(field);
+    });
+    html += '</div></div>';
+
+    // Navigation Buttons
+    html += '<div class="flex justify-between pt-6">';
+    
+    html += '<div>';
+    // Always allow back navigation by default
+    const allowBackNavigation = config.allowBackNavigation !== false; // Default to true unless explicitly false
+    if (allowBackNavigation && (this.currentQuestionIndex || 0) > 0) {
+      html += '<button data-action="previous-step" class="multistep-nav-btn px-6 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all duration-200">← Previous</button>';
+    }
+    html += '</div>';
+    
+    html += '<div>';
+    html += '<button data-action="next-step" class="multistep-nav-btn px-6 py-3 bg-blue-600 border border-blue-500 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600 disabled:border-blue-300 shadow-sm hover:shadow-md">';
+    html += (this.currentQuestionIndex || 0) === totalSteps - 1 ? 'Complete Form' : 'Next';
+    html += '</button>';
+    html += '</div>';
+    
+    html += '</div></div>';
+    
+    return html;
+  }
+
+  renderMultiStepFormField(field) {
+    const fieldId = field.id || 'field-' + Math.random().toString(36).substr(2, 9);
+    const currentValue = this.responses && this.responses[fieldId] ? this.responses[fieldId] : '';
+    const hasError = this.errors && this.errors[fieldId];
+    
+    let inputHtml = '';
+    
+    switch (field.type) {
+      case 'text':
+      case 'name':
+        inputHtml = '<input' +
+          ' type="text"' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          ' placeholder="' + (field.placeholder || '') + '"' +
+          ' value="' + currentValue + '"' +
+          (field.required ? ' required' : '') +
+          ' />';
+        break;
+        
+      case 'email':
+        inputHtml = '<input' +
+          ' type="email"' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          ' placeholder="' + (field.placeholder || '') + '"' +
+          ' value="' + currentValue + '"' +
+          (field.required ? ' required' : '') +
+          ' />';
+        break;
+        
+      case 'phone':
+        inputHtml = '<input' +
+          ' type="tel"' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          ' placeholder="' + (field.placeholder || '') + '"' +
+          ' value="' + currentValue + '"' +
+          (field.required ? ' required' : '') +
+          ' />';
+        break;
+        
+      case 'textarea':
+        inputHtml = '<textarea' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          ' placeholder="' + (field.placeholder || '') + '"' +
+          ' rows="4"' +
+          (field.required ? ' required' : '') +
+          '>' + currentValue + '</textarea>';
+        break;
+        
+      case 'select':
+        inputHtml = '<select' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          (field.required ? ' required' : '') +
+          '>' +
+          '<option value="">Select an option</option>';
+        if (field.options) {
+          field.options.forEach(option => {
+            inputHtml += '<option value="' + option + '"' + (currentValue === option ? ' selected' : '') + '>' + option + '</option>';
+          });
+        }
+        inputHtml += '</select>';
+        break;
+        
+      case 'radio':
+        inputHtml = '<div class="space-y-2">';
+        if (field.options) {
+          field.options.forEach(option => {
+            inputHtml += '<label class="flex items-center">' +
+              '<input' +
+              ' type="radio"' +
+              ' name="' + fieldId + '"' +
+              ' value="' + option + '"' +
+              ' data-field-id="' + fieldId + '"' +
+              ' class="multistep-field mr-3"' +
+              (currentValue === option ? ' checked' : '') +
+              (field.required ? ' required' : '') +
+              ' />' +
+              '<span class="text-gray-700 dark:text-gray-300">' + option + '</span>' +
+              '</label>';
+          });
+        }
+        inputHtml += '</div>';
+        break;
+        
+      case 'checkbox':
+        const checkboxValues = Array.isArray(currentValue) ? currentValue : [];
+        inputHtml = '<div class="space-y-2">';
+        if (field.options) {
+          field.options.forEach(option => {
+            inputHtml += '<label class="flex items-center">' +
+              '<input' +
+              ' type="checkbox"' +
+              ' value="' + option + '"' +
+              ' data-field-id="' + fieldId + '"' +
+              ' class="multistep-field mr-3"' +
+              (checkboxValues.includes(option) ? ' checked' : '') +
+              ' />' +
+              '<span class="text-gray-700 dark:text-gray-300">' + option + '</span>' +
+              '</label>';
+          });
+        }
+        inputHtml += '</div>';
+        break;
+        
+      case 'number':
+        inputHtml = '<input' +
+          ' type="number"' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          ' placeholder="' + (field.placeholder || '') + '"' +
+          ' value="' + currentValue + '"' +
+          ' min="' + (field.validation?.min || '') + '"' +
+          ' max="' + (field.validation?.max || '') + '"' +
+          (field.required ? ' required' : '') +
+          ' />';
+        break;
+        
+      default:
+        inputHtml = '<input' +
+          ' type="text"' +
+          ' id="' + fieldId + '"' +
+          ' data-field-id="' + fieldId + '"' +
+          ' class="multistep-field w-full px-4 py-3 border rounded-lg transition-all duration-200 ' + (hasError ? 'border-red-500' : 'border-gray-300') + ' focus:border-blue-500 focus:ring-2 focus:ring-blue-200"' +
+          ' placeholder="' + (field.placeholder || '') + '"' +
+          ' value="' + currentValue + '"' +
+          (field.required ? ' required' : '') +
+          ' />';
+    }
+    
+    let html = '<div class="field-container">' +
+      '<label for="' + fieldId + '" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">' +
+      field.label;
+    
+    if (field.required) {
+      html += '<span class="text-red-500 ml-1">*</span>';
+    }
+    
+    html += '</label>';
+    
+    if (field.description) {
+      html += '<p class="text-xs text-gray-500 dark:text-gray-400 mb-2">' + field.description + '</p>';
+    }
+    
+    html += inputHtml;
+    
+    if (hasError) {
+      html += '<p class="text-red-500 text-sm mt-1">' + this.errors[fieldId] + '</p>';
+    }
+    
+    html += '</div>';
+    
+    return html;
+  }
+
+  renderMultiStepFormResults(magnet, magnetId, userId, baseUrl) {
+    const config = magnet.multiStepFormConfig;
+    const styling = magnet.styling || { primaryColor: "#465fff" };
+    
+    if (config.completionAction.type === 'redirect' && config.completionAction.redirectUrl) {
+      // Redirect to URL
+      setTimeout(() => {
+        window.location.href = config.completionAction.redirectUrl;
+      }, 1000);
+      
+      return '<div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">' +
+        '<div class="text-6xl mb-4">🔄</div>' +
+        '<h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">' +
+        'Redirecting...' +
+        '</h2>' +
+        '<p class="text-gray-600 dark:text-gray-300">' +
+        'You will be redirected shortly.' +
+        '</p>' +
+        '</div>';
+    } else {
+      // Show thank you message
+      let html = '<div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">' +
+        '<div class="text-6xl mb-4">✅</div>' +
+        '<h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">' +
+        'Thank You!' +
+        '</h2>' +
+        '<p class="text-gray-600 dark:text-gray-300 mb-6">' +
+        (config.completionAction?.message || 'Your form has been submitted successfully.') +
+        '</p>';
+      
+      if (config.completionAction?.buttonText) {
+        html += '<button class="multistep-restart-btn border border-blue-600 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200">' +
+          config.completionAction.buttonText +
+          '</button>';
+      }
+      
+      html += '</div>';
+      return html;
+    }
+  }
+
+  addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Setting up multi-step form event listeners');
+    console.log('MagnetWidget: Magnet data passed to listeners:', !!magnet);
+    console.log('MagnetWidget: Magnet ID:', magnetId);
+    
+    // Store magnet data for later use (same pattern as assessments/quizzes)
+    this.magnet = magnet;
+    this.magnetId = magnetId;
+    this.userId = userId;
+    this.baseUrl = baseUrl;
+    
+    // Also store in current properties for backward compatibility
+    this.currentMagnet = magnet;
+    this.currentMagnetId = magnetId;
+    this.currentUserId = userId;
+    this.currentBaseUrl = baseUrl;
+    
+    // Initialize multi-step form state if not already set
+    if (this.currentQuestionIndex === undefined) {
+      this.currentQuestionIndex = 0;
+    }
+    if (!this.responses) {
+      this.responses = {};
+    }
+    
+    // Add field change listeners
+    const fields = this.shadowRoot.querySelectorAll('input, select, textarea');
+    console.log('MagnetWidget: Found form fields:', fields.length);
+    
+    fields.forEach(field => {
+      field.addEventListener('change', (e) => {
+        const fieldId = e.target.dataset.fieldId;
+        const value = e.target.type === 'checkbox' ? 
+          (e.target.checked ? e.target.value : null) : 
+          e.target.value;
+        
+        if (!this.responses) this.responses = {};
+        this.responses[fieldId] = value;
+        
+        console.log('MagnetWidget: Field value changed:', fieldId, value);
+      });
+    });
+    
+    // Add navigation button listeners
+    const nextButton = this.shadowRoot.querySelector('[data-action="next-step"]');
+    console.log('MagnetWidget: Next button found:', !!nextButton);
+    if (nextButton) {
+      nextButton.addEventListener('click', () => {
+        console.log('MagnetWidget: Next button clicked!');
+        this.goToNextMultiStepFormStep();
+      });
+    } else {
+      console.error('MagnetWidget: Next button not found!');
+    }
+    
+    const prevButton = this.shadowRoot.querySelector('[data-action="previous-step"]');
+    console.log('MagnetWidget: Previous button found:', !!prevButton);
+    if (prevButton) {
+      prevButton.addEventListener('click', () => {
+        console.log('MagnetWidget: Previous button clicked!');
+        this.goToPreviousMultiStepFormStep();
+      });
+    }
+    
+    // Add restart button listener
+    const restartButton = this.shadowRoot.querySelector('.multistep-restart-btn');
+    if (restartButton) {
+      restartButton.addEventListener('click', () => this.restartMultiStepForm());
+    }
+  }
+
+  goToNextMultiStepFormStep() {
+    console.log('MagnetWidget: goToNextMultiStepFormStep called');
+    console.log('MagnetWidget: Current magnet stored:', !!this.currentMagnet);
+    console.log('MagnetWidget: Current magnet ID:', this.currentMagnetId);
+    
+    // Use stored magnet data
+    const magnet = this.currentMagnet;
+    const magnetId = this.currentMagnetId;
+    const userId = this.currentUserId;
+    const baseUrl = this.currentBaseUrl;
+    
+    if (!magnet) {
+      console.error('MagnetWidget: No magnet data stored');
+      return;
+    }
+    
+    const config = magnet.multiStepFormConfig;
+    console.log('MagnetWidget: Config found:', !!config);
+    console.log('MagnetWidget: Steps found:', !!config?.steps);
+    
+    if (!config || !config.steps) {
+      console.error('MagnetWidget: No config or steps found');
+      return;
+    }
+    
+    const currentStep = this.currentQuestionIndex || 0;
+    const totalSteps = config.steps.length;
+    console.log('MagnetWidget: Current step:', currentStep, 'Total steps:', totalSteps);
+    
+    if (currentStep < totalSteps - 1) {
+      console.log('MagnetWidget: Moving to next step');
+      this.currentQuestionIndex = currentStep + 1;
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMultiStepForm(magnet, magnetId, userId, baseUrl);
+      this.addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl);
+    } else {
+      console.log('MagnetWidget: Completing form');
+      // Complete the form
+      this.showResults = true;
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMultiStepFormResults(magnet, magnetId, userId, baseUrl);
+      this.addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl);
+      
+      // Save lead if configured
+      if (this.responses && Object.keys(this.responses).length > 0) {
+        this.saveMultiStepFormLead();
+      }
+    }
+  }
+
+  goToPreviousMultiStepFormStep() {
+    console.log('MagnetWidget: goToPreviousMultiStepFormStep called');
+    
+    // Use stored magnet data
+    const magnet = this.currentMagnet;
+    const magnetId = this.currentMagnetId;
+    const userId = this.currentUserId;
+    const baseUrl = this.currentBaseUrl;
+    
+    if (!magnet) {
+      console.error('MagnetWidget: No magnet data stored');
+      return;
+    }
+    
+    const config = magnet.multiStepFormConfig;
+    if (!config || !config.steps) return;
+    
+    const currentStep = this.currentQuestionIndex || 0;
+    
+    if (currentStep > 0) {
+      this.currentQuestionIndex = currentStep - 1;
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMultiStepForm(magnet, magnetId, userId, baseUrl);
+      this.addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl);
+    }
+  }
+
+  restartMultiStepForm() {
+    console.log('MagnetWidget: restartMultiStepForm called');
+    
+    // Use stored magnet data
+    const magnet = this.currentMagnet;
+    const magnetId = this.currentMagnetId;
+    const userId = this.currentUserId;
+    const baseUrl = this.currentBaseUrl;
+    
+    if (!magnet) {
+      console.error('MagnetWidget: No magnet data stored');
+      return;
+    }
+    
+    this.currentQuestionIndex = 0;
+    this.showResults = false;
+    this.responses = {};
+    this.errors = {};
+    
+    this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMultiStepForm(magnet, magnetId, userId, baseUrl);
+    this.addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl);
+  }
+
+  saveMultiStepFormLead() {
+    if (!this.responses || Object.keys(this.responses).length === 0) return;
+    
+    // Use stored magnet data
+    const magnet = this.currentMagnet;
+    const magnetId = this.currentMagnetId;
+    
+    if (!magnet) {
+      console.error('MagnetWidget: No magnet data stored for lead saving');
+      return;
+    }
+    
+    // Extract contact information from responses (exactly like standalone)
+    const contactInfo = {};
+    const allResponses = [];
+    
+    // Convert responses to MultiStepFormResponse format (exactly like standalone)
+    Object.keys(this.responses).forEach(fieldId => {
+      const value = this.responses[fieldId];
+      
+      // Find field details
+      let fieldLabel = fieldId;
+      let fieldType = 'text';
+      let stepTitle = '';
+      
+      if (magnet.multiStepFormConfig?.steps) {
+        for (const step of magnet.multiStepFormConfig.steps) {
+          const field = step.fields.find(f => f.id === fieldId);
+          if (field) {
+            fieldLabel = field.label;
+            fieldType = field.type;
+            stepTitle = step.title;
+            break;
+          }
+        }
+      }
+      
+      // Identify contact fields (exactly like standalone)
+      if (fieldType === 'email') contactInfo.email = value;
+      if (fieldType === 'name') contactInfo.name = value;
+      if (fieldType === 'phone') contactInfo.phone = value;
+      if (fieldLabel.toLowerCase().includes('company')) contactInfo.company = value;
+      
+      allResponses.push({
+        stepId: stepTitle,
+        fieldId: fieldId,
+        value: value,
+        stepTitle: stepTitle,
+        fieldLabel: fieldLabel,
+        fieldType: fieldType,
+        timestamp: new Date().toISOString()
+      });
+    });
+    
+    // Create lead submission data (exactly like standalone)
+    const leadData = {
+      inputs: contactInfo,
+      formType: "multistep-form",
+      magnetType: magnet.type,
+      magnetTitle: magnet.title,
+      timestamp: new Date().toISOString(),
+      multiStepResponses: allResponses,
+      totalSteps: magnet.multiStepFormConfig?.steps?.length || 0,
+      completedSteps: allResponses.length
+    };
+    
+    console.log('🎯 Multi-step form lead data:', leadData);
+    console.log('🎯 All responses:', allResponses);
+    console.log('🎯 Magnet ID being used:', magnetId);
+    console.log('🎯 Magnet type:', magnet.type);
+    
+    // Use the same lead saving mechanism as standalone
+    // First try to save via the parent page's lead saving mechanism
+    if (window.parent && window.parent !== window) {
+      try {
+        // Try to communicate with parent page
+        window.parent.postMessage({
+          type: 'MULTISTEP_FORM_COMPLETED',
+          leadData: leadData,
+          allResponses: allResponses,
+          magnetId: magnetId
+        }, '*');
+        console.log('MagnetWidget: Sent lead data to parent page');
+      } catch (error) {
+        console.log('MagnetWidget: Could not communicate with parent page, falling back to direct API call');
+      }
+    }
+    
+    // Direct API call to leads endpoint - using the same format as assessments/quizzes
+    console.log('MagnetWidget: Using API base URL:', this.baseUrl);
+    
+    // Format data exactly like the standalone version
+    const apiPayload = {
+      magnetId: this.magnetId || 'standalone-magnet',
+      userId: this.userId || 'anonymous-user',
+      data: {
+        inputs: contactInfo,
+        formType: "multistep-form",
+        magnetType: magnet.type,
+        magnetTitle: magnet.title,
+        timestamp: new Date().toISOString(),
+        multiStepResponses: allResponses,
+        totalSteps: magnet.multiStepFormConfig?.steps?.length || 0,
+        completedSteps: allResponses.length
+      }
+    };
+    
+    console.log('🎯 Multi-step form API payload (matching standalone):', apiPayload);
+    
+    fetch(this.baseUrl + '/api/leads', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(apiPayload)
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('HTTP error! status: ' + response.status);
+      }
+      return response.json();
+    })
+    .then(data => {
+      console.log('MagnetWidget: Lead saved successfully via API:', data);
+    })
+    .catch(error => {
+      console.error('MagnetWidget: Error saving lead via API:', error);
+      
+      // Store lead data locally as fallback
+      console.log('MagnetWidget: Storing lead data locally as fallback...');
+      this.storeLeadDataLocally(leadData, allResponses, magnetId);
+    });
+  }
+  
+
+  
+  storeLeadDataLocally(leadData, allResponses, magnetId) {
+    // Store lead data in localStorage as a fallback
+    try {
+      const storedLeads = JSON.parse(localStorage.getItem('pendingLeads') || '[]');
+      const leadToStore = {
+        ...leadData,
+        magnetId: magnetId,
+        timestamp: new Date().toISOString(),
+        storedAt: new Date().toISOString()
+      };
+      
+      storedLeads.push(leadToStore);
+      localStorage.setItem('pendingLeads', JSON.stringify(storedLeads));
+      
+      console.log('MagnetWidget: Lead data stored locally as fallback');
+      console.log('MagnetWidget: Total pending leads:', storedLeads.length);
+      
+      // Show user message about local storage
+      this.showLocalStorageMessage();
+    } catch (error) {
+      console.error('MagnetWidget: Could not store lead data locally:', error);
+    }
+  }
+  
+  showLocalStorageMessage() {
+    // Create a temporary message to inform the user
+    const messageDiv = document.createElement('div');
+    messageDiv.innerHTML = 
+      '<div style="position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 16px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); z-index: 10000; max-width: 300px;">' +
+        '<div style="font-weight: bold; margin-bottom: 8px;">✅ Form Submitted!</div>' +
+        '<div style="font-size: 14px;">Your information has been saved locally and will be processed when the connection is restored.</div>' +
+      '</div>';
+    
+    document.body.appendChild(messageDiv);
+    
+    // Remove message after 5 seconds
+    setTimeout(() => {
+      if (messageDiv.parentNode) {
+        messageDiv.parentNode.removeChild(messageDiv);
+      }
+    }, 5000);
   }
 
   selectAssessmentAnswer(optionId, questionId) {

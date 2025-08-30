@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
 
+// CORS middleware function
+function addCorsHeaders(response: NextResponse) {
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  response.headers.set('Access-Control-Max-Age', '86400');
+  return response;
+}
+
 export async function POST(request: Request) {
   try {
     console.log("Leads API called");
@@ -9,10 +18,21 @@ export async function POST(request: Request) {
     const { userId: clerkUserId } = await auth();
     console.log("User ID from auth:", clerkUserId);
     
+    // Check for magnetId in query parameters first (for embed widget compatibility)
+    const url = new URL(request.url);
+    const queryMagnetId = url.searchParams.get('magnetId');
+    console.log("Magnet ID from query params:", queryMagnetId);
+    
     const body = await request.json();
     console.log("Request body:", body);
     
-    const { magnetId, data, userId: requestUserId, isUpdate } = body;
+    // Prioritize magnetId from body, fallback to query params
+    const { magnetId: bodyMagnetId, data: bodyData, userId: requestUserId, isUpdate } = body;
+    const magnetId = bodyMagnetId || queryMagnetId;
+    
+    // If data is not in body, use the entire body as data (for backward compatibility)
+    const data = bodyData || body;
+    
     console.log("Request userId:", requestUserId);
     console.log("Magnet ID received:", magnetId);
     console.log("Data received:", data);
@@ -51,14 +71,9 @@ export async function POST(request: Request) {
       console.log("Missing fields - magnetId:", magnetId, "data:", data);
       console.log("MagnetId type:", typeof magnetId);
       console.log("Data type:", typeof data);
-      return NextResponse.json({ error: "Missing required fields" }, { 
-        status: 400,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type',
-        }
-      });
+      return addCorsHeaders(NextResponse.json({ error: "Missing required fields" }, { 
+        status: 400
+      }));
     }
     
     // For template leads only, create a temporary magnet record to save the lead
@@ -123,16 +138,10 @@ export async function POST(request: Request) {
             }
           });
           console.log("Lead saved with temporary magnet:", lead);
-          return NextResponse.json({ 
+          return addCorsHeaders(NextResponse.json({ 
             message: "Lead captured successfully",
             lead: lead
-          }, {
-            headers: {
-              'Access-Control-Allow-Origin': '*',
-              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-              'Access-Control-Allow-Headers': 'Content-Type',
-            }
-          });
+          }));
         } catch (leadError) {
           console.error("Error saving lead with temporary magnet:", leadError);
           return NextResponse.json({ 
@@ -404,17 +413,12 @@ export async function POST(request: Request) {
         }
       } catch (leadError) {
         console.error("Error saving/updating lead:", leadError);
-        return NextResponse.json({ 
+        return addCorsHeaders(NextResponse.json({ 
           error: "Failed to save lead to database",
           details: leadError instanceof Error ? leadError.message : 'Unknown error'
         }, { 
-          status: 500,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-          }
-        });
+          status: 500
+        }));
       }
     } else {
       console.log("No magnet found - lead will not be saved");
@@ -422,17 +426,11 @@ export async function POST(request: Request) {
       // but log that no lead was saved
     }
     
-    return NextResponse.json({ 
+    return addCorsHeaders(NextResponse.json({ 
       message: "Lead captured successfully",
       lead: lead,
       magnetFound: !!magnet
-    }, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-      }
-    });
+    }));
   } catch (err) {
     console.error("Leads API error:", err);
     console.error("Error details:", {
@@ -841,11 +839,5 @@ export async function PATCH(request: Request) {
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, {
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, PATCH',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  });
+  return addCorsHeaders(new NextResponse(null));
 } 
