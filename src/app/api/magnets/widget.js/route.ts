@@ -333,8 +333,8 @@ class MagnetWidget extends HTMLElement {
         .bg-gray-900 { background-color: #111827; }
         .text-white { color: #ffffff; }
         .text-red-500 { color: #ef4444; }
-        .text-gray-500 { color: #ffffff; /* Force white for right panel */ }
-        .text-gray-400 { color: #ffffff; /* Force white for right panel */ }
+        .text-gray-500 { color: #6b7280; }
+        .text-gray-400 { color: #9ca3af; }
         .bg-yellow-50 { background-color: #fefce8; }
         .bg-yellow-900-20 { background-color: rgba(120, 113, 108, 0.2); }
         .border-yellow-200 { border-color: #fde68a; }
@@ -349,7 +349,7 @@ class MagnetWidget extends HTMLElement {
         /* Dark Mode Support */
         @media (prefers-color-scheme: dark) {
           .dark-bg-gray-900 { background-color: #111827; }
-          .dark-text-gray-400 { color: #ffffff; /* Force white for right panel */ }
+          .dark-text-gray-400 { color: #9ca3af; }
           .dark-bg-yellow-900-20 { background-color: rgba(120, 113, 108, 0.2); }
           .dark-border-yellow-800 { border-color: #92400e; }
           .dark-text-yellow-200 { color: #fde68a; }
@@ -1045,6 +1045,31 @@ class MagnetWidget extends HTMLElement {
       });
       this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderMultiStepForm(magnet, magnetId, userId, baseUrl);
       this.addMultiStepFormEventListeners(magnet, magnetId, userId, baseUrl);
+      return; // Exit early - don't process as assessment
+    }
+    
+    // Check for document magnet
+    if (magnet.type === "document" || magnet.documentData) {
+      console.log('MagnetWidget: 🎯 DOCUMENT MAGNET DETECTED - Rendering document magnet');
+      console.log('MagnetWidget: Document magnet details:', {
+        type: magnet.type,
+        documentData: !!magnet.documentData,
+        hasFile: !!magnet.documentData?.file,
+        name: magnet.name
+      });
+      
+      // For document magnets, check gating first (like standalone)
+      if (this.isGated && this.isMagnetGated(magnet) && !this.hasUnlockedGating) {
+        console.log('MagnetWidget: Document is gate-before, showing gating form first');
+        this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderGateBeforeForm(magnet, magnetId, userId, baseUrl);
+        this.addEventListeners(magnet, magnetId, userId, baseUrl);
+        return;
+      }
+      
+      // Document is not gated or gating is unlocked, render directly
+      console.log('MagnetWidget: Rendering document magnet (gating bypassed)');
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderDocumentMagnet(magnet, magnetId, userId, baseUrl);
+      this.addDocumentMagnetEventListeners(magnet, magnetId, userId, baseUrl);
       return; // Exit early - don't process as assessment
     }
     
@@ -3684,6 +3709,300 @@ class MagnetWidget extends HTMLElement {
     }
   }
   
+  // Document magnet methods
+  renderDocumentMagnet(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: 🎯 RENDER DOCUMENT MAGNET CALLED');
+    console.log('MagnetWidget: Document magnet config:', magnet.documentData);
+    console.log('MagnetWidget: Magnet type:', magnet.type);
+    console.log('MagnetWidget: Magnet title:', magnet.title);
+    console.log('MagnetWidget: Has document data:', !!magnet.documentData);
+    console.log('MagnetWidget: Has file:', !!magnet.documentData?.file);
+    
+    if (!magnet.documentData || !magnet.documentData.file) {
+      return '<div class="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">' +
+        '<div class="text-6xl mb-4">⚠️</div>' +
+        '<h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">' +
+        'Document Not Configured' +
+        '</h2>' +
+        '<p class="text-gray-600 dark:text-gray-300">' +
+        'This document magnet needs to be configured with a file.' +
+        '</p>' +
+        '</div>';
+    }
+    
+    const docData = magnet.documentData;
+    const styling = magnet.styling || { primaryColor: "#2563eb" };
+    
+    // Check if we should show results or continue with form
+    if (this.showResults) {
+      return this.renderDocumentMagnetResults(magnet, magnetId, userId, baseUrl);
+    }
+    
+    // Render document exactly like standalone - clean and simple
+    let html = '<div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg" style="display: flex; flex-direction: column; align-items: center;">';
+    
+    // Document Title (like the image)
+    html += '<h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">' +
+      (magnet.title || 'Document') +
+      '</h1>';
+    
+    // Document Preview Card (like the image)
+    html += '<div class="text-center">' +
+      '<div class="inline-block p-6 rounded-lg border-2 border-dashed border-gray-300 bg-white" style="max-width: 400px; margin: 0 auto;">' +
+      // Document Icon (like the image)
+      '<div class="text-6xl mb-4 text-gray-400">📄</div>' +
+      // Document Title (like the image)
+      '<h3 class="text-xl font-semibold mb-2 text-gray-900">' +
+      (magnet.title || 'Document') +
+      '</h3>' +
+      // Description (like the image)
+      '<p class="text-sm text-gray-600 mb-4">' +
+      (magnet.description || 'This is a well-designed document template.') +
+      '</p>' +
+      // File Information (like the image)
+      '<div class="flex items-center justify-center gap-2 text-xs text-gray-600 mb-4">' +
+      '<span>📎 ' + (docData.file?.name || 'Document') + '</span>' +
+      '<span>•</span>' +
+      '<span>' + (docData.file ? (docData.file.size / 1024 / 1024).toFixed(2) : '0') + ' MB</span>' +
+      '</div>';
+    
+    // Download Button (like the image)
+    html += '<button data-action="download-document" class="px-6 py-3 border border-blue-600 text-white font-medium rounded-lg transition-colors shadow-sm" style="background-color: ' + styling.primaryColor + ';">' +
+      '<span class="inline-block mr-2">📥</span>' +
+      'Download Document' +
+      '</button>';
+    
+    html += '</div></div>';
+    
+    // Lead Capture Form for Gate-Output Only
+    if (magnet.gatingStrategy?.type === "gate-output") {
+      html += this.renderDocumentLeadForm(magnet, magnetId, userId, baseUrl);
+    }
+    
+    html += '</div>';
+    
+    console.log('MagnetWidget: 🎯 DOCUMENT MAGNET HTML GENERATED:', html);
+    return html;
+  }
+  
+  renderDocumentLeadForm(magnet, magnetId, userId, baseUrl) {
+    const selectedForm = magnet.leadForms?.find(form => form.id === magnet.gatingStrategy?.leadFormId);
+    
+    if (!selectedForm) {
+      return '<div class="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">' +
+        '<p class="text-red-800 dark:text-red-200 text-sm">' +
+        'Lead capture form not configured. Please contact the administrator.' +
+        '</p>' +
+        '</div>';
+    }
+    
+    let html = '<div class="p-6 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 mt-6">' +
+      '<h3 class="text-lg font-semibold mb-4" style="color: #111827;">' +
+      'Please provide your information to download' +
+      '</h3>' +
+      '<form id="document-lead-form" class="space-y-4">';
+    
+    // Render form fields
+    selectedForm.fields.forEach(field => {
+      html += '<div>' +
+        '<label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">' +
+        field.label +
+        (field.required ? '<span class="text-red-500 ml-1">*</span>' : '') +
+        '</label>' +
+        '<input type="' + field.type + '" name="' + field.id + '" placeholder="' + (field.placeholder || '') + '" ' +
+        (field.required ? 'required' : '') + ' ' +
+        'class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">' +
+        '</input>' +
+        '</div>';
+    });
+    
+    html += '<button type="submit" class="w-full px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">' +
+      'Submit & Download' +
+      '</button>' +
+      '</form></div>';
+    
+    return html;
+  }
+  
+  renderDocumentMagnetResults(magnet, magnetId, userId, baseUrl) {
+    return '<div class="max-w-4xl mx-auto p-6 bg-white dark:bg-gray-900 rounded-lg shadow-lg text-center">' +
+      '<div class="text-6xl mb-4">✅</div>' +
+      '<h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">' +
+      'Thank You!' +
+      '</h2>' +
+      '<p class="text-gray-600 dark:text-gray-300 mb-6">' +
+      'Your information has been submitted successfully. You can now download the document.' +
+      '</p>' +
+      '<button data-action="download-document" class="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">' +
+      '📥 Download Document' +
+      '</button>' +
+      '</div>';
+  }
+  
+  addDocumentMagnetEventListeners(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Setting up document magnet event listeners');
+    console.log('MagnetWidget: Document magnet data passed to listeners:', !!magnet);
+    console.log('MagnetWidget: Document magnet ID:', magnetId);
+    
+    // Store magnet data for later use (same pattern as other magnet types)
+    this.magnet = magnet;
+    this.magnetId = magnetId;
+    this.userId = userId;
+    this.baseUrl = baseUrl;
+    
+    // Also store in current properties for backward compatibility
+    this.currentMagnet = magnet;
+    this.currentMagnetId = magnetId;
+    this.currentUserId = userId;
+    this.currentBaseUrl = baseUrl;
+    
+    // Add download button listener
+    const downloadButton = this.shadowRoot.querySelector('[data-action="download-document"]');
+    console.log('MagnetWidget: Download button found:', !!downloadButton);
+    if (downloadButton) {
+      downloadButton.addEventListener('click', () => {
+        console.log('MagnetWidget: Download button clicked!');
+        this.handleDocumentDownload(magnet, magnetId, userId, baseUrl);
+      });
+    }
+    
+    // Add lead form listener for gate-output
+    const leadForm = this.shadowRoot.querySelector('#document-lead-form');
+    if (leadForm) {
+      console.log('MagnetWidget: Lead form found for gate-output');
+      leadForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        console.log('MagnetWidget: Lead form submitted for document download');
+        this.handleDocumentLeadFormSubmit(e, magnet, magnetId, userId, baseUrl);
+      });
+    }
+  }
+  
+  handleDocumentDownload(magnet, magnetId, userId, baseUrl) {
+    console.log('MagnetWidget: Handling document download');
+    console.log('MagnetWidget: Gating strategy:', magnet.gatingStrategy?.type);
+    console.log('MagnetWidget: Has unlocked gating:', this.hasUnlockedGating);
+    
+    // Check gating strategy
+    if (magnet.gatingStrategy?.type === "gate-output") {
+      console.log('MagnetWidget: Gate-output detected, showing lead form');
+      this.showResults = false;
+      this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderDocumentMagnet(magnet, magnetId, userId, baseUrl);
+      this.addDocumentMagnetEventListeners(magnet, magnetId, userId, baseUrl);
+      return;
+    }
+    
+    // For gate-before, check if user has provided information
+    if (magnet.gatingStrategy?.type === "gate-before" && !this.hasUnlockedGating) {
+      console.log('MagnetWidget: Gate-before detected, user needs to provide information first');
+      // This should not happen as the document should only be shown after gating is unlocked
+      return;
+    }
+    
+    // For gate-before (after gating unlocked) or no-gate, download immediately
+    if (magnet.documentData?.file?.data) {
+      console.log('MagnetWidget: Downloading document immediately');
+      try {
+        const link = document.createElement('a');
+        link.href = magnet.documentData.file.data;
+        link.download = magnet.documentData.file.name || 'document';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // Don't show success message - just download and be done
+        console.log('MagnetWidget: Document downloaded successfully');
+      } catch (error) {
+        console.error('MagnetWidget: Error downloading document:', error);
+        alert('Error downloading document. Please try again.');
+      }
+    } else {
+      console.error('MagnetWidget: No document data available for download');
+      alert('Document not available for download.');
+    }
+  }
+  
+  async handleDocumentLeadFormSubmit(event, magnet, magnetId, userId, baseUrl) {
+    event.preventDefault();
+    console.log('MagnetWidget: Handling document lead form submission');
+    
+    try {
+      const form = event.target;
+      const formData = new FormData(form);
+      const leadFormData = {};
+      
+      // Extract form data
+      for (const [key, value] of formData.entries()) {
+        leadFormData[key] = value;
+      }
+      
+      console.log('MagnetWidget: Lead form data:', leadFormData);
+      
+      // Save lead to database
+      const response = await fetch(this.baseUrl + '/api/leads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          magnetId: this.magnetId || 'standalone-document',
+          userId: this.userId || 'anonymous-user',
+          data: {
+            inputs: leadFormData,
+            contactInfo: leadFormData,
+            formId: 'document-lead-form',
+            formName: 'Document Download Lead Capture',
+            questionAnswers: [{
+              question: 'Document Access',
+              answer: 'User requested document download',
+              questionType: 'text',
+              options: []
+            }],
+            magnetType: magnet.type,
+            magnetTitle: magnet.title,
+            rawInputs: leadFormData,
+            formType: "document_download",
+            timestamp: new Date().toISOString()
+          }
+        })
+      });
+      
+      if (response.ok) {
+        console.log('MagnetWidget: Document lead saved successfully');
+        
+        // For gate-before documents, unlock gating and show document for download
+        if (magnet.gatingStrategy?.type === "gate-before") {
+          console.log('MagnetWidget: Gate-before document - unlocking gating and showing document');
+          console.log('MagnetWidget: Setting hasUnlockedGating to true');
+          console.log('MagnetWidget: Storing contact info:', leadFormData);
+          
+          this.hasUnlockedGating = true;
+          this.storedContactInfo = leadFormData;
+          
+          console.log('MagnetWidget: About to call renderDocumentMagnet');
+          const documentHtml = this.renderDocumentMagnet(magnet, magnetId, userId, baseUrl);
+          console.log('MagnetWidget: Document HTML generated, length:', documentHtml.length);
+          
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = documentHtml;
+          console.log('MagnetWidget: Document HTML set to container');
+          
+          this.addDocumentMagnetEventListeners(magnet, magnetId, userId, baseUrl);
+          console.log('MagnetWidget: Document event listeners added');
+        } else {
+          // For gate-output, show success message
+          this.showResults = true;
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderDocumentMagnetResults(magnet, magnetId, userId, baseUrl);
+          this.addDocumentMagnetEventListeners(magnet, magnetId, userId, baseUrl);
+        }
+      } else {
+        throw new Error('Failed to save lead');
+      }
+    } catch (error) {
+      console.error('MagnetWidget: Error submitting document lead form:', error);
+      alert('Failed to save your information. Please try again.');
+    }
+  }
+  
   showLocalStorageMessage() {
     // Create a temporary message to inform the user
     const messageDiv = document.createElement('div');
@@ -5792,6 +6111,10 @@ class MagnetWidget extends HTMLElement {
           console.log('MagnetWidget: Rendering assessment after gate-before unlock');
           this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderAssessment(magnetToRender, magnetId, userId, baseUrl);
           this.addAssessmentEventListeners(magnetToRender, magnetId, userId, baseUrl);
+        } else if (magnet.type === "document") {
+          console.log('MagnetWidget: Rendering document magnet after gate-before unlock');
+          this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderDocumentMagnet(magnetToRender, magnetId, userId, baseUrl);
+          this.addDocumentMagnetEventListeners(magnetToRender, magnetId, userId, baseUrl);
         } else {
           console.log('MagnetWidget: Rendering normal magnet after gate-before unlock');
           this.shadowRoot.querySelector('.magnet-container').innerHTML = this.renderNormalMagnet(magnetToRender, magnetId, userId, baseUrl);
