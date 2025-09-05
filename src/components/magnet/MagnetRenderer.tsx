@@ -8,6 +8,7 @@ import AssessmentRenderer from "./AssessmentRenderer";
 import { AssessmentSubmission } from "@/types/assessment";
 import MultiStepFormRenderer from "./MultiStepFormRenderer";
 import { MultiStepFormResponse } from "@/types/multistep-form";
+import { evaluate } from "mathjs";
 
 interface GatingStrategy {
   type: "no-gate" | "gate-before" | "gate-output";
@@ -1231,15 +1232,15 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
           let condition = logic.condition;
           Object.keys(context).forEach(fieldId => {
             const regex = new RegExp(`\\b${fieldId}\\b`, 'g');
-            condition = condition.replace(regex, JSON.stringify(context[fieldId]));
+            condition = condition.replace(regex, context[fieldId]);
           });
           
           console.log('Processed condition:', condition);
           
-          // Evaluate condition safely
+          // Evaluate condition safely using mathjs
           let conditionResult = false;
           try {
-            conditionResult = eval(condition);
+            conditionResult = evaluate(condition);
             console.log('Condition result:', conditionResult);
           } catch (e) {
             console.warn("Error evaluating condition:", condition, e);
@@ -1253,13 +1254,13 @@ export default function MagnetRenderer({ magnet, onSubmit, onFieldEdit, editingF
               // Replace field references in calculation
               Object.keys(context).forEach(fieldId => {
                 const regex = new RegExp(`\\b${fieldId}\\b`, 'g');
-                calculation = calculation.replace(regex, JSON.stringify(context[fieldId]));
+                calculation = calculation.replace(regex, context[fieldId]);
               });
               
               console.log('Processed calculation:', calculation);
               
               try {
-                calculatedResult = eval(calculation);
+                calculatedResult = evaluate(calculation);
                 console.log('Calculation result:', calculatedResult);
               } catch (e) {
                 console.warn("Error evaluating calculation:", calculation, e);

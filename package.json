@@ -31,6 +31,7 @@
     "axios": "^1.11.0",
     "flatpickr": "^4.6.13",
     "geist": "^1.4.2",
+    "mathjs": "^14.7.0",
     "micro": "^10.0.1",
     "next": "^15.4.1",
     "openai": "^4.104.0",
@@ -48,6 +49,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@svgr/webpack": "^8.1.0",
+    "@types/mathjs": "^9.4.1",
     "@types/node": "^20.19.9",
     "@types/react": "^19",
     "@types/react-dom": "^19",

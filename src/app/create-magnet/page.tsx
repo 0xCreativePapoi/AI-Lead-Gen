@@ -24,6 +24,7 @@ import CalculatorBuilder from "@/components/magnet/CalculatorBuilder";
 import { QuizSubmission } from "@/types/quiz";
 import { AssessmentSubmission } from "@/types/assessment";
 import { MultiStepFormResponse } from "@/types/multistep-form";
+import { evaluate } from "mathjs";
 
 const MAGNET_TYPES = [
   { 
@@ -332,13 +333,13 @@ function CreateMagnetContent() {
           let condition = logic.condition;
           Object.keys(context).forEach(fieldId => {
             const regex = new RegExp(`\\b${fieldId}\\b`, 'g');
-            condition = condition.replace(regex, JSON.stringify(context[fieldId]));
+            condition = condition.replace(regex, context[fieldId]);
           });
           
-          // Evaluate condition safely
+          // Evaluate condition safely using mathjs
           let conditionResult = false;
           try {
-            conditionResult = eval(condition);
+            conditionResult = evaluate(condition);
           } catch (e) {
             console.warn("Error evaluating condition:", condition, e);
           }
@@ -351,11 +352,11 @@ function CreateMagnetContent() {
               // Replace field references in calculation
               Object.keys(context).forEach(fieldId => {
                 const regex = new RegExp(`\\b${fieldId}\\b`, 'g');
-                calculation = calculation.replace(regex, JSON.stringify(context[fieldId]));
+                calculation = calculation.replace(regex, context[fieldId]);
               });
               
               try {
-                result = eval(calculation);
+                result = evaluate(calculation);
               } catch (e) {
                 console.warn("Error evaluating calculation:", calculation, e);
               }
