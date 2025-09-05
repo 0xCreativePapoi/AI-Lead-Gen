@@ -688,6 +688,7 @@ export default function UserMagnetCustomizationPage() {
       
       console.log("Saving magnet to user-magnets before publishing:", requestData);
       
+      // Always use POST - the API will handle create vs update internally
       const saveResponse = await axios.post("/api/user-magnets", requestData);
       console.log("Magnet saved to user-magnets:", saveResponse.data);
       

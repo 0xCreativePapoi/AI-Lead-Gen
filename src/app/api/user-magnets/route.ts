@@ -302,45 +302,87 @@ export async function POST(request: Request) {
       }
     }
     
-    // Create UserMagnet record
+    // Check if UserMagnet already exists for this template
     let userMagnet;
     try {
-      userMagnet = await prisma.userMagnet.create({
-        data: {
-          name,
-          description,
-          type,
-          content: content as any,
+      const existingUserMagnet = await prisma.userMagnet.findFirst({
+        where: {
           originalTemplateId: template.id,
           userId: user.id
         }
       });
-      console.log("✅ Created new UserMagnet:", userMagnet.id);
+      
+      if (existingUserMagnet) {
+        console.log("✅ Found existing UserMagnet, updating:", existingUserMagnet.id);
+        userMagnet = await prisma.userMagnet.update({
+          where: { id: existingUserMagnet.id },
+          data: {
+            name,
+            description,
+            type,
+            content: content as any,
+            updatedAt: new Date()
+          }
+        });
+      } else {
+        console.log("✅ Creating new UserMagnet");
+        userMagnet = await prisma.userMagnet.create({
+          data: {
+            name,
+            description,
+            type,
+            content: content as any,
+            originalTemplateId: template.id,
+            userId: user.id
+          }
+        });
+      }
+      console.log("✅ UserMagnet saved:", userMagnet.id);
     } catch (userMagnetError) {
-      console.error("❌ Error creating UserMagnet:", userMagnetError);
+      console.error("❌ Error saving UserMagnet:", userMagnetError);
       return NextResponse.json({ 
-        error: "Failed to create UserMagnet",
+        error: "Failed to save UserMagnet",
         details: userMagnetError instanceof Error ? userMagnetError.message : String(userMagnetError)
       }, { status: 500 });
     }
     
-    // Create corresponding Magnet record for leads
+    // Create or update corresponding Magnet record for leads
     let magnet;
     try {
-      magnet = await prisma.magnet.create({
-        data: { 
-          userId: user.id, 
+      const existingMagnet = await prisma.magnet.findFirst({
+        where: {
           templateId: template.id,
-          name, 
-          description, 
-          config: content as any 
+          userId: user.id
         }
       });
-      console.log("✅ Created new magnet:", magnet.id);
+      
+      if (existingMagnet) {
+        console.log("✅ Found existing Magnet, updating:", existingMagnet.id);
+        magnet = await prisma.magnet.update({
+          where: { id: existingMagnet.id },
+          data: {
+            name,
+            description,
+            config: content as any
+          }
+        });
+      } else {
+        console.log("✅ Creating new Magnet");
+        magnet = await prisma.magnet.create({
+          data: { 
+            userId: user.id, 
+            templateId: template.id,
+            name, 
+            description, 
+            config: content as any 
+          }
+        });
+      }
+      console.log("✅ Magnet saved:", magnet.id);
     } catch (magnetError) {
-      console.error("❌ Error creating magnet:", magnetError);
-      // Don't fail the entire request if magnet creation fails
-      console.warn("⚠️ Magnet creation failed, but UserMagnet was created successfully");
+      console.error("❌ Error saving magnet:", magnetError);
+      // Don't fail the entire request if magnet save fails
+      console.warn("⚠️ Magnet save failed, but UserMagnet was saved successfully");
     }
     
     return NextResponse.json({ 
@@ -364,5 +406,7 @@ export async function POST(request: Request) {
     }, { status: 500 });
   }
 }
+
+
 
  

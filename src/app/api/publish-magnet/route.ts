@@ -201,22 +201,50 @@ export async function POST(request: Request) {
     
     console.log("Publish data:", publishData);
     
-    // Update magnet as published
+    // Update magnet as published and sync config with latest UserMagnet content
     console.log("Updating magnet as published...");
     try {
+      // First, get the latest UserMagnet content to sync with the published magnet
+      // UserMagnets are linked to Magnets through templateId and userId
+      const latestUserMagnet = await prisma.userMagnet.findFirst({
+        where: { 
+          originalTemplateId: magnet.templateId,
+          userId: user.id 
+        },
+        orderBy: { updatedAt: 'desc' }
+      });
+      
+      const updateData: any = { 
+        published: true,
+        publishedAt: new Date(),
+        publishData: publishData
+      };
+      
+      // If we found a corresponding UserMagnet, sync the config
+      if (latestUserMagnet) {
+        console.log("Syncing magnet config with latest UserMagnet content");
+        console.log("UserMagnet found:", {
+          id: latestUserMagnet.id,
+          name: latestUserMagnet.name,
+          updatedAt: latestUserMagnet.updatedAt
+        });
+        updateData.config = latestUserMagnet.content;
+        updateData.name = latestUserMagnet.name;
+        updateData.description = latestUserMagnet.description;
+      } else {
+        console.log("No corresponding UserMagnet found, keeping existing config");
+      }
+      
       const updatedMagnet = await prisma.magnet.update({
         where: { id: magnet.id },
-        data: { 
-          published: true,
-          publishedAt: new Date(),
-          publishData: publishData
-        }
+        data: updateData
       });
       
       console.log("Magnet updated successfully:", {
         id: updatedMagnet.id,
         name: updatedMagnet.name,
-        published: updatedMagnet.published
+        published: updatedMagnet.published,
+        configSynced: !!latestUserMagnet
       });
     } catch (updateError) {
       console.error("Error updating magnet:", updateError);
