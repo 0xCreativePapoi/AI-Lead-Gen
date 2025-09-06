@@ -13,6 +13,71 @@ export default function PricingPage() {
   const [loading, setLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(null);
 
+  // Check for successful checkout and process subscription
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    const planType = urlParams.get('planType');
+    
+    if (success === 'true' && isSignedIn && planType) {
+      console.log("🔄 Checkout successful for plan:", planType);
+      
+      // Try multiple methods to ensure subscription is created
+      const createSubscription = async () => {
+        try {
+          // Method 1: Try checkout success endpoint
+          console.log("🔍 Method 1: Trying checkout success endpoint...");
+          const checkoutResponse = await fetch("/api/stripe/checkout-success", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }
+          });
+          
+          if (checkoutResponse.ok) {
+            const checkoutData = await checkoutResponse.json();
+            console.log("✅ Checkout success endpoint result:", checkoutData);
+            
+            if (checkoutData.subscription) {
+              console.log("✅ Subscription created via checkout success!");
+              window.location.href = "/account/billing?subscription_created=true";
+              return;
+            }
+          }
+          
+          // Method 2: Try direct subscription creation as fallback
+          console.log("🔍 Method 2: Trying direct subscription creation...");
+          const directResponse = await fetch("/api/stripe/create-subscription", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ planType })
+          });
+          
+          if (directResponse.ok) {
+            const directData = await directResponse.json();
+            console.log("✅ Direct subscription creation result:", directData);
+            
+            if (directData.subscription) {
+              console.log("✅ Subscription created via direct method!");
+              window.location.href = "/account/billing?subscription_created=true";
+              return;
+            }
+          }
+          
+          // Method 3: Manual redirect with alert
+          console.log("⚠️ Both methods failed, redirecting manually...");
+          alert("Payment successful! Redirecting to billing page...");
+          window.location.href = "/account/billing?subscription_created=true";
+          
+        } catch (error) {
+          console.error("❌ Error in subscription creation:", error);
+          alert("Payment successful but subscription creation failed. Please contact support.");
+          window.location.href = "/account/billing";
+        }
+      };
+      
+      createSubscription();
+    }
+  }, [isSignedIn]);
+
   const handleSubscribe = async (planType: PlanType) => {
     if (!isSignedIn) {
       // Redirect to sign in
@@ -31,7 +96,7 @@ export default function PricingPage() {
         },
         body: JSON.stringify({
           planType,
-          successUrl: `${window.location.origin}/account/billing?success=true`,
+          successUrl: `${window.location.origin}/pricing?success=true&planType=${planType}`,
           cancelUrl: `${window.location.origin}/pricing?canceled=true`,
         }),
       });
@@ -85,6 +150,8 @@ export default function PricingPage() {
           </div>
         </div>
       </div>
+
+
 
       {/* Pricing Cards */}
       <div className="max-w-7xl mx-auto px-6 py-12">

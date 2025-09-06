@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import axios from "axios";
 import MagnetRenderer from "@/components/magnet/MagnetRenderer";
@@ -147,6 +147,7 @@ interface UserMagnet {
 export default function UserMagnetCustomizationPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { isLoaded, isSignedIn } = useUser();
   const [originalMagnet, setOriginalMagnet] = useState<MagnetConfig | null>(null);
   const [customizedMagnet, setCustomizedMagnet] = useState<MagnetConfig | null>(null);
@@ -159,6 +160,7 @@ export default function UserMagnetCustomizationPage() {
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [showPublishResultsModal, setShowPublishResultsModal] = useState(false);
   const [showGatingSettings, setShowGatingSettings] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showQuizBuilder, setShowQuizBuilder] = useState(false);
   const [showAssessmentBuilder, setShowAssessmentBuilder] = useState(false);
   const [showMultiStepFormBuilder, setShowMultiStepFormBuilder] = useState(false);
@@ -396,6 +398,15 @@ export default function UserMagnetCustomizationPage() {
       fetchOriginalMagnet();
     }
   }, [params.id, isLoaded, isSignedIn, router]);
+
+  // Auto-open Lead Gating tab when coming from Edit Lead Form
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'lead-gating') {
+      setShowCustomization(false);
+      setShowGatingSettings(true);
+    }
+  }, [searchParams]);
 
 
 
@@ -677,6 +688,7 @@ export default function UserMagnetCustomizationPage() {
       
       console.log("Saving magnet to user-magnets before publishing:", requestData);
       
+      // Always use POST - the API will handle create vs update internally
       const saveResponse = await axios.post("/api/user-magnets", requestData);
       console.log("Magnet saved to user-magnets:", saveResponse.data);
       
@@ -711,23 +723,35 @@ export default function UserMagnetCustomizationPage() {
       });
       
     } catch (error: any) {
-      console.error("Error publishing magnet:", error);
-      
-      // Show more detailed error information
+      // Clean error handling without verbose console logging
       if (error.response) {
-        console.error("Response data:", error.response.data);
-        console.error("Response status:", error.response.status);
-        setNotification({
-          type: "error",
-          title: "Publish Failed",
-          message: `Failed to publish magnet: ${error.response.data?.error || 'Unknown error'}`,
-          isVisible: true
-        });
+        // Check if it's a subscription limit error
+        if (error.response.status === 403) {
+          // Assume 403 is plan limit error (most common case)
+          setNotification({
+            type: "error",
+            title: "Plan Limit Reached",
+            message: "You've reached your plan limit. Please upgrade to create more magnets.",
+            isVisible: true
+          });
+          
+          // Show upgrade modal
+          setShowUpgradeModal(true);
+        } else {
+          // Other error
+          setNotification({
+            type: "error",
+            title: "Operation Failed",
+            message: `Failed to ${error.config?.url?.includes('user-magnets') ? 'save' : 'publish'} magnet. Please try again.`,
+            isVisible: true
+          });
+        }
       } else {
+        // Network or other error
         setNotification({
           type: "error",
-          title: "Publish Failed",
-          message: "Failed to publish magnet. Please try again.",
+          title: "Operation Failed",
+          message: "Failed to process magnet. Please check your connection and try again.",
           isVisible: true
         });
       }
@@ -886,21 +910,17 @@ export default function UserMagnetCustomizationPage() {
                     Build
                   </h2>
                   
-                  {/* AI Generator Card - Hidden for Document Magnets */}
+                  {/* AI Magnet Customizer - Hidden for Document Magnets */}
                   {customizedMagnet?.type !== "document" && (
                   <div className="bg-white dark:bg-gray-700 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-600">
                     <div className="flex items-center gap-3 mb-3">
                       <span className="text-2xl">✨</span>
                       <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
-                          {customizedMagnet?.type === "calculator" ? "AI Calculator Generator" :
-                           customizedMagnet?.type === "quiz" ? "AI Quiz Generator" :
-                           customizedMagnet?.type === "assessment" ? "AI Assessment Generator" :
-                           customizedMagnet?.type === "checklist" ? "AI Checklist Generator" :
-                           "AI Magnet Generator"}
+                        <h3 className="font-semibold text-gray-900 dark:text-white" style={{ fontFamily: 'Geist Sans, sans-serif' }}>
+                          AI Magnet Customizer
                         </h3>
                         <p className="text-sm text-gray-600 dark:text-gray-300">
-                          Describe your changes in plain language
+                          Describe what you want to change or improve
                         </p>
                       </div>
                     </div>
@@ -912,9 +932,18 @@ export default function UserMagnetCustomizationPage() {
                         value={aiPrompt}
                         onChange={(e) => setAiPrompt(e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+                        style={{ fontFamily: 'Geist Sans, sans-serif' }}
                       >
                         <option value="">Select a prompt...</option>
-                        {getSamplePrompts().map((prompt: string, index: number) => (
+                        {[
+                          "Change the color scheme to a professional blue theme",
+                          "Make all text fields larger and more prominent",
+                          "Add more options to the dropdown menus",
+                          "Make the form more mobile-friendly with better spacing",
+                          "Add helpful tooltips and field descriptions",
+                          "Change the font to Geist Sans for a modern look",
+                          "Optimize the layout for better user flow"
+                        ].map((prompt: string, index: number) => (
                           <option key={index} value={prompt}>
                             {prompt}
                           </option>
@@ -928,17 +957,11 @@ export default function UserMagnetCustomizationPage() {
                         Or write your own custom prompt:
                       </label>
                       <textarea
-                        placeholder={customizedMagnet?.type === "calculator" 
-                          ? "Describe how you want to modify this calculator... (e.g., 'Change the color to blue, make the font larger, add a new field for phone number')"
-                          : customizedMagnet?.type === "quiz" || customizedMagnet?.type === "assessment"
-                          ? "Describe how you want to modify this quiz/assessment... (e.g., 'Change the color to blue, make the font larger, add more questions')"
-                          : customizedMagnet?.type === "checklist"
-                          ? "Describe how you want to modify this checklist... (e.g., 'Change the color to blue, make the font larger, add more checklist items')"
-                          : "Describe how you want to modify this magnet... (e.g., 'Change the color to blue, make the font larger, add a new field')"
-                        }
-                        className="w-full h-20 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
+                        placeholder="e.g., Change the color scheme to blue and green, make the fields larger, add more options to the dropdown, improve the calculation logic..."
+                        className="w-full h-20 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm resize-none"
                         value={aiPrompt}
                         onChange={(e) => setAiPrompt(e.target.value)}
+                        style={{ fontFamily: 'Geist Sans, sans-serif' }}
                       />
                     </div>
                     <Button
@@ -950,12 +973,12 @@ export default function UserMagnetCustomizationPage() {
                       {aiGenerating ? (
                         <>
                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Generating...
+                          Customizing...
                         </>
                       ) : (
                         <>
                           ✨
-                          Generate with AI
+                          Apply Customizations
                         </>
                       )}
                     </Button>
@@ -1527,6 +1550,56 @@ export default function UserMagnetCustomizationPage() {
               onSave={handleCalculatorConfigUpdate}
               onCancel={() => setShowCalculatorBuilder(false)}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-md w-full mx-4">
+            <div className="text-center">
+              <div className="text-6xl mb-4">🚀</div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                Plan Limit Reached
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-6">
+                You've reached your current plan limit. Upgrade to unlock more magnets and features!
+              </p>
+              
+              <div className="space-y-3 mb-6">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Current Plan:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">Free Plan</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Magnets Limit:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">1 magnet</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Leads Limit:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">20/month</span>
+                </div>
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowUpgradeModal(false);
+                    window.location.href = "/pricing";
+                  }}
+                  className="flex-1 bg-brand-500 hover:bg-brand-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+                >
+                  Upgrade Now
+                </button>
+                <button
+                  onClick={() => setShowUpgradeModal(false)}
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-900 dark:text-white px-6 py-3 rounded-lg font-medium transition-colors"
+                >
+                  Maybe Later
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

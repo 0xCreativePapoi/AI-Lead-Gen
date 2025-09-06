@@ -37,9 +37,9 @@ export default function SignInPage() {
           console.log("👤 User role:", role);
           
           if (role === "admin") {
-            // Admin goes to landing page
-            console.log("🚀 Redirecting admin to landing page");
-            router.push("/");
+            // Admin goes to admin-create-magnet page
+            console.log("🚀 Redirecting admin to admin-create-magnet page");
+            router.push("/admin-create-magnet");
           } else {
             // Regular users go to analytics page
             console.log("📊 Redirecting user to analytics page");

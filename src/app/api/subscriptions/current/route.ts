@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { isSubscriptionActive } from "@/lib/subscription";
 
 export async function GET() {
@@ -20,8 +20,32 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     
-    const subscription = (user as any).subscription;
+    const subscriptions = (user as any).subscription;
+    console.log("🔍 Raw subscription data:", subscriptions);
+    console.log("🔍 User ID:", user.id, "Clerk ID:", user.clerkId, "Email:", user.email);
+    
+    // Handle both array and single subscription cases
+    let subscription = null;
+    if (Array.isArray(subscriptions)) {
+      console.log("🔍 Subscription is an array with", subscriptions.length, "items");
+      subscription = subscriptions.find(sub => sub.status === 'active') || subscriptions[0];
+      console.log("🔍 All subscriptions:", subscriptions.map(sub => ({
+        id: sub.id,
+        planType: sub.planType,
+        status: sub.status,
+        stripeSubscriptionId: sub.stripeSubscriptionId
+      })));
+    } else if (subscriptions) {
+      console.log("🔍 Subscription is a single object");
+      subscription = subscriptions;
+    } else {
+      console.log("🔍 No subscription data found");
+    }
+    
+    console.log("🔍 Processed subscription:", subscription);
+    
     const isActive = isSubscriptionActive(subscription);
+    console.log("🔍 Is subscription active:", isActive);
     
     return NextResponse.json({
       subscription: subscription ? {

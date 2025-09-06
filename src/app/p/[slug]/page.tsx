@@ -266,8 +266,7 @@ export default function StandaloneMagnetPage() {
                 
                 console.log("Lead saved successfully:", response.data);
                 
-                // Show success message (you can add a notification system here if needed)
-                alert("✅ Lead captured successfully!");
+                // Lead saved successfully - no alert needed
                 
               } catch (error: any) {
                 console.error("Failed to save lead:", error);

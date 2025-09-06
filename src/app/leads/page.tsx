@@ -148,8 +148,7 @@ const formatMultiStepResponses = (lead: Lead) => {
   return {
     responses,
     totalSteps,
-    completedSteps,
-    completionRate: totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0
+    completedSteps
   };
 };
 
@@ -738,7 +737,7 @@ export default function LeadsPage() {
         {/* Detail Modal */}
         {detailModalOpen && selectedLead && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl">
+            <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
               {/* Modal Header */}
               <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
                 <div>
@@ -760,7 +759,7 @@ export default function LeadsPage() {
               </div>
 
               {/* Modal Content */}
-              <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+              <div className="p-6 overflow-y-auto flex-1">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Left Column - Contact Info */}
                   <div className="space-y-4">
@@ -909,14 +908,7 @@ export default function LeadsPage() {
                               </div>
                               <div className="text-xs text-green-600 dark:text-green-400">Total Steps</div>
                             </div>
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-                                {selectedLead.data.totalSteps && selectedLead.data.completedSteps 
-                                  ? Math.round((selectedLead.data.completedSteps / selectedLead.data.totalSteps) * 100) 
-                                  : 0}%
-                              </div>
-                              <div className="text-xs text-purple-600 dark:text-purple-400">Completion Rate</div>
-                            </div>
+
                           </div>
                           
                           {selectedLead.data.multiStepResponses.map((response, index) => (

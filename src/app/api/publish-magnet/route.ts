@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import prisma from "@/lib/prisma";
+import { canCreateMagnet, getPlanMagnetLimit } from "@/lib/subscription";
 
 export async function POST(request: Request) {
   try {
@@ -30,6 +31,52 @@ export async function POST(request: Request) {
     
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    
+    // Check subscription limits before allowing magnet creation
+    const userSubscription = await prisma.subscription.findFirst({
+      where: { userId: user.id }
+    });
+    
+    // Count current published magnets
+    const currentMagnetCount = await prisma.magnet.count({
+      where: { 
+        userId: user.id,
+        published: true
+      }
+    });
+    
+    // Convert Prisma subscription to our Subscription type
+    const subscription = userSubscription ? {
+      id: userSubscription.id,
+      userId: userSubscription.userId,
+      stripeSubscriptionId: userSubscription.stripeSubscriptionId || undefined,
+      stripeCustomerId: userSubscription.stripeCustomerId || undefined,
+      planType: userSubscription.planType as any,
+      status: userSubscription.status as any,
+      currentPeriodStart: userSubscription.currentPeriodStart || undefined,
+      currentPeriodEnd: userSubscription.currentPeriodEnd || undefined,
+      canceledAt: userSubscription.canceledAt || undefined,
+      createdAt: userSubscription.createdAt,
+      updatedAt: userSubscription.updatedAt
+    } : null;
+    
+    console.log("Subscription check:", { 
+      hasSubscription: !!subscription, 
+      planType: subscription?.planType,
+      currentMagnetCount,
+      canCreate: canCreateMagnet(subscription, currentMagnetCount)
+    });
+    
+    if (!canCreateMagnet(subscription, currentMagnetCount)) {
+      const planLimit = getPlanMagnetLimit(subscription?.planType as any || 'FREE');
+      return NextResponse.json({ 
+        error: "Plan limit reached", 
+        message: `You've reached your limit of ${planLimit} magnets on the ${subscription?.planType || 'FREE'} plan. Please upgrade to create more magnets.`,
+        currentCount: currentMagnetCount,
+        planLimit: planLimit,
+        requiresUpgrade: true
+      }, { status: 403 });
     }
     
     const body = await request.json();
@@ -154,22 +201,50 @@ export async function POST(request: Request) {
     
     console.log("Publish data:", publishData);
     
-    // Update magnet as published
+    // Update magnet as published and sync config with latest UserMagnet content
     console.log("Updating magnet as published...");
     try {
+      // First, get the latest UserMagnet content to sync with the published magnet
+      // UserMagnets are linked to Magnets through templateId and userId
+      const latestUserMagnet = await prisma.userMagnet.findFirst({
+        where: { 
+          originalTemplateId: magnet.templateId,
+          userId: user.id 
+        },
+        orderBy: { updatedAt: 'desc' }
+      });
+      
+      const updateData: any = { 
+        published: true,
+        publishedAt: new Date(),
+        publishData: publishData
+      };
+      
+      // If we found a corresponding UserMagnet, sync the config
+      if (latestUserMagnet) {
+        console.log("Syncing magnet config with latest UserMagnet content");
+        console.log("UserMagnet found:", {
+          id: latestUserMagnet.id,
+          name: latestUserMagnet.name,
+          updatedAt: latestUserMagnet.updatedAt
+        });
+        updateData.config = latestUserMagnet.content;
+        updateData.name = latestUserMagnet.name;
+        updateData.description = latestUserMagnet.description;
+      } else {
+        console.log("No corresponding UserMagnet found, keeping existing config");
+      }
+      
       const updatedMagnet = await prisma.magnet.update({
         where: { id: magnet.id },
-        data: { 
-          published: true,
-          publishedAt: new Date(),
-          publishData: publishData
-        }
+        data: updateData
       });
       
       console.log("Magnet updated successfully:", {
         id: updatedMagnet.id,
         name: updatedMagnet.name,
-        published: updatedMagnet.published
+        published: updatedMagnet.published,
+        configSynced: !!latestUserMagnet
       });
     } catch (updateError) {
       console.error("Error updating magnet:", updateError);
