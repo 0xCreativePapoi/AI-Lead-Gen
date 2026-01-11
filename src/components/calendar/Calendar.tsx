@@ -19,6 +19,7 @@ interface CalendarEvent extends EventInput {
   };
 }
 
+
 const Calendar: React.FC = () => {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
     null
